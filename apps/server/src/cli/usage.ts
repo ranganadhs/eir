@@ -169,7 +169,7 @@ const runUsage = Effect.fn("cli.usage")(
     const state = yield* readLiveServerRuntimeState(config.serverRuntimeStatePath);
     if (Option.isNone(state)) {
       return yield* new UsageCommandError({
-        message: "Usage requires a running Talos server. Start t3 or select its --base-dir.",
+        message: "Usage requires a running Eir server. Start eir or select its --base-dir.",
       });
     }
     const url = new URL("/ws", state.value.origin);
@@ -186,7 +186,7 @@ const runUsage = Effect.fn("cli.usage")(
         auth.issueSession({
           scopes: [name === "limits" ? AuthOrchestrationReadScope : AuthDiagnosticsReadScope],
           subject: "cli",
-          label: "t3 usage cli",
+          label: "eir usage cli",
           ttl: Duration.minutes(1),
         }),
         (session) =>
@@ -256,7 +256,7 @@ const runUsage = Effect.fn("cli.usage")(
                   : new UsageCommandError({
                       cause,
                       message:
-                        "Could not read usage from the running Talos server. Check that it is running and up to date.",
+                        "Could not read usage from the running Eir server. Check that it is running and up to date.",
                     }),
               ),
             );
