@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off
+// oxlint-disable effecttsgo/global-date -- the tests build plain Date values to compare with.
 import { describe, expect, it } from "vite-plus/test";
 
 import { parseMeetingCommand, reminderTime } from "./meetings.ts";
@@ -13,7 +13,7 @@ const input = {
 
 describe("parseMeetingCommand", () => {
   it("reads numbers, names and destinations", () => {
-    expect(parseMeetingCommand("1 to my list, make an intent for 2", input).steps).toEqual([
+    expect(parseMeetingCommand("1 to my list, make a tracker item for 2", input).steps).toEqual([
       { kind: "list", number: 1 },
       { kind: "skill", number: 2, skill: "tracker" },
     ]);
