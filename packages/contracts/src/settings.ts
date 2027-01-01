@@ -1847,7 +1847,7 @@ export const ServerSettings = Schema.Struct({
   unusedWorkspaceDays: Schema.Int.pipe(Schema.withDecodingDefault(Effect.succeed(0))),
   /** The GitHub repository whose releases are announced; empty turns the check off. */
   upstreamReleaseRepository: TrimmedString.pipe(
-    Schema.withDecodingDefault(Effect.succeed("https://github.com/pingdotgg/t3code")),
+    Schema.withDecodingDefault(Effect.succeed("https://github.com/ranganadhs/eir")),
   ),
   /** Clones default to `<addProjectBaseDirectory>/<host>/<owner>/<repo>`, like ghq. */
   ghqCloneLayout: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),

@@ -3113,7 +3113,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       icon: "icons",
       category: "Development",
       synopsis: "Desktop GUI for coding agents",
-      maintainer: "Eir <hello@t3.codes>",
+      maintainer: "Eir <noreply@eir.invalid>",
       protocols: [
         {
           name: "Eir",
