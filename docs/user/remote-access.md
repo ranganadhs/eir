@@ -1,59 +1,29 @@
 # Remote access
 
-Drive Eir from your phone, browser (`app.t3.codes`), or another desktop app while your agents run on a host computer or server. The host must stay awake and running while you work.
+Drive Eir from another browser or desktop app while your agents run on a host computer or server. The host must stay awake and running while you work.
 
-## Eir Connect (recommended)
+## Connect to a host
 
-Eir Connect links your host to your other devices without router port-forwarding. When a device can reach the host over your LAN or Tailscale, the desktop and mobile apps connect directly instead, which is faster and allows attachments up to 2 GB. This needs no setup. On Windows, allow Eir when Windows Firewall asks.
+Reach your host over a LAN, a private network such as Tailscale, or SSH. On Windows, allow Eir when Windows Firewall asks.
 
-- **Desktop host**: Open **Settings → Sharing & access**, sign in, and turn on **Eir Connect**. Closing the desktop app's last window stops its local server unless you turn on **Settings → Labs → Keep running in tray** on Windows or Linux; then Eir keeps running in the system tray until you choose **Quit** from the tray icon. Use the [background service](./background-service.md) for unattended access.
-- **CLI / headless host**: Run `eir up` (or `eir connect` / `eir up --connect --lan --yes` for non-interactive scripts) and complete the printed sign-in link on any device. Check status with `eir status [--json]`.
-- **Other devices**: Sign in to the same Eir Connect account. Every environment on the account is added and connects by itself. To leave one out on a device, switch it off or remove it in **Settings → Environments**. A removed environment stays removed on that device until you add it again or sign out.
+Closing the desktop app's last window stops its local server unless you turn on **Settings → Labs → Keep running in tray** on Windows or Linux; then Eir keeps running in the system tray until you choose **Quit** from the tray icon. Use the [background service](./background-service.md) for unattended access.
 
 On Linux, **Keep running in tray** needs a desktop with a system tray. Without one, closing the window quits Eir.
-
-While Eir is hidden in the tray, it can still notify you when a thread finishes or needs you. If notifications are off, choose **Turn on notifications** next to the setting.
-
-### Add a machine without signing in on it
-
-On the machine you want to add, run this command with a verified email address on your Eir account. Check the address carefully. Whoever owns it can approve the request and control this machine.
-
-```sh
-eir connect --for you@example.com
-```
-
-Save the code the command prints. You can close the terminal. In the Eir desktop app, click the Eir Connect notification to review the request. The machine supplies its own name. Only select **Add machine** if the code matches the one you saved. The background service connects it automatically.
-
-Closing the notification, selecting **Not now**, or rejecting a request mutes join notifications for this account on this desktop for 24 hours. Requests made during that time stay silent. To turn off these notifications, go to **Settings → General → Notifications → Eir Connect join requests**.
-
-To review pending requests on any signed-in device, open your account menu → **Eir Connect**. Requests last up to 7 days and can expire earlier if the list fills up. If your request disappears before you approve it, run the command again and compare the new code.
-
-Run `eir connect request status` to check progress or `eir connect request cancel` to withdraw the request. If setup fails after the machine uses your approval, run the command again and approve the new code.
 
 ### Name your environments
 
 Environments use their machine's name. To rename one on every device, choose **Rename…** from its menu in **Settings → Environments**, run `eir environment name "Big Box"` on the host, or set `"environmentName"` in its `userdata/settings.json`. Connected devices show the new name right away.
 
-### Approve new devices
-
-By default, any device signed into your Eir Connect account can connect. Turn on **Require approval for new devices** in **Settings → Sharing & access** on the host so new devices must present a short code (valid 10 minutes) that you approve from an existing device or via `eir auth connect-device approve <code>`. Revoke devices anytime in **Settings → Sharing & access** or `eir auth connect-device revoke <code>`.
-
-### More machines with T3 Chat
-
-Free Eir Connect accounts can link up to **3 host machines** (phones and browsers don't count). Link a paid T3 Chat account from your account menu → **T3 Chat → Link T3 Chat** to raise the limit to **10** (Pro) or **100** (Premier).
-
 ## Pair over a LAN or private network
 
 - **Desktop host**: Enable **Settings → Sharing & access → Network access** (restarts desktop) and create a one-time pairing link.
 - **CLI host**: Run `eir up --lan` (background service) or `eir serve --lan` (foreground), then run `eir pair` to generate a QR code / pairing URL (`t3code://pair` opens directly in the desktop app).
-- **Hosted web app (`app.t3.codes`)**: Requires an HTTPS endpoint (Eir Connect or Tailscale HTTPS). For plain HTTP on a LAN, open the direct pairing URL in a local browser or pair from the desktop/mobile app. For custom CAs on Android, install the CA certificate in Android security settings.
+- **Browser**: Open the direct pairing URL on a device that can reach the host.
 - **Session lifetime**: Paired devices stay signed in while active; sessions unused for 30 days must re-pair.
 
 ### Reach one machine several ways
 
-A host can have multiple routes (LAN, Tailscale, VPN, public URL, SSH, Eir Connect). Eir learns LAN and Tailscale routes from any host that has Eir Connect or network access on. It reconnects over the route that worked last, then moves to a higher-priority route once that one is connected, so switching never interrupts your session. Reorder or add routes in **Settings → Environments** (**Add route**).
-
-Routes Eir finds for a machine you added through Eir Connect still sign in through Eir Connect, so they stop working within an hour if Eir Connect is unreachable. To make one independent, choose **Pair directly** on that route while you are connected through Eir Connect. The button appears only when the machine runs an Eir version that supports it; update the machine if you don't see it. The host then lists this device under **Sharing & access** like any paired device, and you can revoke it there. Signing out of Eir Connect, or switching accounts, removes these routes from the device.
+A host can have multiple routes (LAN, Tailscale, VPN, public URL, SSH). Eir learns LAN and Tailscale routes from any host that has network access on. It reconnects over the route that worked last, then moves to a higher-priority route once that one is connected, so switching never interrupts your session. Reorder or add routes in **Settings → Environments** (**Add route**).
 
 ### Tailscale HTTPS
 
@@ -153,7 +123,6 @@ The switches below, such as **Require approval** and the managed tunnel, change 
 Open a device to revoke it on every environment shown that lists it and that you can manage. **Sign out all other clients** signs out every client except this one, ends unused pairing links, and breaks the links other machines have to these environments. The app names any environment where a client may still have access, so you can try again there. Clients that only look alike stay separate sessions, because Eir can't tell whether they are the same device. If a device you revoke is also listed as a separate client, revoke that one too.
 
 - **Scoped tokens**: Pass `--scope <scope>` (repeatable) to `eir pair`, `eir auth pairing create`, or `eir auth session issue` to restrict permissions (e.g. `orchestration:read`, `source-control:write`, `filesystem:read`, `filesystem:write`, `terminal:operate`, `relay:configure`). Re-pair with a fresh link to change an existing client's scopes.
-- **Deregister from Eir Connect**: Open your account menu → **Eir Connect → Deregister** (or `eir connect unlink` / `eir connect logout` on CLI hosts). Idle tunnels are automatically cleaned up after 5–10 minutes offline and recreated on reconnect (hosts on older versions offline for 7+ days need an update first).
 - Treat pairing URLs and codes as passwords—never paste them into logs or screenshots.
 
 ## Desktop app as a remote only
@@ -162,4 +131,4 @@ Switch off **Settings → Environments → Local environment** in the desktop ap
 
 ## Troubleshooting
 
-See [Eir Connect troubleshooting](./eir-connect-troubleshooting.md) for step-by-step connection diagnostics, and [Outside agents](./outside-agents.md) for MCP connections.
+See [Outside agents](./outside-agents.md) for MCP connections.

@@ -61,8 +61,8 @@ The issue is on the client device's network:
 - **Eir Connect disabled on host**: Turn on **Settings → Sharing & access → Eir Connect** or run `eir connect`.
 - **Link not yet applied**: Restart Eir on the host (`eir service restart` or restart desktop app).
 - **Expired session**: Sign out of Eir Connect and sign back in.
-- **Waiting for device approval**: Approve the displayed code from an existing device or run `eir auth connect-device approve <code>` on the host ([Approve new devices](./remote-access.md#approve-new-devices)).
-- **Machine limit reached**: Deregister an unused host or [link a paid T3 Chat account](./remote-access.md#more-machines-with-t3-chat), then restart the host.
+- **Waiting for device approval**: Approve the displayed code from an existing device or run `eir auth connect-device approve <code>` on the host.
+- **Machine limit reached**: Deregister an unused host.
 
 ## The clock is off
 

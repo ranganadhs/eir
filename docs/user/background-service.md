@@ -24,13 +24,13 @@ Install the `eir` CLI first ([Command line](./install.md#command-line)), then ru
 
 Only one server can use an Eir home at a time. If the service is already running when you open the desktop app, choose **Turn off and open**. This turns off **Settings → Environments → Local environment** and leaves the service running.
 
-If your projects don't appear, sign in to Eir Connect, or run `eir pair` and add the link in **Settings → Environments**. To go back to the app's own server, run `eir service uninstall`, then turn **Local environment** back on.
+If your projects don't appear, run `eir pair` and add the link in **Settings → Environments**. To go back to the app's own server, run `eir service uninstall`, then turn **Local environment** back on.
 
 ## Local network access
 
-With Eir Connect on, your signed-in desktop and mobile apps connect directly over your LAN or Tailscale when they can reach the host there, and through Eir Connect otherwise. There is nothing to turn on. A Linux virtual machine opens only Tailscale by itself, because its other network can belong to a hosting provider. If it is on your own LAN, run `eir up --lan`. Direct connections use plain HTTP, so on a network you don't trust, add `T3CODE_HOST=127.0.0.1` to `service.env` to keep every connection inside Eir Connect. Hosted `app.t3.codes` always uses Eir Connect.
+A Linux virtual machine opens only Tailscale by itself, because its other network can belong to a hosting provider. If it is on your own LAN, run `eir up --lan`. Direct connections use plain HTTP, so on a network you don't trust, add `T3CODE_HOST=127.0.0.1` to `service.env`.
 
-To pair devices over your LAN or tailnet without Eir Connect, run `eir up --lan` (sets `T3CODE_LAN=true` in `service.env`), or `eir up --no-lan` to stop. `T3CODE_HOST` overrides `T3CODE_LAN`.
+To pair devices over your LAN or tailnet, run `eir up --lan` (sets `T3CODE_LAN=true` in `service.env`), or `eir up --no-lan` to stop. `T3CODE_HOST` overrides `T3CODE_LAN`.
 
 ## Configure the service environment
 
@@ -50,7 +50,6 @@ T3CODE_HOST=127.0.0.1
 - **macOS**: Starts at login, stops at logout. Keep the Mac logged in and awake for unattended access. If agents can't read Desktop/Documents/Downloads, grant Full Disk Access to the `eir` path in `~/Library/LaunchAgents/com.t3tools.t3code.service.plist`. That path stays the same across updates, so the grant carries over; a service installed by an older version moves to it on its next update and needs the grant once more.
 - **Windows**: Runs windowless via Task Scheduler (`t3code-<domain>-<user>`) while signed in and auto-restarts on exit. Lock the screen instead of signing out for unattended access.
 
-> Note: Signing out of Eir Connect does not stop or uninstall the background service.
 
 ## Keep the server responsive under memory pressure (Linux)
 
@@ -93,7 +92,6 @@ Run `eir service status` on the host to see the log path and health checks:
 | `service-disabled` / `service-stopped` | Check the log and `systemctl --user status t3code.service`, then run `eir service install`.                                                 |
 | `restart-pending`                      | Run `eir service restart` to switch to the newly installed version.                                                                         |
 
-For Eir Connect issues, see [Eir Connect troubleshooting](./eir-connect-troubleshooting.md).
 
 ## Reclaim database space
 
