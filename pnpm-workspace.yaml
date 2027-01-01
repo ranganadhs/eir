@@ -31,7 +31,6 @@ allowBuilds:
 catalog:
   "@clerk/clerk-js": 6.50.4
   "@clerk/electron": 0.1.28
-  "@clerk/electron-passkeys": 0.0.3
   "@clerk/react": 6.22.1
   "@clerk/shared": 4.53.3
   "@effect/atom-react": 4.2.0
@@ -143,7 +142,6 @@ overrides:
   "@clerk/clerk-js>@coinbase/wallet-sdk": "-"
   "@clerk/clerk-js>@wallet-standard/core": "-"
   "@clerk/electron": "catalog:"
-  "@clerk/electron-passkeys": "catalog:"
   "@clerk/react": "catalog:"
   "@clerk/shared": "catalog:"
   "@effect/atom-react": "catalog:"

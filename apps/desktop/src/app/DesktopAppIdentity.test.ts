@@ -48,6 +48,7 @@ const layerElectronApp = (calls: ElectronAppCalls) =>
     exit: () => Effect.void,
     relaunch: () => Effect.void,
     setPath: () => Effect.void,
+    setAsDefaultProtocolClient: () => Effect.void,
     setName: (name) =>
       Effect.sync(() => {
         calls.setName.push(name);
