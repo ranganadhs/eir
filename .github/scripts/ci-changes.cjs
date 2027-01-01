@@ -79,7 +79,6 @@ const VITE_TASK_TEST_PACKAGES = new Set([
   "@t3tools/source-control-gitlab",
   "@t3tools/source-control-tanstack-source",
   "effect-acp",
-  "t3code-relay",
 ]);
 
 function readWorkspace() {
