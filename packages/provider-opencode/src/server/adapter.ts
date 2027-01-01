@@ -75,6 +75,11 @@ import {
   summarizeNativeProtocolPayload,
 } from "@t3tools/provider-core/server/nativeProtocolLogging";
 import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/instanceEnvironment";
+import {
+  DEFERRED_T3_TOOLS_HEADERS,
+  defersT3Tools,
+  unwrapT3ToolCall,
+} from "@t3tools/provider-core/server/deferredTools";
 import { t3OrchestrationSystemPrompt } from "@t3tools/provider-core/server/orchestrationInstructions";
 import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
 import * as OpenCodeRuntime from "./OpenCodeRuntime.ts";
@@ -568,7 +573,7 @@ interface OpenCodeSubagentContext {
   launch: ToolPart | null;
 }
 
-/** Root work OpenCode began with no T3 turn, such as a background task's result; held until a run admits it. */
+/** Root work OpenCode began with no Eir turn, such as a background task's result; held until a run admits it. */
 interface OpenCodeWake {
   readonly events: Array<OpenCodeEvent>;
   // A user message alone can be a late update; only a busy root is work worth a run.
@@ -1030,6 +1035,13 @@ function toolStatus(part: ToolPart): {
   }
 }
 
+function unwrapToolPart(part: ToolPart): ToolPart {
+  const call = unwrapT3ToolCall(part.tool, part.state.input);
+  return call === undefined
+    ? part
+    : { ...part, tool: call.toolName, state: { ...part.state, input: call.input } };
+}
+
 function toolInput(part: ToolPart): Record<string, unknown> {
   return part.state.input;
 }
@@ -1310,6 +1322,7 @@ export const makeOpenCodeAdapter = Effect.fn("makeOpenCodeAdapter")(function* (
         const environment = {
           ...options.environment,
           ...ProviderAdapter.runtimePolicyEnvironment(input.runtimePolicy),
+          T3CODE_THREAD_ID: input.threadId,
         };
         const connection = yield* runtime.connectToOpenCodeServer({
           binaryPath: options.settings.binaryPath,
@@ -1343,6 +1356,7 @@ export const makeOpenCodeAdapter = Effect.fn("makeOpenCodeAdapter")(function* (
 
         const mcpSession = yield* mcpSessions.read(input.threadId);
         const hasT3Mcp = mcpSession !== undefined && !connection.external;
+        const deferredTools = hasT3Mcp && defersT3Tools(input.runtimePolicy);
         const orchestrationSystemPrompt = t3OrchestrationSystemPrompt(
           hasT3Mcp,
           mcpSession?.capabilities?.has("device") === true,
@@ -1355,7 +1369,10 @@ export const makeOpenCodeAdapter = Effect.fn("makeOpenCodeAdapter")(function* (
               config: {
                 type: "remote",
                 url: mcpSession.endpoint,
-                headers: { Authorization: mcpSession.authorizationHeader },
+                headers: {
+                  Authorization: mcpSession.authorizationHeader,
+                  ...(deferredTools ? DEFERRED_T3_TOOLS_HEADERS : {}),
+                },
                 oauth: false,
               },
             }),
@@ -2240,8 +2257,9 @@ export const makeOpenCodeAdapter = Effect.fn("makeOpenCodeAdapter")(function* (
         const emitToolPart = Effect.fnUntraced(function* (
           state: OpenCodeThreadState,
           turn: ActiveOpenCodeTurn,
-          part: ToolPart,
+          nativePart: ToolPart,
         ) {
+          const part = unwrapToolPart(nativePart);
           const normalizedTool = part.tool.toLowerCase();
           if (normalizedTool === "task") {
             yield* emitSubagent(state, turn, part);
@@ -3441,7 +3459,7 @@ export const makeOpenCodeAdapter = Effect.fn("makeOpenCodeAdapter")(function* (
             onRunEndedWithoutStarting: () => stopWake(state, wake),
           });
 
-        // Callers hold eventPermit. A root user message with no T3 turn starts a wake; its work stays
+        // Callers hold eventPermit. A root user message with no Eir turn starts a wake; its work stays
         // held, with that of children no turn has claimed yet, until startTurn takes it.
         const acceptEvent = Effect.fnUntraced(function* (event: OpenCodeEvent) {
           const sessionId = sessionWorkEventSessionId(event);
@@ -4086,6 +4104,7 @@ export const makeOpenCodeAdapter = Effect.fn("makeOpenCodeAdapter")(function* (
               model: turn.modelSelection.model,
               reasoningEffort: variant,
               agentFeedback: hasT3Mcp ? turn.agentFeedback : "off",
+              deferredTools,
               runtimePolicy: turn.runtimePolicy,
             }),
           ]

@@ -7,8 +7,10 @@ import {
   DesktopBrowserEvent,
   type DesktopBrowserCommand as DesktopBrowserCommandType,
 } from "@t3tools/contracts/desktopBrowser";
+import type { GoogleThreadResult } from "@t3tools/contracts/desktopGoogle";
 import type { PreviewAutomationLoadError } from "@t3tools/contracts/previewAutomation";
 import * as Context from "effect/Context";
+import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -33,6 +35,11 @@ export interface DesktopTabKey {
   readonly threadId: string;
   readonly tabId: string;
 }
+
+export type GoogleNotification = Extract<
+  DesktopBrowserEvent,
+  { readonly type: "googleNotification" }
+>;
 
 const keyOf = ({ threadId, tabId }: DesktopTabKey) => `${threadId}\u0000${tabId}`;
 
@@ -62,6 +69,14 @@ export class DesktopBrowserChannel extends Context.Service<
       key: DesktopTabKey,
       size: { readonly width: number; readonly height: number } | null,
     ) => Effect.Effect<void>;
+    /** What the desktop's hidden Google windows notified. One reader; it takes each once. */
+    readonly googleNotifications: Stream.Stream<GoogleNotification>;
+    /** Asks the desktop to open the Gmail thread a notification was about. Never fails. */
+    readonly readGoogleThread: (hint: {
+      readonly from: string;
+      readonly preview: string;
+    }) => Effect.Effect<GoogleThreadResult>;
+    readonly googleAlert: (title: string, body: string) => Effect.Effect<void>;
     /** Never fails. A failed write means a broken channel; the next backend starts with no turns. */
     readonly turn: (threadId: string, active: boolean) => Effect.Effect<void>;
   }
@@ -79,7 +94,10 @@ export const makeFromInput = Effect.fn("DesktopBrowserChannel.makeFromInput")(fu
   const shownReports = yield* PubSub.unbounded<string>();
   const loadFailures = new Map<string, PreviewAutomationLoadError>();
   const inbound = new Map<string, Queue.Queue<string>>();
+  // A flood drops the oldest, so no sender can grow the server without end.
+  const notifications = yield* Queue.sliding<GoogleNotification>(100);
   const writeLock = yield* Semaphore.make(1);
+  const threadReads = new Map<string, Deferred.Deferred<GoogleThreadResult>>();
 
   const command = (message: DesktopBrowserCommandType) =>
     writeLock.withPermits(1)(
@@ -97,6 +115,13 @@ export const makeFromInput = Effect.fn("DesktopBrowserChannel.makeFromInput")(fu
     Stream.runForEach((decoded) => {
       if (Option.isNone(decoded)) return Effect.void;
       const event = decoded.value;
+      if (event.type === "googleNotification") {
+        return Queue.offer(notifications, event).pipe(Effect.asVoid);
+      }
+      if (event.type === "googleThread") {
+        const waiting = threadReads.get(event.requestId);
+        return waiting ? Deferred.succeed(waiting, event.result).pipe(Effect.asVoid) : Effect.void;
+      }
       const key = { threadId: event.threadId, tabId: event.tabId };
       const id = keyOf(key);
       switch (event.type) {
@@ -210,6 +235,24 @@ export const makeFromInput = Effect.fn("DesktopBrowserChannel.makeFromInput")(fu
 
   return DesktopBrowserChannel.of({
     available: true,
+    googleNotifications: Stream.fromQueue(notifications),
+    readGoogleThread: Effect.fn("DesktopBrowserChannel.readGoogleThread")(function* (hint) {
+      const requestId = NodeCrypto.randomUUID();
+      const answer = yield* Deferred.make<GoogleThreadResult>();
+      threadReads.set(requestId, answer);
+      yield* command({ type: "googleRead", requestId, ...hint });
+      const result = yield* Deferred.await(answer).pipe(
+        Effect.timeoutOption(Duration.seconds(75)),
+        Effect.ensuring(Effect.sync(() => threadReads.delete(requestId))),
+      );
+      return Option.getOrElse(result, (): GoogleThreadResult => ({
+        ok: false,
+        problem: "Gmail did not answer in time.",
+      }));
+    }),
+    googleAlert: Effect.fn("DesktopBrowserChannel.googleAlert")(function (title, body) {
+      return command({ type: "googleAlert", title, body });
+    }),
     awaitAttached: Effect.fn("DesktopBrowserChannel.awaitAttached")(function (key, timeout) {
       return Effect.scoped(
         Effect.gen(function* () {
@@ -275,6 +318,16 @@ const make = Effect.gen(function* () {
   if (inputFd === undefined || controlFd === undefined) {
     return DesktopBrowserChannel.of({
       available: false,
+      googleNotifications: Stream.empty,
+      readGoogleThread: Effect.fn("DesktopBrowserChannel.readGoogleThread")(function () {
+        return Effect.succeed({
+          ok: false as const,
+          problem: "Reading the email needs the desktop app.",
+        });
+      }),
+      googleAlert: Effect.fn("DesktopBrowserChannel.googleAlert")(function () {
+        return Effect.void;
+      }),
       awaitAttached: Effect.fn("DesktopBrowserChannel.awaitAttached")(function () {
         return Effect.succeed(false);
       }),

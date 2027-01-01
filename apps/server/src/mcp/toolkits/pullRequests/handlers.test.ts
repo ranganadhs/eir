@@ -1099,9 +1099,9 @@ it.layer(layerBaseSupport)("pull requests toolkit", (it) => {
         const asked: Array<PullRequestRef> = [];
         const linked = {
           host: "github.com",
-          repository: "ranganadhs/talos",
+          repository: "ranganadhs/eir",
           number: 55282,
-          url: "https://github.com/ranganadhs/talos/pull/55282",
+          url: "https://github.com/ranganadhs/eir/pull/55282",
           source: "agent" as const,
           linkedAt: "2026-12-13T00:00:00Z",
           snapshot: null,
@@ -1126,24 +1126,24 @@ it.layer(layerBaseSupport)("pull requests toolkit", (it) => {
           },
         });
         const byRepoAndNumber = yield* harness.call("pull_request_read", {
-          repository: "ranganadhs/talos",
+          repository: "ranganadhs/eir",
           number: 55282,
         });
         expect(byRepoAndNumber).toMatchObject({
           host: "github.com",
-          repository: "ranganadhs/talos",
+          repository: "ranganadhs/eir",
           number: 55282,
           url: linked.url,
         });
         const byNumberOnly = yield* harness.call("pull_request_read", { number: 55282 });
         expect(byNumberOnly).toMatchObject({
           host: "github.com",
-          repository: "ranganadhs/talos",
+          repository: "ranganadhs/eir",
           number: 55282,
         });
         expect(asked).toMatchObject([
-          { host: "github.com", repository: "ranganadhs/talos", number: 55282 },
-          { host: "github.com", repository: "ranganadhs/talos", number: 55282 },
+          { host: "github.com", repository: "ranganadhs/eir", number: 55282 },
+          { host: "github.com", repository: "ranganadhs/eir", number: 55282 },
         ]);
 
         // A recognised project host wins over a link to the same repository and number elsewhere.
@@ -1872,7 +1872,7 @@ it.layer(layerBaseSupport)("pull requests toolkit", (it) => {
 
       describe("in a thread whose adapter shows the request to the person", () => {
         const UNCONFIRMED =
-          "Talos has no approval from the person for this repository's push hooks. Nothing was pushed and no PR was opened. Call again to ask.";
+          "Eir has no approval from the person for this repository's push hooks. Nothing was pushed and no PR was opened. Call again to ask.";
         const QUESTION =
           "Push tools and run this repository's hook file .husky/pre-push (contents digest-1)?";
         /** The thread's requests, kept for an adapter that passes on what the person answered. */

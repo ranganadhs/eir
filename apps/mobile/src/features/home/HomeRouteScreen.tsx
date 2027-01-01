@@ -212,7 +212,7 @@ export function HomeRouteScreen() {
   return (
     <>
       <WorkspaceListHeader
-        accessibilityLabel={gt`Talos, Threads`}
+        accessibilityLabel={gt`Eir, Threads`}
         onOpenEnvironments={() => openSettings(navigation, "SettingsEnvironments")}
         search={{
           value: searchQuery,

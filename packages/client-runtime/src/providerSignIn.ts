@@ -41,7 +41,7 @@ export const isDiscoveringSignInMethods = (
   !isProviderSignInActive(auth) &&
   !isProviderSignedIn(provider, auth);
 
-/** Whether Talos has no way to sign this provider in, so that takes the provider's own tools. */
+/** Whether Eir has no way to sign this provider in, so that takes the provider's own tools. */
 export const signsInOutsideApp = (
   provider: Pick<ServerProvider, "driver" | "auth" | "setup">,
   auth: Pick<ProviderAuthState, "phase" | "methods"> | null,
@@ -53,7 +53,7 @@ export const signsInOutsideApp = (
 
 /**
  * Whether a provider's page has anything to say or do about its account. Not for an agent that
- * works and that Talos can't sign in, such as a local one without accounts.
+ * works and that Eir can't sign in, such as a local one without accounts.
  */
 export const providerAccountHasContent = (
   provider: ServerProvider,
@@ -98,13 +98,13 @@ export function providerAccountStatus(
   if (signsInOutsideApp(provider, auth)) {
     return resolve(
       provider.auth.status === "unauthenticated"
-        ? msg`Sign in to ${{ provider: name }} outside Talos.`
-        : msg`If ${{ provider: name }} needs an account, sign in outside Talos.`,
+        ? msg`Sign in to ${{ provider: name }} outside Eir.`
+        : msg`If ${{ provider: name }} needs an account, sign in outside Eir.`,
     );
   }
   if (!provider.installed) return resolve(msg`Install ${{ provider: program }} to sign in.`);
   if (provider.auth.status === "unknown") {
-    return resolve(msg("Talos can't tell whether you're signed in."));
+    return resolve(msg("Eir can't tell whether you're signed in."));
   }
   if (providerUsesCredentials(provider)) return resolve(msg("Not connected."));
   return resolve(
@@ -114,7 +114,7 @@ export function providerAccountStatus(
   );
 }
 
-/** What signing out reaches beyond Talos, for a login the provider shares with its own CLI. */
+/** What signing out reaches beyond Eir, for a login the provider shares with its own CLI. */
 export const providerSignOutNote = (
   provider: Pick<ServerProvider, "driver">,
   environment: string,
@@ -124,7 +124,7 @@ export const providerSignOutNote = (
     : null;
 
 /**
- * Why an account the provider borrows from another program can't be signed out. Talos ignores
+ * Why an account the provider borrows from another program can't be signed out. Eir ignores
  * inherited GitHub tokens and an instance's own token can't sign in here, so a login that isn't
  * Copilot's to remove is the GitHub CLI's.
  */

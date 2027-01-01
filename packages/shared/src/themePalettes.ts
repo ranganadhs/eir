@@ -1,6 +1,16 @@
-export const BUILT_IN_THEME_IDS = ["t3-chat", "grove", "ocean", "ember", "iris"] as const;
+export const BUILT_IN_THEME_IDS = [
+  "graphite",
+  "t3-chat",
+  "grove",
+  "ocean",
+  "ember",
+  "iris",
+] as const;
 
 export const MOBILE_DEFAULT_THEME_ID = "t3-code";
+
+/** The theme of a client whose user has not picked one. */
+export const INITIAL_THEME_ID = "graphite" satisfies BuiltInThemeId;
 
 export const MOBILE_THEME_IDS = [MOBILE_DEFAULT_THEME_ID, ...BUILT_IN_THEME_IDS] as const;
 
@@ -307,9 +317,112 @@ const fillPalette = (
   palette: Omit<ThemeColors, keyof ReturnType<typeof followingRoles>> & Partial<ThemeColors>,
 ): ThemeColors => ({ ...followingRoles(palette), ...palette });
 
+/** The Eir default: neutral graphite, with orange kept for the main action and anything waiting on the user. */
+export const GRAPHITE_THEME: ThemeDefinition = {
+  id: "graphite",
+  label: "Graphite",
+  appearance: "dark",
+  colors: fillPalette({
+    canvas: "#141416",
+    toolbarBorder: "#29292e",
+    toolbarControl: "#232327",
+    toolbarControlHover: "#303036",
+    surface: "#1c1c1f",
+    surfaceRaised: "#232327",
+    surfaceOverlay: "#1c1c1f",
+    text: "#f5f5f6",
+    textMuted: "#b9b9c0",
+    border: "#35353b",
+    input: "#45454d",
+    accent: "#ff9f45",
+    accentForeground: "#241300",
+    secondary: "#303036",
+    muted: "#232327",
+    mutedForeground: "#b9b9c0",
+    placeholder: "#92929b",
+    secondaryLabel: "#92929b",
+    iconMuted: "#92929b",
+    error: "#ff7a7a",
+    errorForeground: "#ff9b9b",
+    errorSurface: "#3a1d1f",
+    warning: "#ff9f45",
+    warningForeground: "#ffbd80",
+    warningSurface: "#3a2813",
+    update: "#6caeff",
+    updateForeground: "#8fc1ff",
+    updateSurface: "#182c4d",
+    accentSurface: "#303036",
+    messageSurface: "#26262b",
+    messageAction: "#ff9f45",
+    messageActionHover: "#ffb26a",
+    codeBackground: "#1c1c1f",
+    searchMatchBackground: "#6b5320",
+    searchMatchForeground: "#f5f5f6",
+    searchMatchActiveBackground: "#ff9f45",
+    searchMatchActiveForeground: "#241300",
+    sidebar: "#1c1c1f",
+    sidebarMutedForeground: "#a3a3ac",
+    sidebarControlSurface: "#232327",
+    sidebarRowHover: "#26262b",
+    sidebarRowActive: "#303036",
+    sidebarRowSelected: "#303036",
+    sidebarBorder: "#29292e",
+    terminalSelection: "#45454d",
+    terminalScrollbar: "#35353b",
+    terminalScrollbarHover: "#5a5a64",
+  }),
+  variants: {
+    light: fillPalette({
+      canvas: "#fbfbfc",
+      toolbarBorder: "#e3e3e7",
+      toolbarControl: "#f3f3f5",
+      toolbarControlHover: "#e9e9ed",
+      surface: "#ffffff",
+      surfaceRaised: "#ffffff",
+      surfaceOverlay: "#ffffff",
+      text: "#1c1c1f",
+      textMuted: "#5e5e68",
+      border: "#dcdce1",
+      input: "#c9c9d0",
+      accent: "#a84a00",
+      accentForeground: "#ffffff",
+      muted: "#f0f0f3",
+      mutedForeground: "#5e5e68",
+      placeholder: "#6a6a74",
+      error: "#d92d2d",
+      errorForeground: "#b01f1f",
+      errorSurface: "#fdecec",
+      warning: "#c86400",
+      warningForeground: "#984300",
+      warningSurface: "#fff1e2",
+      update: "#1f66c9",
+      updateForeground: "#1a57ad",
+      updateSurface: "#e5effc",
+      messageSurface: "#f0f0f3",
+      messageAction: "#a84a00",
+      messageActionHover: "#8f3f00",
+      codeBackground: "#f6f6f8",
+      searchMatchBackground: "#ffde8b",
+      searchMatchForeground: "#21180a",
+      searchMatchActiveBackground: "#eea52b",
+      searchMatchActiveForeground: "#21180a",
+      sidebar: "#f3f3f5",
+      sidebarMutedForeground: "#5e5e68",
+      sidebarControlSurface: "#ffffff",
+      sidebarRowHover: "#eaeaee",
+      sidebarRowActive: "#e1e1e6",
+      sidebarRowSelected: "#e1e1e6",
+      sidebarBorder: "#dcdce1",
+      terminalSelection: "#d5d5dc",
+      terminalScrollbar: "#c9c9d0",
+      terminalScrollbarHover: "#a9a9b2",
+    }),
+  },
+};
+
 export const T3_CHAT_THEME: ThemeDefinition = {
   id: "t3-chat",
-  label: "T3 Chat",
+  label: "Rose",
   appearance: "light",
   colors: fillPalette({
     canvas: "oklch(0.982446 0.010114 325.653)",
@@ -737,6 +850,7 @@ export const IRIS_THEME: ThemeDefinition = {
 };
 
 export const BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [
+  GRAPHITE_THEME,
   T3_CHAT_THEME,
   GROVE_THEME,
   OCEAN_THEME,

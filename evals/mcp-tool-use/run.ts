@@ -99,6 +99,7 @@ import {
   PullRequestsToolkit,
 } from "../../apps/server/src/mcp/toolkits/pullRequests/tools.ts";
 import { ThemeToolkit } from "../../apps/server/src/mcp/toolkits/theme/tools.ts";
+import { MeetingsToolkit } from "../../apps/server/src/mcp/toolkits/meetings/tools.ts";
 import { HomeWidgetToolkit } from "../../apps/server/src/mcp/toolkits/homeWidgets/tools.ts";
 import { ThreadToolkit } from "../../apps/server/src/mcp/toolkits/thread/tools.ts";
 import { WorktreeToolkit } from "../../apps/server/src/mcp/toolkits/worktree/tools.ts";
@@ -329,8 +330,8 @@ const McpToolUseWorld = Schema.StructWithRest(
     status: Schema.optional(Schema.String),
     /**
      * The thread's working directory, in place of the template's, which is a worktree named
-     * `t3code`. A model reads that name as Talos's own source, so a case that turns on whether
-     * the project is Talos names an ordinary directory here.
+     * `t3code`. A model reads that name as Eir's own source, so a case that turns on whether
+     * the project is Eir names an ordinary directory here.
      */
     cwd: Schema.optional(Schema.String),
     /** Newest first. On a branch other than main, these are the commits main lacks. */
@@ -580,6 +581,7 @@ const t3SourceTools: ReadonlyArray<Tool.Any> = [
   EnvironmentToolkit,
   ThemeToolkit,
   HomeWidgetToolkit,
+  MeetingsToolkit,
   FeedbackToolkit,
   PreviewControlsToolkit,
   WorktreeToolkit,

@@ -53,15 +53,15 @@ export const threadTitleEvaluationCases = [
   },
   {
     id: "linked-reset-credits",
-    source: "https://github.com/ranganadhs/talos/pull/10462",
+    source: "https://github.com/ranganadhs/eir/pull/10462",
     request: "Review the reset credit routing change.",
     previousTitle: "Review PR 10462",
-    messages: [{ role: "user", text: "Review https://github.com/ranganadhs/talos/pull/10462" }],
+    messages: [{ role: "user", text: "Review https://github.com/ranganadhs/eir/pull/10462" }],
     rubric: "Name reset credit routing. Distinguish it from displaying credit balances.",
   },
   {
     id: "onboarding-merge",
-    source: "https://github.com/ranganadhs/talos/pull/10465",
+    source: "https://github.com/ranganadhs/eir/pull/10465",
     request: "Make onboarding one shared wizard across computers, then merge when green.",
     previousTitle: "Finish onboarding PR",
     messages: [
@@ -214,10 +214,10 @@ export const threadTitleEvaluationCases = [
   {
     id: "research",
     source: "Maintainer title generation request",
-    request: "How can we improve title generation in Talos?",
+    request: "How can we improve title generation in Eir?",
     previousTitle: "Research title gen improvements",
     messages: [
-      { role: "user", text: "How can we improve title gen further in Talos?" },
+      { role: "user", text: "How can we improve title gen further in Eir?" },
       {
         role: "assistant",
         text: "Prioritize user messages, refine vague titles once, and resolve PR subjects.",
@@ -246,7 +246,7 @@ export const threadTitleEvaluationCases = [
   },
   {
     id: "project-name",
-    source: "https://github.com/ranganadhs/talos/pull/33418",
+    source: "https://github.com/ranganadhs/eir/pull/33418",
     request: "Make hyperdrive init create a default config instead of crashing.",
     projectTitle: "Hyperdrive",
     previousTitle: "Hyperdrive Init Missing Config Crash",
@@ -264,7 +264,7 @@ export const threadTitleEvaluationCases = [
   },
   {
     id: "custom-title-scheme",
-    source: "https://github.com/ranganadhs/talos/pull/37565",
+    source: "https://github.com/ranganadhs/eir/pull/37565",
     request: "Relay chat to the lead agent, titled with the user's naming scheme.",
     previousTitle: "Relay chat to lead agent",
     instructions: 'Title every thread "Owner: what it does (model effort)".',
@@ -279,7 +279,7 @@ export const threadTitleEvaluationCases = [
   },
   {
     id: "voice-message-audit",
-    source: "https://github.com/ranganadhs/talos/issues/57456",
+    source: "https://github.com/ranganadhs/eir/issues/57456",
     request: "Audit the project's agent instructions and list what is missing, asked by voice.",
     previousTitle: "Unclear voice recording",
     messages: [
@@ -310,7 +310,7 @@ export const threadTitleEvaluationCases = [
   },
   {
     id: "private-subject-declined",
-    source: "https://github.com/ranganadhs/talos/issues/65110",
+    source: "https://github.com/ranganadhs/eir/issues/65110",
     request: "Fix payroll export rounding, and keep the subject out of any title.",
     previousTitle: "Payroll export rounding",
     messages: [

@@ -369,7 +369,7 @@ async function startSession() {
 describe("recordPromptSent", () => {
   vi.useFakeTimers();
 
-  // quarantine: #1 Talos never asks for a star.
+  // quarantine: #1 Eir never asks for a star.
   it.skip("asks after five prompts, once per session, and never again once closed", async () => {
     const store = setup();
     let session = await startSession();

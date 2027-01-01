@@ -514,7 +514,7 @@ export const makeCliproxyApi = Effect.gen(function* () {
         account,
         provider.header(account),
         url,
-        "The provider is rate-limiting usage checks for this account. Talos retries on the next refresh.",
+        "The provider is rate-limiting usage checks for this account. Eir retries on the next refresh.",
         data,
       );
     const reading = yield* provider.read({ account, call, checkedAt }).pipe(

@@ -1477,8 +1477,8 @@ describe("AcpRegistryAdapter", () => {
           }),
         },
       });
-      const planMode = "Talos interaction mode: Plan";
-      const defaultMode = "Talos interaction mode: Default";
+      const planMode = "Eir interaction mode: Plan";
+      const defaultMode = "Eir interaction mode: Default";
       yield* reg.thread.turn("one");
       yield* reg.thread.turn("two", { runtimePolicy: { interactionMode: "plan" } });
       assert.include(prompts[0], defaultMode);

@@ -3,6 +3,7 @@ import type {
   OrchestrationV2TurnItemStatus,
 } from "@t3tools/contracts/orchestrationV2";
 import { commandDescription } from "@t3tools/shared/toolActivity";
+import { unwrapT3ToolCall } from "@t3tools/provider-core/server/deferredTools";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
@@ -66,6 +67,8 @@ export function museToolPresentation(
       // Streaming model-authored arguments may not be valid JSON yet.
     }
   }
+  const proxied = unwrapT3ToolCall(item.tool ?? "", args);
+  if (proxied !== undefined) args = proxied.input;
   const stringArg = (...keys: string[]) => {
     for (const key of keys) {
       const value = args?.[key];
@@ -73,7 +76,7 @@ export function museToolPresentation(
     }
     return undefined;
   };
-  const toolName = item.tool ?? item.kind;
+  const toolName = proxied?.toolName ?? item.tool ?? item.kind;
   const title =
     item.kind === "subagent"
       ? item.objective || item.role || "Muse agent"

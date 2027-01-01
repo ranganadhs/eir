@@ -214,7 +214,7 @@ function supportsEnvironmentUpdate(capabilities: {
   );
 }
 
-/** The Talos version on the environment, a release check and the update itself. */
+/** The Eir version on the environment, a release check and the update itself. */
 export function ServerUpdateSection(props: {
   readonly environmentId: EnvironmentId;
   readonly connected: boolean;
@@ -297,7 +297,7 @@ export function ServerUpdateSection(props: {
         ? m(msg("Installing update…"))
         : m(msg("Downloading update…"))
     : props.outdated && release === null
-      ? m(msg`This app needs a newer version of ${{ product: "Talos" }} on this machine.`)
+      ? m(msg`This app needs a newer version of ${{ product: "Eir" }} on this machine.`)
       : release === null
         ? null
         : release.targetVersion === null
@@ -309,7 +309,7 @@ export function ServerUpdateSection(props: {
   const failure = failureMessage === null ? null : splitMoreInfoLink(failureMessage);
 
   return (
-    <GroupedSection title="Talos">
+    <GroupedSection title="Eir">
       <TextBlock
         title={version === null ? m(msg("Update required")) : m(msg`Version ${{ version }}`)}
         lines={[

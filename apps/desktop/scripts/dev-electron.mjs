@@ -26,13 +26,14 @@ const requiredFiles = [
   "dist-electron/main.cjs",
   "dist-electron/electron/WindowsForegroundFocusWorker.cjs",
   "dist-electron/preload.cjs",
+  "dist-electron/google-preload.cjs",
   "dist-electron/snapShot/GlobalShiftShortcutWorker.cjs",
   "dist-electron/snapShot/RegionSnapShotWorker.cjs",
   "dist-electron/snapShot/SnapShotAccessibilityWorker.cjs",
   "../server/dist/bin.mjs",
 ];
 const watchedDirectories = [
-  { directory: "dist-electron", files: new Set(["main.cjs", "preload.cjs"]) },
+  { directory: "dist-electron", files: new Set(["main.cjs", "preload.cjs", "google-preload.cjs"]) },
   {
     directory: "dist-electron/electron",
     files: new Set(["WindowsForegroundFocusWorker.cjs"]),
@@ -202,17 +203,17 @@ async function restartAfterUnexpectedExit(reason) {
   }
   const holderNote =
     holders.length > 0
-      ? `; Talos (Dev) pid ${holders.join(", ")} is still running and holds the single-instance lock`
+      ? `; Eir (Dev) pid ${holders.join(", ")} is still running and holds the single-instance lock`
       : "";
   if (quickExits >= maxQuickExits) {
     log(
-      `Talos (Dev) ${reason} ${quickExits} times within ${quickExitWindowMs / 1000}s of starting${holderNote}. ` +
+      `Eir (Dev) ${reason} ${quickExits} times within ${quickExitWindowMs / 1000}s of starting${holderNote}. ` +
         "Not relaunching until the next rebuild.",
     );
     return;
   }
   const delay = quickExitBackoffMs * 2 ** (quickExits - 1);
-  log(`Talos (Dev) ${reason}${holderNote}; relaunching in ${delay / 1000}s`);
+  log(`Eir (Dev) ${reason}${holderNote}; relaunching in ${delay / 1000}s`);
   scheduleRestart(delay);
 }
 

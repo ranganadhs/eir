@@ -1,7 +1,7 @@
 import { msg, select, part, type Msg } from "gt-i18n";
 
 /**
- * Whole sentences for each T3 MCP tool row, keyed by the tool's labels from
+ * Whole sentences for each Eir MCP tool row, keyed by the tool's labels from
  * `@t3tools/shared/t3McpToolPresentation`.
  */
 export interface T3ToolSentence {
@@ -604,29 +604,29 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
         msg`${select(
           { status },
           {
-            inProgress: "Creating T3 threads",
-            completed: "Created T3 threads",
-            failed: "Failed to create T3 threads",
-            declined: "Declined to create T3 threads",
-            stopped: "Stopped creating T3 threads",
-            other: "Creating T3 threads",
+            inProgress: "Creating Eir threads",
+            completed: "Created Eir threads",
+            failed: "Failed to create Eir threads",
+            declined: "Declined to create Eir threads",
+            stopped: "Stopped creating Eir threads",
+            other: "Creating Eir threads",
           },
         )}`,
     },
   ],
   [
-    "Start\nStarting\nStarted\na T3 thread",
+    "Start\nStarting\nStarted\na Eir thread",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
           { status },
           {
-            inProgress: "Starting a T3 thread",
-            completed: "Started a T3 thread",
-            failed: "Failed to start a T3 thread",
-            declined: "Declined to start a T3 thread",
-            stopped: "Stopped starting a T3 thread",
-            other: "Starting a T3 thread",
+            inProgress: "Starting an Eir thread",
+            completed: "Started an Eir thread",
+            failed: "Failed to start an Eir thread",
+            declined: "Declined to start an Eir thread",
+            stopped: "Stopped starting an Eir thread",
+            other: "Starting an Eir thread",
           },
         )}`,
     },
@@ -638,63 +638,63 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
         msg`${select(
           { status },
           {
-            inProgress: "Listing T3 threads",
-            completed: "Listed T3 threads",
-            failed: "Failed to list T3 threads",
-            declined: "Declined to list T3 threads",
-            stopped: "Stopped listing T3 threads",
-            other: "Listing T3 threads",
+            inProgress: "Listing Eir threads",
+            completed: "Listed Eir threads",
+            failed: "Failed to list Eir threads",
+            declined: "Declined to list Eir threads",
+            stopped: "Stopped listing Eir threads",
+            other: "Listing Eir threads",
           },
         )}`,
     },
   ],
   [
-    "Read\nReading\nRead\na T3 thread",
+    "Read\nReading\nRead\na Eir thread",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
           { status },
           {
-            inProgress: "Reading a T3 thread",
-            completed: "Read a T3 thread",
-            failed: "Failed to read a T3 thread",
-            declined: "Declined to read a T3 thread",
-            stopped: "Stopped reading a T3 thread",
-            other: "Reading a T3 thread",
+            inProgress: "Reading an Eir thread",
+            completed: "Read an Eir thread",
+            failed: "Failed to read an Eir thread",
+            declined: "Declined to read an Eir thread",
+            stopped: "Stopped reading an Eir thread",
+            other: "Reading an Eir thread",
           },
         )}`,
     },
   ],
   [
-    "Send\nSending\nSent\nto a T3 thread",
+    "Send\nSending\nSent\nto an Eir thread",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
           { status },
           {
-            inProgress: "Sending to a T3 thread",
-            completed: "Sent to a T3 thread",
-            failed: "Failed to send to a T3 thread",
-            declined: "Declined to send to a T3 thread",
-            stopped: "Stopped sending to a T3 thread",
-            other: "Sending to a T3 thread",
+            inProgress: "Sending to an Eir thread",
+            completed: "Sent to an Eir thread",
+            failed: "Failed to send to an Eir thread",
+            declined: "Declined to send to an Eir thread",
+            stopped: "Stopped sending to an Eir thread",
+            other: "Sending to an Eir thread",
           },
         )}`,
     },
   ],
   [
-    "Wait\nWaiting\nWaited\nfor a T3 thread",
+    "Wait\nWaiting\nWaited\nfor an Eir thread",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
           { status },
           {
-            inProgress: "Waiting for a T3 thread",
-            completed: "Waited for a T3 thread",
-            failed: "Failed to wait for a T3 thread",
-            declined: "Declined to wait for a T3 thread",
-            stopped: "Stopped waiting for a T3 thread",
-            other: "Waiting for a T3 thread",
+            inProgress: "Waiting for an Eir thread",
+            completed: "Waited for an Eir thread",
+            failed: "Failed to wait for an Eir thread",
+            declined: "Declined to wait for an Eir thread",
+            stopped: "Stopped waiting for an Eir thread",
+            other: "Waiting for an Eir thread",
           },
         )}`,
     },
@@ -734,18 +734,18 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
     },
   ],
   [
-    "Interrupt\nInterrupting\nRequested an interrupt of\na T3 thread",
+    "Interrupt\nInterrupting\nRequested an interrupt of\na Eir thread",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
           { status },
           {
-            inProgress: "Interrupting a T3 thread",
-            completed: "Requested an interrupt of a T3 thread",
-            failed: "Failed to interrupt a T3 thread",
-            declined: "Declined to interrupt a T3 thread",
-            stopped: "Stopped interrupting a T3 thread",
-            other: "Interrupting a T3 thread",
+            inProgress: "Interrupting an Eir thread",
+            completed: "Requested an interrupt of an Eir thread",
+            failed: "Failed to interrupt an Eir thread",
+            declined: "Declined to interrupt an Eir thread",
+            stopped: "Stopped interrupting an Eir thread",
+            other: "Interrupting an Eir thread",
           },
         )}`,
     },
@@ -1539,12 +1539,12 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
         msg`${select(
           { status },
           {
-            inProgress: "Updating T3 thread metadata",
-            completed: "Updated T3 thread metadata",
-            failed: "Failed to update T3 thread metadata",
-            declined: "Declined to update T3 thread metadata",
-            stopped: "Stopped updating T3 thread metadata",
-            other: "Updating T3 thread metadata",
+            inProgress: "Updating Eir thread metadata",
+            completed: "Updated Eir thread metadata",
+            failed: "Failed to update Eir thread metadata",
+            declined: "Declined to update Eir thread metadata",
+            stopped: "Stopped updating Eir thread metadata",
+            other: "Updating Eir thread metadata",
           },
         )}`,
     },
@@ -1998,12 +1998,12 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
         msg`${select(
           { status },
           {
-            inProgress: "Writing T3 feedback",
-            completed: "Wrote T3 feedback",
-            failed: "Failed to write T3 feedback",
-            declined: "Declined to write T3 feedback",
-            stopped: "Stopped writing T3 feedback",
-            other: "Writing T3 feedback",
+            inProgress: "Writing Eir feedback",
+            completed: "Wrote Eir feedback",
+            failed: "Failed to write Eir feedback",
+            declined: "Declined to write Eir feedback",
+            stopped: "Stopped writing Eir feedback",
+            other: "Writing Eir feedback",
           },
         )}`,
     },
@@ -2015,12 +2015,12 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
         msg`${select(
           { status },
           {
-            inProgress: "Searching T3 tools",
-            completed: "Searched T3 tools",
-            failed: "Failed to search T3 tools",
-            declined: "Declined to search T3 tools",
-            stopped: "Stopped searching T3 tools",
-            other: "Searching T3 tools",
+            inProgress: "Searching Eir tools",
+            completed: "Searched Eir tools",
+            failed: "Failed to search Eir tools",
+            declined: "Declined to search Eir tools",
+            stopped: "Stopped searching Eir tools",
+            other: "Searching Eir tools",
           },
         )}`,
     },

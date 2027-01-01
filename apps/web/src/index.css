@@ -220,6 +220,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
      3xs is 10px. Provider icon overlays use 4xs (8px) and 5xs (7px) to fit
      their smaller badges. Registered with tailwind-merge in
      lib/utils.ts so cn() treats them as font sizes, not colours. */
+  /* 13px: the designs' secondary line. */
+  --text-note: 0.8125rem;
+  --text-note--line-height: 1.45;
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: calc(1 / 0.6875);
   --text-3xs: 0.625rem;
@@ -855,7 +858,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     );
   }
   :root {
-    /* Keep the original Talos artwork palettes as the defaults. Built-in
+    /* Keep the original Eir artwork palettes as the defaults. Built-in
        themes override them with their own pigments in the components layer. */
     --stage-art-top: oklch(0.782169 0.123386 240.226);
     --stage-art-mid: oklch(0.616111 0.195824 259.735);

@@ -70,7 +70,7 @@ export function McpSignInAction({
           />
           {canDismiss && settings != null && ownServer ? (
             <InlineButton
-              aria-label={gt`Turn off ${{ server }} for agents in Talos`}
+              aria-label={gt`Turn off ${{ server }} for agents in Eir`}
               onClick={(event) => {
                 event.stopPropagation();
                 void writeAgentMcpServerOff(

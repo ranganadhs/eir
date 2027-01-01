@@ -37,7 +37,7 @@ const ALLOWED_PREVIEW_PERMISSIONS: ReadonlySet<string> = new Set([
   // Loopback requests already succeed in Electron 44; permission-aware sign-in widgets query first.
   "loopback-network",
   // Deny local-fonts to untrusted previews: it exposes installed-font fingerprints and file bytes.
-  // Deny notifications: pages could impersonate Talos; app notifications use the default session.
+  // Deny notifications: pages could impersonate Eir; app notifications use the default session.
 ]);
 
 const NEVER_EXTERNAL_PROTOCOLS: ReadonlySet<string> = new Set([
@@ -111,6 +111,31 @@ const isPotentiallyTrustworthy = (rawUrl: string): boolean => {
     return false;
   }
 };
+
+/** For a session under `chromeUserAgent`: the headers Chrome sends, and Google's sign-in exception. */
+export function sendChromeHeaders(browserSession: Session, platform: NodeJS.Platform) {
+  const clientHints = lowEntropyClientHints(process.versions.chrome, platform);
+  const electronUserAgent = session.defaultSession.getUserAgent();
+  // Electron adds client hints to subresources only; sites that compare them across a session reject navigations without them.
+  browserSession.webRequest.onBeforeSendHeaders(
+    { urls: ["http://*/*", "https://*/*"] },
+    ({ url, resourceType, requestHeaders }, callback) => {
+      let next = requestHeaders;
+      if (
+        (resourceType === "mainFrame" || resourceType === "subFrame") &&
+        !Object.keys(requestHeaders).some((name) => name.toLowerCase() === "sec-ch-ua") &&
+        isPotentiallyTrustworthy(url)
+      ) {
+        next = { ...next, ...clientHints };
+      }
+      if (isGoogleSignInUrl(url)) {
+        const name = Object.keys(next).find((key) => key.toLowerCase() === "user-agent");
+        if (name !== undefined) next = { ...next, [name]: electronUserAgent };
+      }
+      callback(next === requestHeaders ? {} : { requestHeaders: next });
+    },
+  );
+}
 
 const MAX_PROMPT_URL_LENGTH = 300;
 
@@ -200,10 +225,10 @@ const mediaRequestMessage = (devices: ReadonlyArray<MediaDevice>, origin: string
 
 const mediaBlockedMessage = (devices: ReadonlyArray<MediaDevice>): string =>
   devices.length === 2
-    ? m(msg("macOS blocked Talos from using your camera and microphone"))
+    ? m(msg("macOS blocked Eir from using your camera and microphone"))
     : devices[0] === "microphone"
-      ? m(msg("macOS blocked Talos from using your microphone"))
-      : m(msg("macOS blocked Talos from using your camera"));
+      ? m(msg("macOS blocked Eir from using your microphone"))
+      : m(msg("macOS blocked Eir from using your camera"));
 
 /**
  * macOS gates capture devices per app and lists an app under Privacy & Security
@@ -593,7 +618,7 @@ ${{ url: truncateForPrompt(url) }}`),
                           m(msg`Could not trust the certificate for ${{ host }}`),
                           m(
                             msg(
-                              "Talos could not save this approval, so the page stays blocked. Check that the disk is not full and its data folder is writable, then try again.",
+                              "Eir could not save this approval, so the page stays blocked. Check that the disk is not full and its data folder is writable, then try again.",
                             ),
                           ),
                         ),
@@ -815,7 +840,7 @@ ${{ url: truncateForPrompt(url) }}`),
                             message: mediaBlockedMessage(blocked),
                             detail: m(
                               msg(
-                                "Allow Talos in System Settings › Privacy & Security, then restart Talos.",
+                                "Allow Eir in System Settings › Privacy & Security, then restart Eir.",
                               ),
                             ),
                           },
@@ -922,27 +947,7 @@ ${{ url: truncateForPrompt(url) }}`),
               return ALLOWED_PREVIEW_PERMISSIONS.has(permission);
             },
           );
-          const clientHints = lowEntropyClientHints(process.versions.chrome, platform);
-          const electronUserAgent = session.defaultSession.getUserAgent();
-          // Electron adds client hints to subresources only; sites that compare them across a session reject navigations without them.
-          browserSession.webRequest.onBeforeSendHeaders(
-            { urls: ["http://*/*", "https://*/*"] },
-            ({ url, resourceType, requestHeaders }, callback) => {
-              let next = requestHeaders;
-              if (
-                (resourceType === "mainFrame" || resourceType === "subFrame") &&
-                !Object.keys(requestHeaders).some((name) => name.toLowerCase() === "sec-ch-ua") &&
-                isPotentiallyTrustworthy(url)
-              ) {
-                next = { ...next, ...clientHints };
-              }
-              if (isGoogleSignInUrl(url)) {
-                const name = Object.keys(next).find((key) => key.toLowerCase() === "user-agent");
-                if (name !== undefined) next = { ...next, [name]: electronUserAgent };
-              }
-              callback(next === requestHeaders ? {} : { requestHeaders: next });
-            },
-          );
+          sendChromeHeaders(browserSession, platform);
           return browserSession;
         },
         catch: (cause) =>

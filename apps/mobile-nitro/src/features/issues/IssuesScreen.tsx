@@ -258,7 +258,7 @@ function issueListModel(input: {
               ? {
                   icon: "git.issue",
                   title: m(msg("Issues unavailable")),
-                  detail: m(msg("Update the environment's Talos server to browse issues.")),
+                  detail: m(msg("Update the environment's Eir server to browse issues.")),
                 }
               : {
                   icon: "git.issue",

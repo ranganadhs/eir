@@ -103,7 +103,7 @@ const CLIENT_ICONS: Record<AccessClientRow["deviceType"], LucideIcon> = {
   unknown: GlobeIcon,
 };
 
-function useAccessClients(environmentId: EnvironmentId | null) {
+export function useAccessClients(environmentId: EnvironmentId | null) {
   const m = useMessages();
   const { environments: known } = useEnvironments();
   const reported = useAtomValue(accessEnvironmentsAtom);
@@ -169,6 +169,41 @@ export function AccessClientsSettings(props: {
   ]
     .flatMap((note) => (note === null ? [] : [m(note)]))
     .filter((note) => note !== empty);
+  const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
+  const broadcasting = useBroadcastModeEnabled();
+  /** The confirmation for signing a row out of its one environment, when that is possible. */
+  const signOut = (row: AccessClientRow): (() => void) | undefined => {
+    const place = row.places[0];
+    if (broadcasting || place === undefined || row.kind === "link" || row.kind === "request")
+      return;
+    const { environment, sessions } = place;
+    const revocation = deviceRevocation(row, environments, access.deviceKey);
+    const signsBackIn =
+      place.approved !== null || sessions.some((session) => isConnectClientSession(session));
+    if (row.kind === "device" && revocation !== null) {
+      if (!revocation.targets.includes(environment)) return;
+      const confirmed = { ...revocation, locked: [], unknown: [], targets: [environment] };
+      return () =>
+        setRevokeStep({
+          ...deviceRevocationCopy(confirmed, row, m),
+          ...offerApproval([environment], signsBackIn, m),
+          failed: false,
+          run: deviceRevokeRun(confirmed, [environment], m),
+        });
+    }
+    if (!environment.canWrite || environment.read !== "ready" || sessions.length === 0) return;
+    // Signing this browser out would lock the user out of the page they are on.
+    if (sessions.some((session) => session.current)) return;
+    const formatDate = (iso: string) => formatAccessTimestamp(iso, timestampFormat);
+    return () =>
+      setRevokeStep({
+        ...sessionRevocationCopy(place, access.deviceKey, formatDate, m),
+        ...offerApproval([environment], signsBackIn, m),
+        confirm: gt`Sign out`,
+        failed: false,
+        run: sessionRevokeRun(place, m),
+      });
+  };
   const open = (row: AccessClientRow) => {
     const waiting = row.kind === "request" ? row.places[0] : undefined;
     if (waiting === undefined) setOpenKey(row.key);
@@ -178,8 +213,8 @@ export function AccessClientsSettings(props: {
     <>
       <SettingsSection
         id={ALL_CLIENTS_SECTION_ID}
-        title={gt`Clients`}
-        description={gt`Every device and browser that can connect, and when each environment last saw it.`}
+        title={gt`Signed-in devices`}
+        description={gt`These can see your jobs and answer the Chief.`}
         headerAction={
           <div className="flex flex-wrap items-center justify-end gap-2">
             {single === null ? null : (
@@ -206,7 +241,7 @@ export function AccessClientsSettings(props: {
                   })
                 }
               >
-                {gt`Sign out all other clients`}
+                {gt`Sign out all`}
               </Button>
             )}
             {single !== null ? (
@@ -256,7 +291,9 @@ export function AccessClientsSettings(props: {
             }
           />
         ))}
-        {rows.length > 0 ? (
+        {rows.length > 0 && columns.length === 1 ? (
+          <ClientList rows={rows} nowMs={access.nowMs} onOpen={open} signOut={signOut} />
+        ) : rows.length > 0 ? (
           <ClientsTable rows={rows} environments={columns} onOpen={open} />
         ) : empty === null ? null : (
           <p className="px-3 py-3 text-xs text-muted-foreground sm:px-4" dir={textDirection(empty)}>
@@ -288,6 +325,55 @@ export function AccessClientsSettings(props: {
         </DialogPopup>
       </Dialog>
     </>
+  );
+}
+
+/** One environment needs no columns: each client is a row with its own way out. */
+function ClientList(props: {
+  readonly rows: ReadonlyArray<AccessClientRow>;
+  readonly nowMs: number;
+  readonly onOpen: (row: AccessClientRow) => void;
+  readonly signOut: (row: AccessClientRow) => (() => void) | undefined;
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  return (
+    <div data-broadcast-private className="divide-y divide-border">
+      {props.rows.map((row) => {
+        const place = row.places[0];
+        const onSignOut = props.signOut(row);
+        const isThisDevice = place?.sessions.some((session) => session.current) ?? false;
+        return (
+          <div key={row.key} className="flex items-center gap-3 py-1">
+            <div className="min-w-0 flex-1 px-3 py-2 text-xs sm:px-4">
+              <ClientName row={row} onClick={() => props.onOpen(row)} />
+            </div>
+            <span className="shrink-0 text-xs text-muted-foreground">
+              {row.kind === "link" && place !== undefined && row.link !== null ? (
+                <LinkTimeLeft
+                  environmentId={place.environment.environmentId}
+                  expiresAt={row.link.expiresAt}
+                />
+              ) : place === undefined || isThisDevice ? null : (
+                accessPlaceLabel(place, props.nowMs, m)
+              )}
+            </span>
+            <span className="flex w-20 shrink-0 justify-end pe-3 sm:pe-4">
+              {onSignOut === undefined ? null : (
+                <Button
+                  size="xs"
+                  variant="destructive-outline"
+                  aria-label={gt`Sign out ${{ name: row.name }}`}
+                  onClick={onSignOut}
+                >
+                  {gt`Sign out`}
+                </Button>
+              )}
+            </span>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -398,7 +484,13 @@ function StickyCell(props: { readonly header?: boolean; readonly children: React
   );
 }
 
-function ClientName({ row }: { readonly row: AccessClientRow }) {
+function ClientName({
+  row,
+  onClick,
+}: {
+  readonly row: AccessClientRow;
+  readonly onClick?: () => void;
+}) {
   const Icon = row.kind === "link" ? LinkIcon : CLIENT_ICONS[row.deviceType];
   return (
     <span className="flex min-w-0 items-center gap-2.5">
@@ -415,6 +507,7 @@ function ClientName({ row }: { readonly row: AccessClientRow }) {
         <button
           type="button"
           aria-haspopup={row.kind === "request" ? undefined : "dialog"}
+          onClick={onClick}
           className="-mx-1 block max-w-full cursor-pointer truncate rounded-sm px-1 text-left text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
           dir={textDirection(row.name)}
         >

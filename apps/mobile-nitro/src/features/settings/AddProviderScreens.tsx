@@ -385,7 +385,7 @@ function ProviderDetails(
         draft.driver === "claudeAgent" && !fixed
           ? m(msg("To use an account that is already signed in, enter its config folder below."))
           : undefined,
-        chatGpt ? m(msg("Talos downloads and manages Codex for you.")) : undefined,
+        chatGpt ? m(msg("Eir downloads and manages Codex for you.")) : undefined,
         !view.downloads || fixed
           ? undefined
           : view.picked.length === 1
@@ -445,7 +445,7 @@ function ProviderDetails(
     hasSignedInAccount(view.picked, draft.driver) ? (
       <GroupedSection key="accounts">
         <TextBlock
-          lines={[m(msg`We do not recommend managing multiple ${{ provider }} accounts in Talos.`)]}
+          lines={[m(msg`We do not recommend managing multiple ${{ provider }} accounts in Eir.`)]}
         />
         <ActionRow
           icon="globe"

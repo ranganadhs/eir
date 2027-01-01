@@ -25,6 +25,7 @@ import {
   type ThemeHalves,
   T3_CHAT_THEME,
   EMBER_THEME,
+  GRAPHITE_THEME,
   GROVE_THEME,
   IRIS_THEME,
   OCEAN_THEME,
@@ -57,6 +58,7 @@ import { ThemeWireframe } from "./ThemeWireframe";
 import { T, useGT, plural, part } from "gt-react";
 
 const MAINTAINER_THEMES: ReadonlyArray<ThemeDefinition> = [
+  GRAPHITE_THEME,
   T3_CHAT_THEME,
   GROVE_THEME,
   OCEAN_THEME,

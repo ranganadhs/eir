@@ -65,6 +65,7 @@ import {
   ArrowLeftIcon,
   BotIcon,
   BugIcon,
+  CalendarCheckIcon,
   ChartNoAxesColumnIcon,
   GiftIcon,
   CheckIcon,
@@ -76,6 +77,8 @@ import {
   FolderPlusIcon,
   MessageSquareDashedIcon,
   LinkIcon,
+  BrainIcon,
+  MemoryStickIcon,
   MessageSquareIcon,
   PaletteIcon,
   RotateCcwIcon,
@@ -251,6 +254,7 @@ import {
   reduceCommandPaletteSearchState,
   type SearchOverlayMode,
 } from "./CommandPalette.logic";
+import { useEirSearchGroups } from "./shell/searchGroups";
 import { resolveEnvironmentOptionLabel } from "./BranchToolbar.logic";
 import { CommandPaletteContent, type PendingInputSelection } from "./CommandPaletteContent";
 import {
@@ -1675,7 +1679,7 @@ function OpenCommandPaletteDialog(props: {
       value: "action:triage",
       searchTerms: ["triage", "bug", "issue", "report", "broken", "debug", "help", "support"],
       title: gt`Triage an issue`,
-      description: gt`An agent investigates a Talos problem and helps file an issue`,
+      description: gt`An agent investigates an Eir problem and helps file an issue`,
       icon: <BugIcon className={ITEM_ICON_CLASS} />,
       run: () => startTriage(triageEnvironmentId),
     });
@@ -2104,7 +2108,7 @@ function OpenCommandPaletteDialog(props: {
       "openclaw",
       "hermes",
     ],
-    title: gt`Use Talos in another app (MCP)`,
+    title: gt`Use Eir in another app (MCP)`,
     icon: <PlugIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
       openUseInAnotherApp(
@@ -2113,6 +2117,58 @@ function OpenCommandPaletteDialog(props: {
             ? paletteRouteTarget.threadRef.environmentId
             : null),
       );
+    },
+  });
+
+  actionItems.push({
+    kind: "action",
+    value: "action:meetings",
+    searchTerms: [
+      "meetings",
+      "meeting",
+      "wispr flow",
+      "notes",
+      "transcript",
+      "gmail",
+      "development list",
+    ],
+    title: gt`Open meetings`,
+    icon: <CalendarCheckIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/meetings" });
+    },
+  });
+
+  actionItems.push({
+    kind: "action",
+    value: "action:learning",
+    searchTerms: ["learning", "daily review", "remember", "behaviours", "skills", "rules"],
+    title: gt`Open daily review`,
+    icon: <BrainIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/learning" });
+    },
+  });
+
+  actionItems.push({
+    kind: "action",
+    value: "action:workspaces",
+    searchTerms: ["workspaces", "workspace", "task folder", "clone", "clean up", "disk space"],
+    title: gt`Open workspaces`,
+    icon: <FolderGit2Icon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/workspaces" });
+    },
+  });
+
+  actionItems.push({
+    kind: "action",
+    value: "action:memory",
+    searchTerms: ["memory", "ram", "low memory", "old processes", "stale", "close processes"],
+    title: gt`Open memory`,
+    icon: <MemoryStickIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/memory" });
     },
   });
 
@@ -3105,7 +3161,14 @@ function OpenCommandPaletteDialog(props: {
           },
         ];
 
-  let displayedGroups: CommandPaletteView["groups"] = filteredGroups;
+  const eirGroups = useEirSearchGroups(
+    currentView === null && !isActionsOnly && !isBrowsing ? deferredQuery : "",
+  );
+  let displayedGroups: CommandPaletteView["groups"] = [
+    ...eirGroups.jobs,
+    ...filteredGroups,
+    ...eirGroups.ask,
+  ];
   if (newProjectFlow !== null) {
     displayedGroups = [
       ...(newProjectMachineGroup ? [newProjectMachineGroup] : []),

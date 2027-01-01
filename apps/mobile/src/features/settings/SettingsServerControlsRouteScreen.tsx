@@ -1,6 +1,11 @@
 import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import { ENVIRONMENT_MACHINE_SYMBOLS } from "../../components/EnvironmentMachineSymbol";
 import { msg, T, useGT, useMessages, Var, type Msg } from "gt-react-native";
+import {
+  TIME_LIMIT_LABELS,
+  TIME_LIMIT_SETTINGS,
+  type TimeLimitSettingKey,
+} from "@t3tools/client-runtime/time-limits";
 import { useNavigation } from "@react-navigation/native";
 import { SettingsRow } from "./components/SettingsRow";
 import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
@@ -311,6 +316,34 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
         key as (typeof PROJECT_SCOPED_SERVER_SETTING_KEYS)[number],
       ));
 
+  const timeLimit = (key: TimeLimitSettingKey) => {
+    const { title, description, options } = TIME_LIMIT_SETTINGS[key];
+    const current = uniform(key);
+    return (
+      <SettingsSection
+        key={key}
+        title={m(title)}
+        footer={managed(key) ?? m(description)}
+        trailing={
+          pendingWrites === 0 && current === null ? (
+            <MixedValuesLabel projectSelected={projectSelected} />
+          ) : null
+        }
+      >
+        {options.map((option, index) => (
+          <SettingsChoiceRow
+            key={option}
+            label={m(TIME_LIMIT_LABELS[option])}
+            selected={current === option}
+            separated={index > 0}
+            disabled={disabledFor(key)}
+            onPress={() => write({ [key]: option })}
+          />
+        ))}
+      </SettingsSection>
+    );
+  };
+
   return (
     <SettingsScreen title={m(PAGE_TITLES[props.page])} menus={[environmentMenu]}>
       <ScrollView
@@ -442,7 +475,15 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                     onValueChange={(value) => write({ enableAgentBrowserAccess: value })}
                   />
                 </SettingsSection>
+                {projectSelected ? null : timeLimit("agentBrowserTabIdleTimeout")}
                 <AutoSettleSettingsRows write={write} pending={pendingWrites > 0} />
+                {projectSelected ? null : (
+                  <>
+                    {timeLimit("agentIdleTimeout")}
+                    {timeLimit("stuckRetryTimeout")}
+                    {timeLimit("secretRequestTimeout")}
+                  </>
+                )}
                 {rememberedApprovals.length > 0 ? (
                   <SettingsSection>
                     <Pressable
@@ -742,7 +783,7 @@ const AGENT_FEEDBACK_CHOICES: ReadonlyArray<{
   {
     mode: "auto",
     label: msg("Automatic"),
-    description: msg("Agents also report Talos problems they hit on their own."),
+    description: msg("Agents also report Eir problems they hit on their own."),
   },
 ];
 

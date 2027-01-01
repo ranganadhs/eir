@@ -1,10 +1,10 @@
 # MCP servers and skills
 
-Talos can add MCP servers to the agent sessions on an environment and hide skills from its
+Eir can add MCP servers to the agent sessions on an environment and hide skills from its
 agents. Add, edit and remove servers in **Settings → Tools**, or ask an agent to add one: it asks you
-for any key in a private card. Either way, a value marked **Secret** goes to Talos's secret store,
+for any key in a private card. Either way, a value marked **Secret** goes to Eir's secret store,
 never into settings.json. You can also edit the environment's `<t3-home>/userdata/settings.json`
-(`~/.t3/userdata/settings.json` by default) yourself. Talos reads the file as soon as it's saved.
+(`~/.eir/userdata/settings.json` by default) yourself. Eir reads the file as soon as it's saved.
 Agent sessions get the change when they next start.
 
 The mobile app lists each server once for all your environments. Tap one to sign in, change it, or add
@@ -13,11 +13,11 @@ to another one asks for them again.
 
 **Found in your agents** lists the servers Claude, Codex, Grok Build, Kiro,
 GitHub Copilot, Antigravity and fx load from their own config files on that environment. **Add** copies one
-into Talos's list, so every agent gets it. `${NAME}` references come along; keys and other values
-written into the agent's config don't, so the form asks for them again. Talos never changes those
-files. A server that signs in with OAuth needs signing in again in Talos.
+into Eir's list, so every agent gets it. `${NAME}` references come along; keys and other values
+written into the agent's config don't, so the form asks for them again. Eir never changes those
+files. A server that signs in with OAuth needs signing in again in Eir.
 
-If the file isn't valid JSON or holds a value Talos can't read, Talos runs on default settings
+If the file isn't valid JSON or holds a value Eir can't read, Eir runs on default settings
 until the file is fixed. The server log says what it couldn't read.
 
 ## MCP servers
@@ -39,14 +39,14 @@ works as written. Never put a key or token in this file. Name an environment var
 }
 ```
 
-Talos fills in variables when an agent session starts, from the environment Talos runs in. On
+Eir fills in variables when an agent session starts, from the environment Eir runs in. On
 macOS and Linux it also reads them from your login shell, so an `export` in your shell profile works
 for the desktop app too. A server that names a variable that isn't set is left out of the session,
 and the server log says which variable.
 
 A key an agent saved shows in the file as an empty value with `"valueRedacted": true`. Leave that
 line as it is to keep the key. Keys are stored under the server's name, so after renaming a server,
-ask an agent to set its keys again. Talos reads a value you write as written: a key typed into the
+ask an agent to set its keys again. Eir reads a value you write as written: a key typed into the
 file reaches the server as written. Header values and OAuth client secrets show hidden in the app,
 and the next settings save moves them to the secret store.
 
@@ -70,12 +70,12 @@ agent like any other key:
 }
 ```
 
-Talos signs in to such servers itself through its MCP gateway, and every agent that gets your
-servers reaches them through Talos, which keeps the sign-in out of the agent's config. If an agent
-was already signed in to a server you added here, sign in once more in Talos. To leave sign-in to
+Eir signs in to such servers itself through its MCP gateway, and every agent that gets your
+servers reaches them through Eir, which keeps the sign-in out of the agent's config. If an agent
+was already signed in to a server you added here, sign in once more in Eir. To leave sign-in to
 an agent, keep the server in that agent's own config instead.
 
-The gateway also starts your Talos command servers on demand, for every agent that gets them. The
+The gateway also starts your Eir command servers on demand, for every agent that gets them. The
 first session starts the server and saves the tool list the agent receives. Later sessions in the same project,
 including other worktrees, see those tools immediately and start the server on first use.
 Changing the server or its environment can require a new list. Servers that return a list
@@ -88,14 +88,14 @@ to get a new list. Each session has its own process, so the server can ask for c
 when it starts. If a connected server exits, the next call starts a new process. If startup
 fails, open the command palette and select **Restart agent session**, or start a new thread.
 
-A server stops soon after the agent that used it disconnects, or after about ten minutes if Talos
+A server stops soon after the agent that used it disconnects, or after about ten minutes if Eir
 can't tell, and starts again on the next call. Changing or switching off a server stops it in open sessions too;
 restart the agent session to use a changed one.
 An OpenCode 2 server set by URL starts command servers itself, with every session, and Codex starts
 them itself when an administrator manages its settings.
 
-Servers an agent loads from its own config start as that agent starts them; add one to Talos to
-start it on demand. Claude also handles startup for Talos's servers if an administrator manages MCP servers,
+Servers an agent loads from its own config start as that agent starts them; add one to Eir to
+start it on demand. Claude also handles startup for Eir's servers if an administrator manages MCP servers,
 your settings allow or deny specific servers, your project sets `env` in Claude settings, or launch
 flags change which servers or settings Claude loads.
 
@@ -104,13 +104,13 @@ and turn on **Start with every session**. A server only one project uses has its
 own choice; select the project first.
 
 Set `"enabled": false` on a server to switch it off without removing it. The names `t3-code` and
-`t3-code-direct` are taken by Talos's own servers.
+`t3-code-direct` are taken by Eir's own servers.
 
-These servers come on top of the ones each agent loads from its own config, which Talos never
+These servers come on top of the ones each agent loads from its own config, which Eir never
 edits. Claude, Codex, Grok Build, OpenCode, GitHub Copilot and the ACP agents (such as Kiro and Antigravity) get
 them. An ACP agent that doesn't support URL servers gets only the command ones, plus the servers
-Talos signed in to through the MCP gateway. OpenCode 1.x gets
-them only when Talos starts the OpenCode server, not on one set by URL. Muse Code and Pi aren't
+Eir signed in to through the MCP gateway. OpenCode 1.x gets
+them only when Eir starts the OpenCode server, not on one set by URL. Muse Code and Pi aren't
 supported yet.
 
 ## Skills

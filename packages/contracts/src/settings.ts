@@ -38,6 +38,7 @@ import {
   WorktreeSubmodules,
 } from "./environment.ts";
 import { KeybindingShortcut } from "./keybindings.ts";
+import { LeadJobOrder, LeadPermission } from "./lead.ts";
 import {
   CustomModelSetting,
   DEFAULT_TEXT_GENERATION_MODEL,
@@ -108,6 +109,30 @@ export type SidebarProjectGroupingMode = typeof SidebarProjectGroupingMode.Type;
 const DEFAULT_SIDEBAR_PROJECT_GROUPING_MODE: SidebarProjectGroupingMode = "repository";
 export const MIN_SIDEBAR_AUTO_SETTLE_AFTER_DAYS = 1;
 export const MAX_SIDEBAR_AUTO_SETTLE_AFTER_DAYS = 90;
+/** A wait after which Eir acts by itself. "none" is the default everywhere: nothing happens. */
+export const AgentIdleTimeout = Schema.Literals(["none", "min_2", "min_30", "hour_4"]);
+export const StuckRetryTimeout = Schema.Literals(["none", "min_15", "hour_1"]);
+export const AgentBrowserTabIdleTimeout = Schema.Literals(["none", "min_30", "hour_4"]);
+export const SecretRequestTimeout = Schema.Literals(["none", "min_10", "hour_1"]);
+export type TimeLimit =
+  | typeof AgentIdleTimeout.Type
+  | typeof StuckRetryTimeout.Type
+  | typeof AgentBrowserTabIdleTimeout.Type
+  | typeof SecretRequestTimeout.Type;
+
+const TIME_LIMIT_MS: Record<Exclude<TimeLimit, "none">, number> = {
+  min_2: 2 * 60_000,
+  min_10: 10 * 60_000,
+  min_15: 15 * 60_000,
+  min_30: 30 * 60_000,
+  hour_1: 60 * 60_000,
+  hour_4: 4 * 60 * 60_000,
+};
+
+/** Null for "none". Never a huge number: timers overflow and fire at once. */
+export const timeLimitMs = (limit: TimeLimit): number | null =>
+  limit === "none" ? null : TIME_LIMIT_MS[limit];
+
 export const SidebarAutoSettleAfterDays = Schema.Number.check(
   Schema.isBetween({
     minimum: MIN_SIDEBAR_AUTO_SETTLE_AFTER_DAYS,
@@ -115,7 +140,6 @@ export const SidebarAutoSettleAfterDays = Schema.Number.check(
   }),
 );
 export type SidebarAutoSettleAfterDays = typeof SidebarAutoSettleAfterDays.Type;
-const DEFAULT_SIDEBAR_AUTO_SETTLE_AFTER_DAYS: SidebarAutoSettleAfterDays = 7;
 
 export const MAX_SNOOZE_PRESET_MINUTES = 30 * 24 * 60;
 export const MAX_SNOOZE_PRESETS = 8;
@@ -319,7 +343,7 @@ export type FontFamilyPreference = typeof FontFamilyPreference.Type;
 
 /** Clients apply each environment theme set once; later local choices persist until the next set. Empty clears it. */
 export const DefaultThemePreference = Schema.String.check(Schema.isMaxLength(64));
-// Excluded from RPC patches so t3 theme set can validate syntax and resolvability.
+// Excluded from RPC patches so eir theme set can validate syntax and resolvability.
 export type DefaultThemePreference = typeof DefaultThemePreference.Type;
 
 /** A mode clients apply once per set, like the default theme. Empty sets none. */
@@ -434,7 +458,7 @@ export type VoiceTranscriptionDestination = typeof VoiceTranscriptionDestination
 export const TelemetryTier = Schema.Literals(["off", "minimal", "full"]);
 export type TelemetryTier = typeof TelemetryTier.Type;
 export const isTelemetryTier = Schema.is(TelemetryTier);
-export const DEFAULT_TELEMETRY_TIER: TelemetryTier = "minimal";
+export const DEFAULT_TELEMETRY_TIER: TelemetryTier = "off";
 
 const TELEMETRY_TIER_RANK = { off: 0, minimal: 1, full: 2 } as const satisfies Record<
   TelemetryTier,
@@ -1425,7 +1449,7 @@ export const DatabaseStorageStatus = Schema.Struct({
   databaseBytes: Schema.Number,
   /** Free pages inside the file that an offline VACUUM (or incremental auto_vacuum) returns to disk. */
   reclaimableBytes: Schema.Number,
-  /** False on databases created before incremental auto_vacuum; `t3 doctor` converts them. */
+  /** False on databases created before incremental auto_vacuum; `eir doctor` converts them. */
   incrementalVacuumEnabled: Schema.Boolean,
   /** Run on the host while offline. */
   compactCommand: Schema.String,
@@ -1540,6 +1564,14 @@ export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string 
   return JSON.stringify([approval.projectId, approval.instanceId, approval.server, approval.tool]);
 }
 
+const JobStallMinutes = Schema.NullOr(
+  Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1_440 })),
+);
+
+const WorkDay = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 6 }));
+const WorkStartHour = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 }));
+const WorkEndHour = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 24 }));
+
 export const ServerSettings = Schema.Struct({
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
   favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
@@ -1576,9 +1608,57 @@ export const ServerSettings = Schema.Struct({
   continueThreadsAfterServerUpdate: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(true)),
   ),
+  /** Memory no task may use, left for the user's own apps. */
+  memoryKeepFreeGb: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8 })).pipe(
+    Schema.withDecodingDefault(Effect.succeed(4)),
+  ),
+  /** Off, only low-memory pressure holds a task back, not its expected size. */
+  memoryCheckBeforeTask: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  /** New email from the connected Gmail account is read and sorted for the Messages page. */
+  messagesRead: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  messagesShowNewsletters: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  /** Emails from a sender containing one of these are left alone. */
+  messagesSkip: Schema.Array(Schema.String).pipe(Schema.withDecodingDefault(Effect.succeed([]))),
+  messagesWriteReplies: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  messagesReplyStyle: Schema.Literals(["short", "formal", "detailed"]).pipe(
+    Schema.withDecodingDefault(Effect.succeed("short" as const)),
+  ),
+  messagesSignature: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  /** Off, Eir never sends, even after a yes. */
+  messagesSend: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  /** Google Chat is read and sorted like email. */
+  messagesReadChat: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  /** Off, Eir never sends a chat message, even after a yes. */
+  messagesSendChat: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  /** Null keeps summaries until removed. */
+  messagesKeepDays: Schema.NullOr(Schema.Literals([30, 90, 365])).pipe(
+    Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
+  /** Agents get long tool output shortened; the full output stays in the chat and in a file. */
+  cleanToolOutput: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  /** Minutes a running task may show nothing new before Eir looks into it; null never looks. */
+  jobStallMinutes: JobStallMinutes.pipe(Schema.withDecodingDefault(Effect.succeed(10))),
+  /** The Chief looks over its task leads every 30 minutes inside working hours. */
+  leadRounds: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  /** Days of the week worked, 0 being Sunday. */
+  workDays: Schema.Array(WorkDay).pipe(
+    Schema.withDecodingDefault(Effect.succeed([1, 2, 3, 4, 5, 6])),
+  ),
+  workStartHour: WorkStartHour.pipe(Schema.withDecodingDefault(Effect.succeed(10))),
+  workEndHour: WorkEndHour.pipe(Schema.withDecodingDefault(Effect.succeed(19))),
+  /** What the lead does without a yes. Sending and spending always ask. */
+  leadStartJobs: LeadPermission.pipe(Schema.withDecodingDefault(Effect.succeed("alone" as const))),
+  leadPushCode: LeadPermission.pipe(Schema.withDecodingDefault(Effect.succeed("ask" as const))),
+  leadDeleteFiles: LeadPermission.pipe(Schema.withDecodingDefault(Effect.succeed("ask" as const))),
+  leadCloseProcesses: LeadPermission.pipe(
+    Schema.withDecodingDefault(Effect.succeed("ask" as const)),
+  ),
+  leadReviewsCode: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  leadStartsAgents: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  leadJobOrder: LeadJobOrder.pipe(Schema.withDecodingDefault(Effect.succeed("lead" as const))),
   /** Holds an OS sleep inhibitor while any run is active; closing a laptop lid still sleeps it. */
   keepAwakeWhileAgentsWork: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
-  /** New T3 Connect device keys wait for approval from someone already trusted here. */
+  /** New Eir Connect device keys wait for approval from someone already trusted here. */
   requireConnectDeviceApproval: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
   ),
@@ -1596,12 +1676,16 @@ export const ServerSettings = Schema.Struct({
   ),
   speechAcceleration: SpeechAcceleration.pipe(Schema.withDecodingDefault(Effect.succeed("auto"))),
   speechModelUnloadTimeout: SpeechModelUnloadTimeout.pipe(
-    Schema.withDecodingDefault(Effect.succeed("min_15")),
+    Schema.withDecodingDefault(Effect.succeed("never")),
   ),
   // Vocabulary shared by everyone who dictates in a project; it lives with the project's environment.
   speechProjectCustomWords: SpeechCustomWords.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
   // Null follows textGenerationModelSelection; a selection pins transcript cleanup to its own model.
   speechPostProcessingModelSelection: Schema.NullOr(ModelSelection).pipe(
+    Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
+  // Sorts notifications from the Google windows; null means Claude Haiku.
+  googleModelSelection: Schema.NullOr(ModelSelection).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
   projectAgentBrowserAccessOverrides: Schema.Record(ProjectId, Schema.Boolean).pipe(
@@ -1647,7 +1731,15 @@ export const ServerSettings = Schema.Struct({
   easDeviceHosts: EasDeviceHostConfigs.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
   simlockDeviceHosts: SimlockDeviceHostConfigs.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
   sidebarAutoSettleAfterDays: Schema.NullOr(SidebarAutoSettleAfterDays).pipe(
-    Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_AUTO_SETTLE_AFTER_DAYS)),
+    Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
+  agentIdleTimeout: AgentIdleTimeout.pipe(Schema.withDecodingDefault(Effect.succeed("none"))),
+  stuckRetryTimeout: StuckRetryTimeout.pipe(Schema.withDecodingDefault(Effect.succeed("none"))),
+  agentBrowserTabIdleTimeout: AgentBrowserTabIdleTimeout.pipe(
+    Schema.withDecodingDefault(Effect.succeed("none")),
+  ),
+  secretRequestTimeout: SecretRequestTimeout.pipe(
+    Schema.withDecodingDefault(Effect.succeed("none")),
   ),
   compactIdleThreads: LegacyCompactIdleThreads.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
@@ -1677,7 +1769,7 @@ export const ServerSettings = Schema.Struct({
    * groups and refuses agent edits; threads keep their group.
    */
   threadGroupsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
-  /** Beta: durable workflows from the workflows folder of the T3 home. Off runs none of them. */
+  /** Beta: durable workflows from the workflows folder of the Eir home. Off runs none of them. */
   workflowsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   /** Skipped top-level runs kept per workflow; older ones are deleted. */
   workflowSkippedRunsKept: WorkflowSkippedRunsKept.pipe(
@@ -1689,7 +1781,7 @@ export const ServerSettings = Schema.Struct({
   backgroundCompactionEnabled: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
   ),
-  /** Talos's command servers that start with every session; the others start on first use. */
+  /** Eir's command servers that start with every session; the others start on first use. */
   eagerMcpServers: Schema.Array(Schema.String).pipe(Schema.withDecodingDefault(Effect.succeed([]))),
   /** MCP servers whose sign-in notice the user turned off; new threads no longer show it. */
   dismissedMcpSignIns: Schema.Array(Schema.String).pipe(
@@ -1751,6 +1843,12 @@ export const ServerSettings = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
   addProjectBaseDirectory: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  /** Days without use before a workspace is offered for removal; 0 is "None". */
+  unusedWorkspaceDays: Schema.Int.pipe(Schema.withDecodingDefault(Effect.succeed(0))),
+  /** The GitHub repository whose releases are announced; empty turns the check off. */
+  upstreamReleaseRepository: TrimmedString.pipe(
+    Schema.withDecodingDefault(Effect.succeed("https://github.com/pingdotgg/t3code")),
+  ),
   /** Clones default to `<addProjectBaseDirectory>/<host>/<owner>/<repo>`, like ghq. */
   ghqCloneLayout: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   textGenerationModelSelection: ModelSelection.pipe(
@@ -2395,6 +2493,33 @@ export const ServerSettingsPatch = Schema.Struct({
   autoUpdateProviders: Schema.optionalKey(Schema.Boolean),
   continueThreadsAfterServerUpdate: Schema.optionalKey(Schema.Boolean),
   keepAwakeWhileAgentsWork: Schema.optionalKey(Schema.Boolean),
+  memoryKeepFreeGb: Schema.optionalKey(
+    Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8 })),
+  ),
+  memoryCheckBeforeTask: Schema.optionalKey(Schema.Boolean),
+  messagesRead: Schema.optionalKey(Schema.Boolean),
+  messagesShowNewsletters: Schema.optionalKey(Schema.Boolean),
+  messagesSkip: Schema.optionalKey(Schema.Array(Schema.String)),
+  messagesWriteReplies: Schema.optionalKey(Schema.Boolean),
+  messagesReplyStyle: Schema.optionalKey(Schema.Literals(["short", "formal", "detailed"])),
+  messagesSignature: Schema.optionalKey(Schema.Boolean),
+  messagesSend: Schema.optionalKey(Schema.Boolean),
+  messagesReadChat: Schema.optionalKey(Schema.Boolean),
+  messagesSendChat: Schema.optionalKey(Schema.Boolean),
+  messagesKeepDays: Schema.optionalKey(Schema.NullOr(Schema.Literals([30, 90, 365]))),
+  cleanToolOutput: Schema.optionalKey(Schema.Boolean),
+  jobStallMinutes: Schema.optionalKey(JobStallMinutes),
+  leadRounds: Schema.optionalKey(Schema.Boolean),
+  workDays: Schema.optionalKey(Schema.Array(WorkDay)),
+  workStartHour: Schema.optionalKey(WorkStartHour),
+  workEndHour: Schema.optionalKey(WorkEndHour),
+  leadStartJobs: Schema.optionalKey(LeadPermission),
+  leadPushCode: Schema.optionalKey(LeadPermission),
+  leadDeleteFiles: Schema.optionalKey(LeadPermission),
+  leadCloseProcesses: Schema.optionalKey(LeadPermission),
+  leadReviewsCode: Schema.optionalKey(Schema.Boolean),
+  leadStartsAgents: Schema.optionalKey(Schema.Boolean),
+  leadJobOrder: Schema.optionalKey(LeadJobOrder),
   requireConnectDeviceApproval: Schema.optionalKey(Schema.Boolean),
   enableAgentBrowserAccess: Schema.optionalKey(Schema.Boolean),
   enablePreviewTunnel: Schema.optionalKey(Schema.Boolean),
@@ -2411,6 +2536,7 @@ export const ServerSettingsPatch = Schema.Struct({
   speechModelUnloadTimeout: Schema.optionalKey(SpeechModelUnloadTimeout),
   speechProjectCustomWords: Schema.optionalKey(SpeechCustomWords),
   speechPostProcessingModelSelection: Schema.optionalKey(Schema.NullOr(ModelSelection)),
+  googleModelSelection: Schema.optionalKey(Schema.NullOr(ModelSelection)),
   projectAgentBrowserAccessOverrides: Schema.optionalKey(
     Schema.Record(ProjectId, Schema.NullOr(Schema.Boolean)),
   ),
@@ -2447,6 +2573,10 @@ export const ServerSettingsPatch = Schema.Struct({
   easDeviceHosts: Schema.optionalKey(EasDeviceHostConfigs),
   simlockDeviceHosts: Schema.optionalKey(SimlockDeviceHostConfigs),
   sidebarAutoSettleAfterDays: Schema.optionalKey(Schema.NullOr(SidebarAutoSettleAfterDays)),
+  agentIdleTimeout: Schema.optionalKey(AgentIdleTimeout),
+  stuckRetryTimeout: Schema.optionalKey(StuckRetryTimeout),
+  agentBrowserTabIdleTimeout: Schema.optionalKey(AgentBrowserTabIdleTimeout),
+  secretRequestTimeout: Schema.optionalKey(SecretRequestTimeout),
   compactIdleThreads: Schema.optionalKey(LegacyCompactIdleThreads),
   idleCompaction: Schema.optionalKey(IdleCompactionMode),
   sidebarAutoSettleKeepPullRequests: Schema.optionalKey(Schema.Boolean),
@@ -2496,6 +2626,8 @@ export const ServerSettingsPatch = Schema.Struct({
   newWorktreesStartFromOrigin: Schema.optionalKey(Schema.Boolean),
   worktreeSubmodules: Schema.optionalKey(Schema.NullOr(WorktreeSubmodules)),
   addProjectBaseDirectory: Schema.optionalKey(TrimmedString),
+  unusedWorkspaceDays: Schema.optionalKey(Schema.Int),
+  upstreamReleaseRepository: Schema.optionalKey(TrimmedString),
   ghqCloneLayout: Schema.optionalKey(Schema.Boolean),
   textGenerationModelSelection: Schema.optionalKey(ModelSelectionPatch),
   threadTitleInstructions: Schema.optionalKey(TrimmedString),

@@ -76,6 +76,15 @@ export type EnvironmentSubscriptionRpcTag =
   | typeof WS_METHODS.subscribeServerLifecycle
   | typeof WS_METHODS.scheduledTasksSubscribe
   | typeof WS_METHODS.homeWidgetsSubscribe
+  | typeof WS_METHODS.learningSubscribe
+  | typeof WS_METHODS.jobsSubscribe
+  | typeof WS_METHODS.meetingsSubscribe
+  | typeof WS_METHODS.googleSubscribe
+  | typeof WS_METHODS.messagesSubscribe
+  | typeof WS_METHODS.taskWorkspacesSubscribe
+  | typeof WS_METHODS.upstreamReleaseSubscribe
+  | typeof WS_METHODS.memorySubscribe
+  | typeof WS_METHODS.memorySubscribeStatus
   | typeof WS_METHODS.workflowsSubscribe
   | typeof WS_METHODS.workflowsCounts
   | typeof WS_METHODS.serverGetStorageCleanupReport

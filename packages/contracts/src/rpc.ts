@@ -498,6 +498,69 @@ import {
   ScheduledTaskMutationResult,
 } from "./scheduledTask.ts";
 import {
+  JobDetail,
+  JobsAddInput,
+  JobsAddResult,
+  JobsControlInput,
+  JobsError,
+  JobsReadInput,
+  JobsReorderInput,
+  JobsSettled,
+  JobsSettledInput,
+  JobsSnapshot,
+} from "./jobs.ts";
+import {
+  MeetingsConnectCompleteInput,
+  MeetingsConnectInput,
+  MeetingsConnectResult,
+  MeetingsEditTaskInput,
+  MeetingsError,
+  MeetingsReadInput,
+  MeetingsSetTaskStatusInput,
+  MeetingsSnapshot,
+  MeetingsSourceInput,
+  MeetingTranscript,
+} from "./meetings.ts";
+import {
+  MessagesDraftInput,
+  MessagesError,
+  MessagesIdInput,
+  MessagesRemindInput,
+  MessagesReminderInput,
+  MessagesSendInput,
+  MessagesSetStateInput,
+  MessagesSnapshot,
+} from "./messages.ts";
+import { GoogleActInput, GoogleActResult, GoogleError, GoogleSnapshot } from "./google.ts";
+import { StorageUsage } from "./storageUsage.ts";
+import {
+  TaskWorkspace,
+  TaskWorkspaceCleanupInput,
+  TaskWorkspaceCleanupPlan,
+  TaskWorkspaceCreateInput,
+  TaskWorkspaceIdInput,
+  TaskWorkspacesError,
+  TaskWorkspacesSnapshot,
+  UpstreamReleaseDismissInput,
+  UpstreamReleaseSnapshot,
+} from "./taskWorkspaces.ts";
+import {
+  MemoryCloseInput,
+  MemoryCloseResult,
+  MemoryError,
+  MemorySnapshot,
+  MemoryStatus,
+} from "./memory.ts";
+import {
+  LearningConfigureInput,
+  LearningDecideInput,
+  LearningError,
+  LearningItemInput,
+  LearningSaveItemInput,
+  LearningSnapshot,
+} from "./learning.ts";
+import { TokenSavingError, TokenSavingSummary, TokenSavingSummaryInput } from "./tokenSaving.ts";
+import {
   HomeWidgetApplyEditsInput,
   HomeWidgetApplyEditsResult,
   HomeWidgetDeleteInput,
@@ -724,6 +787,54 @@ export const WS_METHODS = {
 
   scheduledTasksSubscribe: "scheduledTasks.subscribe",
   homeWidgetsSubscribe: "homeWidgets.subscribe",
+  jobsSubscribe: "jobs.subscribe",
+  jobsRead: "jobs.read",
+  jobsSettled: "jobs.settled",
+  jobsAdd: "jobs.add",
+  jobsReorder: "jobs.reorder",
+  jobsControl: "jobs.control",
+  jobsStopAll: "jobs.stopAll",
+  jobsStartAgain: "jobs.startAgain",
+  storageUsage: "storage.usage",
+  googleSubscribe: "google.subscribe",
+  googleAct: "google.act",
+  messagesSubscribe: "messages.subscribe",
+  messagesCheckNow: "messages.checkNow",
+  messagesDraft: "messages.draft",
+  messagesSend: "messages.send",
+  messagesSetState: "messages.setState",
+  messagesRead: "messages.read",
+  messagesRemind: "messages.remind",
+  messagesRemoveReminder: "messages.removeReminder",
+  messagesReminderShown: "messages.reminderShown",
+  meetingsSubscribe: "meetings.subscribe",
+  taskWorkspacesSubscribe: "taskWorkspaces.subscribe",
+  taskWorkspacesCreate: "taskWorkspaces.create",
+  taskWorkspacesRetry: "taskWorkspaces.retry",
+  taskWorkspacesPrepareCleanup: "taskWorkspaces.prepareCleanup",
+  taskWorkspacesCleanup: "taskWorkspaces.cleanup",
+  upstreamReleaseSubscribe: "upstreamRelease.subscribe",
+  upstreamReleaseDismiss: "upstreamRelease.dismiss",
+  meetingsConnect: "meetings.connect",
+  meetingsCompleteConnect: "meetings.completeConnect",
+  meetingsDisconnect: "meetings.disconnect",
+  meetingsCheckNow: "meetings.checkNow",
+  meetingsRead: "meetings.read",
+  meetingsSetTaskStatus: "meetings.setTaskStatus",
+  meetingsEditTask: "meetings.editTask",
+  meetingsTranscript: "meetings.transcript",
+  learningSubscribe: "learning.subscribe",
+  learningDecide: "learning.decide",
+  learningSaveItem: "learning.saveItem",
+  learningDeleteItem: "learning.deleteItem",
+  learningKeepItem: "learning.keepItem",
+  learningAllowAgain: "learning.allowAgain",
+  learningForget: "learning.forget",
+  learningConfigure: "learning.configure",
+  tokenSavingSummary: "tokenSaving.summary",
+  memorySubscribe: "memory.subscribe",
+  memorySubscribeStatus: "memory.subscribeStatus",
+  memoryClose: "memory.close",
   homeWidgetsDelete: "homeWidgets.delete",
   homeWidgetsApplyEdits: "homeWidgets.applyEdits",
   scheduledTasksUpsert: "scheduledTasks.upsert",
@@ -2685,6 +2796,285 @@ const WsWorkflowsDeleteDefinitionRpc = Rpc.make(WS_METHODS.workflowsDeleteDefini
   error: EnvironmentAuthorizationError,
 });
 
+const LearningRpcError = Schema.Union([LearningError, EnvironmentAuthorizationError]);
+
+const WsLearningSubscribeRpc = Rpc.make(WS_METHODS.learningSubscribe, {
+  payload: Schema.Struct({}),
+  success: LearningSnapshot,
+  error: LearningRpcError,
+  stream: true,
+});
+
+const WsLearningDecideRpc = Rpc.make(WS_METHODS.learningDecide, {
+  payload: LearningDecideInput,
+  error: LearningRpcError,
+});
+
+const WsLearningSaveItemRpc = Rpc.make(WS_METHODS.learningSaveItem, {
+  payload: LearningSaveItemInput,
+  error: LearningRpcError,
+});
+
+const WsLearningDeleteItemRpc = Rpc.make(WS_METHODS.learningDeleteItem, {
+  payload: LearningItemInput,
+  error: LearningRpcError,
+});
+
+const WsLearningKeepItemRpc = Rpc.make(WS_METHODS.learningKeepItem, {
+  payload: LearningItemInput,
+  error: LearningRpcError,
+});
+
+const WsLearningAllowAgainRpc = Rpc.make(WS_METHODS.learningAllowAgain, {
+  payload: LearningItemInput,
+  error: LearningRpcError,
+});
+
+const WsLearningForgetRpc = Rpc.make(WS_METHODS.learningForget, {
+  payload: Schema.Struct({}),
+  error: LearningRpcError,
+});
+
+const WsLearningConfigureRpc = Rpc.make(WS_METHODS.learningConfigure, {
+  payload: LearningConfigureInput,
+  error: LearningRpcError,
+});
+
+const WsTokenSavingSummaryRpc = Rpc.make(WS_METHODS.tokenSavingSummary, {
+  payload: TokenSavingSummaryInput,
+  success: TokenSavingSummary,
+  error: Schema.Union([TokenSavingError, EnvironmentAuthorizationError]),
+});
+
+const WsMemorySubscribeRpc = Rpc.make(WS_METHODS.memorySubscribe, {
+  payload: Schema.Struct({}),
+  success: MemorySnapshot,
+  error: EnvironmentAuthorizationError,
+  stream: true,
+});
+
+const WsMemorySubscribeStatusRpc = Rpc.make(WS_METHODS.memorySubscribeStatus, {
+  payload: Schema.Struct({}),
+  success: MemoryStatus,
+  error: EnvironmentAuthorizationError,
+  stream: true,
+});
+
+const WsMemoryCloseRpc = Rpc.make(WS_METHODS.memoryClose, {
+  payload: MemoryCloseInput,
+  success: MemoryCloseResult,
+  error: Schema.Union([MemoryError, EnvironmentAuthorizationError]),
+});
+
+const TaskWorkspacesRpcError = Schema.Union([TaskWorkspacesError, EnvironmentAuthorizationError]);
+
+const WsTaskWorkspacesSubscribeRpc = Rpc.make(WS_METHODS.taskWorkspacesSubscribe, {
+  payload: Schema.Struct({}),
+  success: TaskWorkspacesSnapshot,
+  error: TaskWorkspacesRpcError,
+  stream: true,
+});
+
+const WsTaskWorkspacesCreateRpc = Rpc.make(WS_METHODS.taskWorkspacesCreate, {
+  payload: TaskWorkspaceCreateInput,
+  success: TaskWorkspace,
+  error: TaskWorkspacesRpcError,
+});
+
+const WsTaskWorkspacesRetryRpc = Rpc.make(WS_METHODS.taskWorkspacesRetry, {
+  payload: TaskWorkspaceIdInput,
+  error: TaskWorkspacesRpcError,
+});
+
+const WsTaskWorkspacesPrepareCleanupRpc = Rpc.make(WS_METHODS.taskWorkspacesPrepareCleanup, {
+  payload: TaskWorkspaceIdInput,
+  success: TaskWorkspaceCleanupPlan,
+  error: TaskWorkspacesRpcError,
+});
+
+const WsTaskWorkspacesCleanupRpc = Rpc.make(WS_METHODS.taskWorkspacesCleanup, {
+  payload: TaskWorkspaceCleanupInput,
+  error: TaskWorkspacesRpcError,
+});
+
+const WsUpstreamReleaseSubscribeRpc = Rpc.make(WS_METHODS.upstreamReleaseSubscribe, {
+  payload: Schema.Struct({}),
+  success: UpstreamReleaseSnapshot,
+  error: TaskWorkspacesRpcError,
+  stream: true,
+});
+
+const WsUpstreamReleaseDismissRpc = Rpc.make(WS_METHODS.upstreamReleaseDismiss, {
+  payload: UpstreamReleaseDismissInput,
+  error: TaskWorkspacesRpcError,
+});
+
+const JobsRpcError = Schema.Union([JobsError, EnvironmentAuthorizationError]);
+
+const WsJobsSubscribeRpc = Rpc.make(WS_METHODS.jobsSubscribe, {
+  payload: Schema.Struct({}),
+  success: JobsSnapshot,
+  error: JobsRpcError,
+  stream: true,
+});
+
+const WsJobsReadRpc = Rpc.make(WS_METHODS.jobsRead, {
+  payload: JobsReadInput,
+  success: JobDetail,
+  error: JobsRpcError,
+});
+
+const WsJobsSettledRpc = Rpc.make(WS_METHODS.jobsSettled, {
+  payload: JobsSettledInput,
+  success: JobsSettled,
+  error: JobsRpcError,
+});
+
+const WsJobsAddRpc = Rpc.make(WS_METHODS.jobsAdd, {
+  payload: JobsAddInput,
+  success: JobsAddResult,
+  error: JobsRpcError,
+});
+
+const WsJobsReorderRpc = Rpc.make(WS_METHODS.jobsReorder, {
+  payload: JobsReorderInput,
+  error: JobsRpcError,
+});
+
+const WsJobsControlRpc = Rpc.make(WS_METHODS.jobsControl, {
+  payload: JobsControlInput,
+  error: JobsRpcError,
+});
+
+const WsJobsStopAllRpc = Rpc.make(WS_METHODS.jobsStopAll, {
+  payload: Schema.Struct({}),
+  error: JobsRpcError,
+});
+
+const WsJobsStartAgainRpc = Rpc.make(WS_METHODS.jobsStartAgain, {
+  payload: Schema.Struct({}),
+  error: JobsRpcError,
+});
+
+const MeetingsRpcError = Schema.Union([MeetingsError, EnvironmentAuthorizationError]);
+
+const WsStorageUsageRpc = Rpc.make(WS_METHODS.storageUsage, {
+  payload: Schema.Struct({}),
+  success: StorageUsage,
+  error: EnvironmentAuthorizationError,
+});
+
+const MessagesRpcError = Schema.Union([MessagesError, EnvironmentAuthorizationError]);
+
+const WsGoogleSubscribeRpc = Rpc.make(WS_METHODS.googleSubscribe, {
+  payload: Schema.Struct({}),
+  success: GoogleSnapshot,
+  stream: true,
+  error: EnvironmentAuthorizationError,
+});
+
+const WsGoogleActRpc = Rpc.make(WS_METHODS.googleAct, {
+  payload: GoogleActInput,
+  success: GoogleActResult,
+  error: Schema.Union([GoogleError, EnvironmentAuthorizationError]),
+});
+
+const WsMessagesSubscribeRpc = Rpc.make(WS_METHODS.messagesSubscribe, {
+  payload: Schema.Struct({}),
+  success: MessagesSnapshot,
+  stream: true,
+  error: MessagesRpcError,
+});
+
+const WsMessagesCheckNowRpc = Rpc.make(WS_METHODS.messagesCheckNow, {
+  payload: Schema.Struct({}),
+  error: MessagesRpcError,
+});
+
+const WsMessagesDraftRpc = Rpc.make(WS_METHODS.messagesDraft, {
+  payload: MessagesDraftInput,
+  error: MessagesRpcError,
+});
+
+const WsMessagesSendRpc = Rpc.make(WS_METHODS.messagesSend, {
+  payload: MessagesSendInput,
+  error: MessagesRpcError,
+});
+
+const WsMessagesSetStateRpc = Rpc.make(WS_METHODS.messagesSetState, {
+  payload: MessagesSetStateInput,
+  error: MessagesRpcError,
+});
+
+const WsMessagesReadRpc = Rpc.make(WS_METHODS.messagesRead, {
+  payload: MessagesIdInput,
+  error: MessagesRpcError,
+});
+
+const WsMessagesRemindRpc = Rpc.make(WS_METHODS.messagesRemind, {
+  payload: MessagesRemindInput,
+  error: MessagesRpcError,
+});
+
+const WsMessagesRemoveReminderRpc = Rpc.make(WS_METHODS.messagesRemoveReminder, {
+  payload: MessagesReminderInput,
+  error: MessagesRpcError,
+});
+
+const WsMessagesReminderShownRpc = Rpc.make(WS_METHODS.messagesReminderShown, {
+  payload: MessagesReminderInput,
+  error: MessagesRpcError,
+});
+
+const WsMeetingsSubscribeRpc = Rpc.make(WS_METHODS.meetingsSubscribe, {
+  payload: Schema.Struct({}),
+  success: MeetingsSnapshot,
+  error: MeetingsRpcError,
+  stream: true,
+});
+
+const WsMeetingsConnectRpc = Rpc.make(WS_METHODS.meetingsConnect, {
+  payload: MeetingsConnectInput,
+  success: MeetingsConnectResult,
+  error: MeetingsRpcError,
+});
+
+const WsMeetingsCompleteConnectRpc = Rpc.make(WS_METHODS.meetingsCompleteConnect, {
+  payload: MeetingsConnectCompleteInput,
+  error: MeetingsRpcError,
+});
+
+const WsMeetingsDisconnectRpc = Rpc.make(WS_METHODS.meetingsDisconnect, {
+  payload: MeetingsSourceInput,
+  error: MeetingsRpcError,
+});
+
+const WsMeetingsCheckNowRpc = Rpc.make(WS_METHODS.meetingsCheckNow, {
+  payload: Schema.Struct({}),
+  error: EnvironmentAuthorizationError,
+});
+
+const WsMeetingsReadRpc = Rpc.make(WS_METHODS.meetingsRead, {
+  payload: MeetingsReadInput,
+  error: MeetingsRpcError,
+});
+
+const WsMeetingsSetTaskStatusRpc = Rpc.make(WS_METHODS.meetingsSetTaskStatus, {
+  payload: MeetingsSetTaskStatusInput,
+  error: MeetingsRpcError,
+});
+
+const WsMeetingsTranscriptRpc = Rpc.make(WS_METHODS.meetingsTranscript, {
+  payload: MeetingsReadInput,
+  success: MeetingTranscript,
+  error: MeetingsRpcError,
+});
+
+const WsMeetingsEditTaskRpc = Rpc.make(WS_METHODS.meetingsEditTask, {
+  payload: MeetingsEditTaskInput,
+  error: MeetingsRpcError,
+});
+
 const WsScheduledTasksSubscribeRpc = Rpc.make(WS_METHODS.scheduledTasksSubscribe, {
   payload: ScheduledTaskListInput,
   success: ScheduledTaskListResult,
@@ -2906,6 +3296,54 @@ export const WsRpcGroup = RpcGroup.make(
   WsWorkflowsGetDefinitionRpc,
   WsWorkflowsSaveDefinitionRpc,
   WsWorkflowsDeleteDefinitionRpc,
+  WsLearningSubscribeRpc,
+  WsLearningDecideRpc,
+  WsLearningSaveItemRpc,
+  WsLearningDeleteItemRpc,
+  WsLearningKeepItemRpc,
+  WsLearningAllowAgainRpc,
+  WsLearningForgetRpc,
+  WsLearningConfigureRpc,
+  WsTokenSavingSummaryRpc,
+  WsJobsSubscribeRpc,
+  WsJobsReadRpc,
+  WsJobsSettledRpc,
+  WsJobsAddRpc,
+  WsJobsReorderRpc,
+  WsJobsControlRpc,
+  WsJobsStopAllRpc,
+  WsJobsStartAgainRpc,
+  WsStorageUsageRpc,
+  WsGoogleSubscribeRpc,
+  WsGoogleActRpc,
+  WsMessagesSubscribeRpc,
+  WsMessagesCheckNowRpc,
+  WsMessagesDraftRpc,
+  WsMessagesSendRpc,
+  WsMessagesSetStateRpc,
+  WsMessagesReadRpc,
+  WsMessagesRemindRpc,
+  WsMessagesRemoveReminderRpc,
+  WsMessagesReminderShownRpc,
+  WsMeetingsSubscribeRpc,
+  WsTaskWorkspacesSubscribeRpc,
+  WsTaskWorkspacesCreateRpc,
+  WsTaskWorkspacesRetryRpc,
+  WsTaskWorkspacesPrepareCleanupRpc,
+  WsTaskWorkspacesCleanupRpc,
+  WsUpstreamReleaseSubscribeRpc,
+  WsUpstreamReleaseDismissRpc,
+  WsMeetingsConnectRpc,
+  WsMeetingsCompleteConnectRpc,
+  WsMeetingsDisconnectRpc,
+  WsMeetingsCheckNowRpc,
+  WsMeetingsReadRpc,
+  WsMeetingsSetTaskStatusRpc,
+  WsMeetingsEditTaskRpc,
+  WsMeetingsTranscriptRpc,
+  WsMemorySubscribeRpc,
+  WsMemorySubscribeStatusRpc,
+  WsMemoryCloseRpc,
   WsScheduledTasksSubscribeRpc,
   WsHomeWidgetsSubscribeRpc,
   WsHomeWidgetsDeleteRpc,

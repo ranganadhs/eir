@@ -115,7 +115,7 @@ describe("collectServerUpdateTargets", () => {
       ["no-scope", "no permission"],
       ["busy", "already updating"],
       ["manual", "needs a manual update"],
-      ["wsl-backend", "update Talos on that machine"],
+      ["wsl-backend", "update Eir on that machine"],
     ]);
   });
 });
@@ -177,7 +177,7 @@ describe("collectChannelSwitchTargets", () => {
     ]);
     expect(targets.every((target) => target.targetDatabaseMigration === 69)).toBe(true);
     expect(skipped.map((entry) => [entry.label, entry.reason])).toEqual([
-      ["newer-service", "run `t3 update --channel stable --allow-downgrade` there"],
+      ["newer-service", "run `eir update --channel stable --allow-downgrade` there"],
       [
         "new-service",
         "its database has changes 0.1.3 does not support yet; stay on Nightly until Stable has them",
@@ -226,8 +226,8 @@ describe("collectChannelSwitchTargets", () => {
         `its database has changes ${NIGHTLY} does not support yet; stay on Stable until Nightly has them`,
       ],
       ["old-desktop", "change the update track on that machine"],
-      ["behind-desktop", "update Talos on that machine"],
-      ["no-nightly", "Example Corp manages Talos updates. Only stable releases can be installed."],
+      ["behind-desktop", "update Eir on that machine"],
+      ["no-nightly", "Example Corp manages Eir updates. Only stable releases can be installed."],
     ]);
   });
 });

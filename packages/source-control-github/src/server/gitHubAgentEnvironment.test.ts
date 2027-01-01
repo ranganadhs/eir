@@ -97,7 +97,7 @@ describe("GitHubAgentEnvironment", () => {
           credential: { ...work, account: "personal" },
         }),
       ).toEqual({});
-      // A saved token outranks the choice for Talos and is never handed to an agent.
+      // A saved token outranks the choice for Eir and is never handed to an agent.
       expect(
         yield* forCheckout({
           remote: "https://github.com/acme/web.git",

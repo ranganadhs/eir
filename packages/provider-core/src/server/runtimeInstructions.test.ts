@@ -3,6 +3,7 @@ import { assert, describe, it } from "@effect/vitest";
 import {
   buildRuntimeInstructions,
   PULL_REQUEST_LINKING_INSTRUCTIONS,
+  SAVING_TOKENS_INSTRUCTIONS,
 } from "./runtimeInstructions.ts";
 
 describe("buildRuntimeInstructions", () => {
@@ -11,7 +12,7 @@ describe("buildRuntimeInstructions", () => {
     const single = buildRuntimeInstructions({ harness: "Codex" });
     assert.equal(
       single,
-      `${buildRuntimeInstructions({ harness: "Codex", pullRequestLinking: false })}\n\n${PULL_REQUEST_LINKING_INSTRUCTIONS}`,
+      `${buildRuntimeInstructions({ harness: "Codex", pullRequestLinking: false })}\n\n${PULL_REQUEST_LINKING_INSTRUCTIONS}\n\n${SAVING_TOKENS_INSTRUCTIONS}`,
     );
     assert.equal(
       buildRuntimeInstructions({ harness: "Codex", runtimePolicy: { ...base, cwd: "/work/app" } }),

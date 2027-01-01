@@ -26,7 +26,10 @@ import {
   type OrchestrationV2TurnItem,
 } from "@t3tools/contracts/orchestrationV2";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerSettings as ServerSettingsValue } from "@t3tools/contracts/settings";
+import {
+  type ServerSettings as ServerSettingsValue,
+  timeLimitMs,
+} from "@t3tools/contracts/settings";
 import type { ThreadPullRequestWatch } from "@t3tools/contracts/threadPullRequest";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
@@ -129,8 +132,6 @@ const isOwnBusyTurn = (turnKey: string, own: OwnBusyTurns) =>
     );
   });
 const UNLOAD_THREAD_TIMEOUT_MS = 10 * 1000;
-// Providers can announce a retry and never resume. Longer than any adapter's own stall handling.
-const PROVIDER_RETRY_STALL_TIMEOUT = Duration.minutes(15);
 type ProviderErrorItem = Extract<OrchestrationV2TurnItem, { readonly type: "error" }>;
 type ProviderRetryItem = ProviderErrorItem & {
   readonly providerTurnId: ProviderTurnId;
@@ -770,23 +771,42 @@ export const layerWithOptions = (
         const loaded = entry.loadedProviderThreadKeyByThread.get(pending.threadId);
         return loaded !== undefined && isLoadKeyFor(loaded, pending.providerThread);
       };
+      /** The person's time limits. Unreadable settings mean none. */
+      const timeLimit = (key: "agentIdleTimeout" | "stuckRetryTimeout") =>
+        Option.isNone(serverSettings)
+          ? Effect.succeed(null)
+          : serverSettings.value.getSettings.pipe(
+              Effect.map((settings) => timeLimitMs(settings[key])),
+              Effect.orElseSucceed(() => null),
+            );
       const checkWhenIdle = Effect.fnUntraced(function* (
         runtime: ProviderAdapter.ProviderAdapterSessionRuntime,
         check: Effect.Effect<void | "retry">,
         providerThreadId?: ProviderThreadId,
         requestIdleRelease?: Deferred.Deferred<void>,
+        hasNoThreads = false,
       ) {
         const override = options.idleTimeoutMs ?? runtime.idleTimeoutMs;
         const canResume =
           runtime.canResumeAfterRestart ??
           runtime.providerSession.capabilities.turns.supportsNativeResume === true;
-        const timeout = Math.max(
+        // The shortest wait this runtime allows; the person's choice can only lengthen it.
+        const floor = Math.max(
           1,
           override ?? (canResume ? DEFAULT_IDLE_TIMEOUT_MS : NO_RESUME_IDLE_TIMEOUT_MS),
         );
         const startedAt =
           override === undefined && canResume ? yield* Clock.currentTimeMillis : undefined;
         const wait = Effect.gen(function* () {
+          const limit =
+            options.idleTimeoutMs !== undefined || hasNoThreads
+              ? floor
+              : yield* timeLimit("agentIdleTimeout");
+          // A requested update still closes an idle process, so it keeps checking.
+          const updating =
+            requestIdleRelease !== undefined && (yield* Deferred.isDone(requestIdleRelease));
+          if (limit === null && !updating) return yield* Effect.never;
+          const timeout = Math.max(limit ?? 0, floor);
           yield* Effect.sleep(Duration.millis(timeout));
           while (true) {
             const entry = (yield* Ref.get(sessions)).get(sessionKey(runtime.providerSessionId));
@@ -802,7 +822,10 @@ export const layerWithOptions = (
             );
             if (Option.isSome(invalidated)) break;
           }
-          return true;
+          return (
+            (yield* Ref.get(sessions)).get(sessionKey(runtime.providerSessionId))?.runtime ===
+            runtime
+          );
         });
         let update = requestIdleRelease;
         do {
@@ -818,7 +841,6 @@ export const layerWithOptions = (
           if (ready === "update") update = undefined;
         } while ((yield* check) === "retry");
       });
-      const maxIdlePinMs = Math.max(0, options.maxIdlePinMs ?? DEFAULT_MAX_IDLE_PIN_MS);
       interface PreparedMcpCredential {
         readonly mcpCredentialId: string | undefined;
         readonly issued: boolean;
@@ -2153,6 +2175,14 @@ export const layerWithOptions = (
             const pinnedSinceMs = entry.pinnedSinceMs ?? now;
             // Closing the process would kill work that ends with it, so only cap pins it would survive.
             const processBound = runtimeProcessBound || hasListeningAgentServer;
+            const maxIdlePinMs =
+              options.maxIdlePinMs !== undefined
+                ? Math.max(0, options.maxIdlePinMs)
+                : options.idleTimeoutMs !== undefined ||
+                    entry.attachedThreadIds.size === 0 ||
+                    (yield* timeLimit("agentIdleTimeout")) !== null
+                  ? DEFAULT_MAX_IDLE_PIN_MS
+                  : Number.POSITIVE_INFINITY;
             if (processBound || now - pinnedSinceMs < maxIdlePinMs) {
               const shouldContinuePin = yield* Ref.modify(sessions, (latest) => {
                 const latestEntry = latest.get(key);
@@ -2295,6 +2325,7 @@ export const layerWithOptions = (
             releaseIfStillIdle({ providerSessionId, idleFiber }),
             undefined,
             entry.requestIdleRelease,
+            entry.attachedThreadIds.size === 0,
           );
         }).pipe(Effect.forkIn(layerScope, { startImmediately: true }));
       });
@@ -3549,16 +3580,17 @@ export const layerWithOptions = (
               return;
             }
             yield* stopStallTimer(item.providerTurnId);
-            const window = Duration.sum(
-              PROVIDER_RETRY_STALL_TIMEOUT,
-              Duration.millis(item.retry.retryDelayMs ?? 0),
-            );
             const timer = yield* Effect.gen(function* () {
               // Only a thread that stayed silent for a whole window has stalled.
               do {
                 activeSinceCheck.delete(item.providerTurnId);
-                yield* Effect.sleep(window);
+                const limit = yield* timeLimit("stuckRetryTimeout");
+                if (limit === null) return;
+                // Longer than any adapter's own stall handling.
+                yield* Effect.sleep(Duration.millis(limit + (item.retry.retryDelayMs ?? 0)));
               } while (activeSinceCheck.has(item.providerTurnId));
+              // "None" chosen during the wait leaves the retry alone.
+              if ((yield* timeLimit("stuckRetryTimeout")) === null) return;
               yield* stopStalledRetry(item);
             }).pipe(Effect.forkChild({ startImmediately: true }));
             stallTimers.set(item.providerTurnId, timer);
@@ -3929,6 +3961,34 @@ export const layerWithOptions = (
           { concurrency: "unbounded", discard: true },
         );
       }).pipe(Effect.withSpan("ProviderSessionManager.shutdown"));
+      // A changed idle limit also reaches the sessions and threads that are already idle.
+      if (Option.isSome(serverSettings)) {
+        const changes = yield* serverSettings.value.subscribeChanges;
+        const initial = yield* timeLimit("agentIdleTimeout");
+        yield* Stream.concat(
+          Stream.make(initial),
+          Stream.map(changes, (settings) => timeLimitMs(settings.agentIdleTimeout)),
+        ).pipe(
+          Stream.changes,
+          Stream.drop(1),
+          Stream.runForEach(() =>
+            Effect.gen(function* () {
+              for (const entry of (yield* Ref.get(sessions)).values()) {
+                const { providerSessionId } = entry.runtime;
+                if (entry.idleFiber !== null) {
+                  yield* scheduleIdleRelease(providerSessionId).pipe(Effect.ignore);
+                }
+                for (const [providerThreadId, pending] of entry.idleThreadUnloads) {
+                  if (pending.fiber !== null) {
+                    yield* scheduleThreadUnload(providerSessionId, providerThreadId);
+                  }
+                }
+              }
+            }),
+          ),
+          Effect.forkScoped,
+        );
+      }
       yield* Effect.addFinalizer(() =>
         shutdown.pipe(
           Effect.ensuring(closeScopeWithin(sessionScopes, { reason: "server_shutdown" })),

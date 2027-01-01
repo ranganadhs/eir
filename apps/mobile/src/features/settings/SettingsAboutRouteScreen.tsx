@@ -143,7 +143,7 @@ function AppSettingsSection() {
       )}
       <SettingsRow
         icon="star"
-        label={gt`Rate Talos`}
+        label={gt`Rate Eir`}
         onPress={() => void tryOpenExternalUrl(storeReviewUrl(storePlatform))}
       />
       <SettingsRow icon="internaldrive" label={gt`Client Storage`} target="SettingsClientStorage" />

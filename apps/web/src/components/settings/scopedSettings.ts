@@ -797,8 +797,8 @@ async function persistScopedSettingsPlan(
           message:
             environment.serverVersion !== undefined &&
             resolveVersionMismatch(environment.serverVersion) === null
-              ? m(msg("This setting no longer exists in the Talos version this environment runs."))
-              : m(msg("This environment does not support this setting. Update Talos on it.")),
+              ? m(msg("This setting no longer exists in the Eir version this environment runs."))
+              : m(msg("This environment does not support this setting. Update Eir on it.")),
         },
       ];
     }

@@ -70,6 +70,7 @@ import {
   visibleThreadPullRequests,
 } from "../../../sourceControl/threadPullRequests.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
+import * as TokenSavingService from "../../../tokenSaving/TokenSavingService.ts";
 import * as TaskFolders from "../../../workspace/TaskFolders.ts";
 import * as WorkspaceFolders from "../../../workspace/WorkspaceFolders.ts";
 import * as McpClientInput from "../../McpClientInput.ts";
@@ -396,7 +397,7 @@ const localFailureReason = (error: unknown): PullRequestLocalFailure | undefined
   const reason = git?.reason ?? chain.find(isGitManagerError)?.reason;
   if (reason !== undefined) return reason;
   if (chain.some(isPushHooksUnapproved)) return "push-hooks-unapproved";
-  // No provider has this kind: the remote is no forge Talos knows, so no host was asked.
+  // No provider has this kind: the remote is no forge Eir knows, so no host was asked.
   if (chain.some((cause) => isSourceControlProviderError(cause) && cause.provider === "unknown")) {
     return "unknown-host";
   }
@@ -424,7 +425,7 @@ const createFailure = (error: { readonly message: string }, detail = error.messa
 const PUSH_HOOKS_DECLINED =
   "The person declined to run this repository's push hooks. Nothing was pushed and no PR was opened.";
 const PUSH_HOOKS_UNCONFIRMED =
-  "Talos has no approval from the person for this repository's push hooks. Nothing was pushed and no PR was opened. Call again to ask.";
+  "Eir has no approval from the person for this repository's push hooks. Nothing was pushed and no PR was opened. Call again to ask.";
 const PUSH_HOOKS_KEPT_CHANGING =
   "This repository's push hooks kept changing while approval was asked. Nothing was pushed.";
 const LABELS_NOT_ADDED =
@@ -511,6 +512,7 @@ const make = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const { attachmentsDir } = yield* ServerConfig.ServerConfig;
+  const tokenSaving = yield* Effect.serviceOption(TokenSavingService.TokenSavingService);
 
   const projects = yield* ProjectService.ProjectService;
   const random = yield* SecureRandom.SecureRandom;
@@ -1824,7 +1826,7 @@ const make = Effect.gen(function* () {
     ),
     ci_logs: McpToolAccess.reads((input) =>
       Effect.gen(function* () {
-        const { target, ref } = yield* locate(input);
+        const { thread, target, ref } = yield* locate(input);
         const checks = yield* pullRequests
           .checkLogs({
             ...ref,
@@ -1832,7 +1834,15 @@ const make = Effect.gen(function* () {
             ...(input.check === undefined ? {} : { check: input.check }),
           })
           .pipe(Effect.mapError(forgeFailure));
-        return { ...identityOf(target), checks };
+        if (Option.isNone(tokenSaving)) return { ...identityOf(target), checks };
+        const shortened = yield* Effect.forEach(checks, (check) =>
+          check.log === null
+            ? Effect.succeed(check)
+            : tokenSaving.value
+                .shorten({ threadId: thread.id, source: "ci_logs", text: check.log })
+                .pipe(Effect.map((log) => (log === null ? check : { ...check, log }))),
+        );
+        return { ...identityOf(target), checks: shortened };
       }),
     ),
     ci_rerun: McpToolAccess.writesWithCapability((input) =>

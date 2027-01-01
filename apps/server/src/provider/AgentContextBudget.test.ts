@@ -1,8 +1,14 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { expect, it } from "@effect/vitest";
+import { expect, it, vi } from "@effect/vitest";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import {
+  DEFAULT_SERVER_SETTINGS,
+  type ServerSettings as ServerSettingsValue,
+} from "@t3tools/contracts/settings";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+import { t3OrchestrationSystemPrompt } from "@t3tools/provider-core/server/orchestrationInstructions";
+import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
 import * as SecretResolverCore from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
 import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
@@ -12,6 +18,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
 import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
 import * as McpSchema from "effect/ai/McpSchema";
 import * as McpServer from "effect/ai/McpServer";
 import * as HttpClient from "effect/http/HttpClient";
@@ -33,10 +40,14 @@ import * as GitWorkflowService from "../git/GitWorkflowService.ts";
 import * as IssueService from "../issue/IssueService.ts";
 import * as IssueTrackerConnections from "../issue/IssueTrackerConnections.ts";
 import * as IssueTrackerRegistry from "../issue/IssueTrackerRegistry.ts";
+import * as JobService from "../jobs/JobService.ts";
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import * as McpSessionRegistryTestkit from "../mcp/McpSessionRegistry.testkit.ts";
 import * as PreviewAutomationBroker from "../mcp/PreviewAutomationBroker.ts";
+import { resolveAgentTools } from "../mcp/resolveAgentTools.ts";
+import * as MeetingService from "../meetings/MeetingService.ts";
+import * as MessageService from "../messages/MessageService.ts";
 import * as MilestoneHub from "../milestones/MilestoneHub.ts";
 import {
   CLAUDE_PROVIDER,
@@ -147,6 +158,12 @@ const layerHostPowerMonitor = Layer.succeed(
   }),
 );
 
+// Only the size of the tools is measured; no job is ever asked for.
+const layerIdleJobs = Layer.succeed(
+  JobService.JobService,
+  {} as unknown as JobService.JobService["Service"],
+);
+
 const layerCloudManagedEndpointRuntime = Layer.succeed(
   CloudManagedEndpointRuntime.CloudManagedEndpointRuntime,
   CloudManagedEndpointRuntime.CloudManagedEndpointRuntime.of({
@@ -206,6 +223,15 @@ const layerIdentityAndStores = Layer.mergeAll(
   DocumentText.layer,
   EnvironmentThemeService.layer,
   HomeWidgets.layer,
+  layerIdleJobs,
+  Layer.succeed(
+    MeetingService.MeetingService,
+    {} as unknown as MeetingService.MeetingService["Service"],
+  ),
+  Layer.succeed(
+    MessageService.MessageService,
+    {} as unknown as MessageService.MessageService["Service"],
+  ),
   HostResources.layer,
   ProjectStore.layer,
   ProjectionStoreV2.layer,
@@ -339,7 +365,99 @@ const codexAdditionalContext = () =>
     .map((entry) => entry.value)
     .join("");
 
+const listedTools = (mcp: McpServer.McpServer["Service"]) =>
+  mcp.tools.map(({ tool }) => ({
+    name: tool.name,
+    description: tool.description,
+    inputSchema: tool.inputSchema,
+  }));
+
+/** All that Eir puts before a conversation, as a thread started then and there would get it. */
+const promptPrefix = (start: {
+  readonly thread: string;
+  readonly folder: string;
+  readonly reversed: boolean;
+  readonly date: string;
+}) => {
+  vi.setSystemTime(start.date);
+  const inOrder = <A>(items: ReadonlyArray<A>) => (start.reversed ? items.toReversed() : items);
+  const settings: ServerSettingsValue = {
+    ...DEFAULT_SERVER_SETTINGS,
+    disabledSkills: inOrder(["bake", "knead", "prove"]),
+    mcpServers: Object.fromEntries(
+      inOrder(["flour", "oven", "yeast"]).map((name) => [
+        name,
+        {
+          enabled: true,
+          transport: { type: "http" as const, url: `https://${name}.example.com`, headers: [] },
+        },
+      ]),
+    ),
+  };
+  const { systemPrompt } = makeClaudeQueryOptions({
+    modelSelection: {
+      instanceId: ProviderInstanceId.make(CLAUDE_PROVIDER),
+      model: "claude-opus-5-5",
+    },
+    nativeThreadId: start.thread,
+    title: `Thread ${start.thread}`,
+    resume: start.reversed,
+    cwd: start.folder,
+    browserToolsAvailable: true,
+    deviceToolsAvailable: true,
+    mcpServers: { "t3-code": { type: "http", url: `http://127.0.0.1/${start.thread}` } },
+  });
+  return JSON.stringify({
+    claude: systemPrompt,
+    codex: buildCodexAdditionalContext(
+      { model: "gpt-6.1-sol", reasoningEffort: "high" },
+      { browser: true, device: true },
+    ),
+    others: buildRuntimeInstructions({
+      harness: "OpenCode",
+      agentFeedback: "auto",
+      runtimePolicy: {
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        cwd: start.folder,
+      } as Parameters<typeof buildRuntimeInstructions>[0]["runtimePolicy"],
+    }),
+    orchestration: t3OrchestrationSystemPrompt(true, true, true),
+    agentTools: resolveAgentTools(settings, null),
+  });
+};
+
 it.layer(layerAdvertisedTools)("AgentContextBudget", (it) => {
+  // Providers bill a repeated start of a prompt at a fraction, but only while every byte matches.
+  it.effect("the text before a conversation is the same for every thread, time and restart", () =>
+    Effect.gen(function* () {
+      yield* Effect.acquireRelease(
+        Effect.sync(() => vi.useFakeTimers({ toFake: ["Date"] })),
+        () => Effect.sync(() => vi.useRealTimers()),
+      );
+      const first = {
+        text: promptPrefix({
+          thread: "first",
+          folder: "/work/a",
+          reversed: false,
+          date: "2030-01-01T08:00:00Z",
+        }),
+        tools: JSON.stringify(listedTools(yield* McpServer.McpServer)),
+      };
+      yield* TestClock.adjust("2 hours");
+      const restarted = yield* Layer.build(Layer.fresh(layerAdvertisedTools));
+      expect({
+        text: promptPrefix({
+          thread: "second",
+          folder: "/work/b",
+          reversed: true,
+          date: "2031-07-09T23:30:00Z",
+        }),
+        tools: JSON.stringify(listedTools(Context.get(restarted, McpServer.McpServer))),
+      }).toEqual(first);
+    }),
+  );
+
   // Claude Code loads these tools up front instead of behind ToolSearch, outside this budget.
   it.effect(
     "only t3_background_wait, request_secret, and send_to_user ask Claude Code to load them up front",

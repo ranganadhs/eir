@@ -2068,10 +2068,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       const response = yield* turn.respond({ requestId: r.id, ...s.response }).pipe(Effect.result);
       const ended = yield* turn.awaitTerminal();
       assert.equal(ended.status, "failed");
-      assert.equal(
-        ended.failure?.message,
-        "OpenCode is waiting on a request Talos couldn't answer.",
-      );
+      assert.equal(ended.failure?.message, "OpenCode is waiting on a request Eir couldn't answer.");
       assert.equal(response._tag, s.outcome);
     }),
   );
@@ -3802,7 +3799,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
   );
 
   it.effect(
-    "re-registers T3 MCP each turn, drops instructions on failure, and names servers within limits",
+    "re-registers Eir MCP each turn, drops instructions on failure, and names servers within limits",
     () =>
       Effect.gen(function* () {
         const mcp = yield* McpProviderSessions.McpProviderSessions;
@@ -3865,7 +3862,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       }),
   );
 
-  it.effect("reconnects T3 MCP that OpenCode left failed before prompting", () =>
+  it.effect("reconnects Eir MCP that OpenCode left failed before prompting", () =>
     Effect.gen(function* () {
       const mcp = yield* McpProviderSessions.McpProviderSessions;
       yield* Effect.addFinalizer(() => mcp.clear(threadId));
@@ -3902,7 +3899,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
     }),
   );
 
-  it.effect("registers T3 MCP where the agent moved its session", () =>
+  it.effect("registers Eir MCP where the agent moved its session", () =>
     Effect.gen(function* () {
       const mcp = yield* McpProviderSessions.McpProviderSessions;
       yield* Effect.addFinalizer(() => mcp.clear(threadId));
@@ -3936,7 +3933,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
     }),
   );
 
-  it.effect("registers T3 MCP where the session moved while the event stream was down", () =>
+  it.effect("registers Eir MCP where the session moved while the event stream was down", () =>
     Effect.gen(function* () {
       const mcp = yield* McpProviderSessions.McpProviderSessions;
       yield* Effect.addFinalizer(() => mcp.clear(threadId));

@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { AuthProvidersManageScope, AuthDiagnosticsReadScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { TokenSavingSummaryInput } from "@t3tools/contracts/tokenSaving";
 import type { UsageProviderKind, UsageSummaryInput } from "@t3tools/contracts/usage";
 import { refreshUsage, usageSummaryInput } from "@t3tools/client-runtime/state/usage";
 import {
@@ -214,4 +215,37 @@ export function useUsage(
     isPartial: answeredCount > 0 && stillReporting > 0,
     refresh,
   };
+}
+
+const savedTokensAtom = Atom.family((key: string) =>
+  Atom.make((get): number | null => {
+    const { environmentIds, input } = JSON.parse(key) as {
+      readonly environmentIds: ReadonlyArray<EnvironmentId>;
+      readonly input: TokenSavingSummaryInput;
+    };
+    const totals = environmentIds.flatMap((environmentId) => {
+      const result = get(serverEnvironment.tokenSavingSummary({ environmentId, input }));
+      const summary = AsyncResult.getOrElse(result, () => null);
+      return summary === null ? [] : [summary.total];
+    });
+    return totals.length === 0
+      ? null
+      : totals.reduce(
+          (sum, total) => sum + total.estimatedTokensBefore - total.estimatedTokensAfter,
+          0,
+        );
+  }).pipe(Atom.withLabel("usage:saved-tokens")),
+);
+
+/** Estimated tokens agents did not have to read, or null while no server has told. */
+export function useSavedTokens(
+  environments: readonly EnvironmentUsageStatus[],
+  { sinceDay, untilDay, timeZone }: TokenSavingSummaryInput,
+): number | null {
+  const environmentIds = environments
+    .filter((environment) => environment.canReadDiagnostics && environment.isConnected)
+    .map((environment) => environment.environmentId);
+  return useAtomValue(
+    savedTokensAtom(JSON.stringify({ environmentIds, input: { sinceDay, untilDay, timeZone } })),
+  );
 }

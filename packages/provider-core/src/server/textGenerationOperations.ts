@@ -24,8 +24,82 @@ import {
 
 export const TranscriptionPostProcessingOutput = Schema.Struct({ transcription: Schema.String });
 
+export const MailTriageOutput = Schema.Struct({
+  bucket: Schema.Literals(["reply", "read", "nothing"]),
+  line: Schema.String,
+  summary: Schema.String,
+  facts: Schema.Array(Schema.Struct({ label: Schema.String, value: Schema.String })),
+  task: Schema.String,
+  taskWhy: Schema.String,
+  remindOn: Schema.String,
+  reply: Schema.String,
+  wake: Schema.Boolean,
+});
+
+export const MeetingAdviceOutput = Schema.Struct({
+  isMeeting: Schema.Boolean,
+  startedAt: Schema.String,
+  summary: Schema.String,
+  decisions: Schema.Array(Schema.String),
+  notes: Schema.Array(
+    Schema.Struct({
+      title: Schema.String,
+      summary: Schema.String,
+      points: Schema.Array(Schema.String),
+      saidAt: Schema.String,
+    }),
+  ),
+  tasks: Schema.Array(
+    Schema.Struct({
+      mine: Schema.Boolean,
+      owner: Schema.String,
+      title: Schema.String,
+      what: Schema.String,
+      why: Schema.String,
+      askedBy: Schema.String,
+      quote: Schema.String,
+      due: Schema.String,
+      projectId: Schema.String,
+      unclear: Schema.Array(Schema.String),
+      advice: Schema.String,
+      relatedIds: Schema.Array(Schema.String),
+      topic: Schema.String,
+      saidAt: Schema.String,
+      development: Schema.Boolean,
+      destination: Schema.String,
+    }),
+  ),
+});
+
+export const LearningOutput = Schema.Struct({
+  proposals: Schema.Array(
+    Schema.Struct({
+      kind: Schema.String,
+      title: Schema.String,
+      body: Schema.String,
+      reason: Schema.String,
+      quotes: Schema.Array(Schema.String),
+      project: Schema.String,
+      contradicts: Schema.String,
+    }),
+  ),
+});
+
+export const LEARNING_TIMEOUT_MS = 10 * 60_000;
+
+const LEARNING_JSON_REPLY_INSTRUCTION =
+  'Return only one JSON object, without Markdown fences: {"proposals": [{"kind": string, "title": string, "body": string, "reason": string, "quotes": string[], "project": string, "contradicts": string}]}. Use "" for anything unknown.';
+
+/** A long transcript and a strong model can need far more than a commit message does. */
+export const MEETING_ADVICE_TIMEOUT_MS = 30 * 60_000;
+
 // Only for runners that decode JSON from plain text: with an enforced schema, also asking for
 // a JSON object makes some models put a JSON string inside the "transcription" field.
+const MEETING_ADVICE_JSON_REPLY_INSTRUCTION =
+  'Return only one JSON object, without Markdown fences: {"isMeeting": boolean, "startedAt": string, "summary": string, "decisions": string[], "notes": [{"title": string, "summary": string, "points": string[], "saidAt": string}], "tasks": [{"mine": boolean, "owner": string, "title": string, "what": string, "why": string, "askedBy": string, "quote": string, "due": string, "projectId": string, "unclear": string[], "advice": string, "relatedIds": string[], "topic": string, "saidAt": string, "development": boolean, "destination": string}]}. Use "" for anything unknown.';
+
+const MAIL_TRIAGE_JSON_REPLY_INSTRUCTION =
+  'Reply with only a JSON object with the keys "bucket", "line", "summary", "facts" (a list of {"label","value"}), "task", "taskWhy", "remindOn", "reply" and "wake".';
 const TRANSCRIPTION_JSON_REPLY_INSTRUCTION =
   'Return only a JSON object with a single "transcription" string containing the cleaned transcript. This response format overrides any output-format instructions above. Do not include Markdown fences or commentary.';
 
@@ -40,6 +114,8 @@ export interface Request<S extends Schema.Top> {
   readonly attachments?: ReadonlyArray<ChatAttachment> | undefined;
   /** Bounds the model's answer; a runner that times it itself excludes its provider's startup. */
   readonly responseTimeout?: `${number} ${Duration.Unit}` | undefined;
+  /** Replaces the runner's own limit for work that takes longer than a title or a message. */
+  readonly timeoutMs?: number | undefined;
   /** Investigate cwd with read-only tools across turns; fail if the runner cannot guarantee read-only access. */
   readonly investigate?:
     | {
@@ -235,6 +311,51 @@ export function fromRunner(
       });
     });
 
+  const generateMeetingAdvice: ProviderTextGeneration["generateMeetingAdvice"] = Effect.fn(
+    `${name}.generateMeetingAdvice`,
+  )(function* (input) {
+    return yield* run({
+      operation: "generateMeetingAdvice",
+      cwd: input.cwd,
+      prompt: options?.enforcesOutputSchema
+        ? input.prompt
+        : `${input.prompt}\n\n${MEETING_ADVICE_JSON_REPLY_INSTRUCTION}`,
+      outputSchema: MeetingAdviceOutput,
+      modelSelection: input.modelSelection,
+      timeoutMs: MEETING_ADVICE_TIMEOUT_MS,
+    });
+  });
+
+  const generateMailTriage: ProviderTextGeneration["generateMailTriage"] = Effect.fn(
+    `${name}.generateMailTriage`,
+  )(function* (input) {
+    return yield* run({
+      operation: "generateMailTriage",
+      cwd: input.cwd,
+      prompt: options?.enforcesOutputSchema
+        ? input.prompt
+        : `${input.prompt}\n\n${MAIL_TRIAGE_JSON_REPLY_INSTRUCTION}`,
+      outputSchema: MailTriageOutput,
+      modelSelection: input.modelSelection,
+      timeoutMs: MEETING_ADVICE_TIMEOUT_MS,
+    });
+  });
+
+  const generateLearning: ProviderTextGeneration["generateLearning"] = Effect.fn(
+    `${name}.generateLearning`,
+  )(function* (input) {
+    return yield* run({
+      operation: "generateLearning",
+      cwd: input.cwd,
+      prompt: options?.enforcesOutputSchema
+        ? input.prompt
+        : `${input.prompt}\n\n${LEARNING_JSON_REPLY_INSTRUCTION}`,
+      outputSchema: LearningOutput,
+      modelSelection: input.modelSelection,
+      timeoutMs: LEARNING_TIMEOUT_MS,
+    });
+  });
+
   const generateReviewGuide: ProviderTextGeneration["generateReviewGuide"] = Effect.fn(
     `${name}.generateReviewGuide`,
   )(function* (input) {
@@ -254,5 +375,8 @@ export function fromRunner(
     generateThreadTitle,
     generateReviewGuide,
     generateTranscriptionPostProcessing,
+    generateLearning,
+    generateMeetingAdvice,
+    generateMailTriage,
   } satisfies ProviderTextGeneration;
 }

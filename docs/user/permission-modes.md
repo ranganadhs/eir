@@ -13,15 +13,15 @@ Configure the default for new threads in **Settings → Threads → New threads 
 
 Permission modes never stop an agent from asking clarifying questions. Subagent approval requests appear in the parent conversation with the subagent's name so you can approve without switching threads.
 
-## Remembering Talos tool approvals
+## Remembering Eir tool approvals
 
-When Codex asks to run a built-in Talos tool, such as starting a delegate, choose **Always allow in this project** to remember your approval for that tool and Codex instance. New threads in the same project use the saved approval.
+When Codex asks to run a built-in Eir tool, such as starting a delegate, choose **Always allow in this project** to remember your approval for that tool and Codex instance. New threads in the same project use the saved approval.
 
-Open **Settings → Tools → Talos tools** to revoke an approval. On mobile, open **Settings → Threads → Talos tools**. **Reset all** clears the approvals shown by your current filters.
+Open **Settings → Tools → Eir tools** to revoke an approval. On mobile, open **Settings → Threads → Eir tools**. **Reset all** clears the approvals shown by your current filters.
 
 ## Git push hooks below Full access
 
-When an agent below **Full access** opens a PR using Talos's built-in pull request tool and the push would execute local Git hooks (`pre-push`, `reference-transaction`, or `hook.<name>.command`), Talos prompts you every time—naming the branch and hook files/commands—before pushing.
+When an agent below **Full access** opens a PR using Eir's built-in pull request tool and the push would execute local Git hooks (`pre-push`, `reference-transaction`, or `hook.<name>.command`), Eir prompts you every time—naming the branch and hook files/commands—before pushing.
 
 - Declining cancels the push. There is no "always allow" option, and Plan mode prompts too.
 - Providers that can't show this prompt push without running hooks and inform the agent.
@@ -41,6 +41,6 @@ Providers enforce permissions differently, and some read-only actions proceed ev
 - **Kiro**: Only **Supervised** and **Full access** (other modes fall back to Supervised). In Supervised, Kiro also asks you to review turn file changes; see [Kiro](./providers-kiro.md#permission-modes).
 - **Antigravity**: May still send native approval prompts in **Full access**.
 - **GitHub Copilot**: In every mode, reads workspace files and runs commands it considers read-only without asking; see [GitHub Copilot](./providers-copilot.md#permission-modes).
-- **ACP Registry agents**: Talos answers their approval requests according to the selected mode; see [ACP Registry permissions](./providers-acp.md#permissions-and-terminals).
+- **ACP Registry agents**: Eir answers their approval requests according to the selected mode; see [ACP Registry permissions](./providers-acp.md#permissions-and-terminals).
 
 See the [provider guides](./install.md#providers) for provider-specific setup and limits.

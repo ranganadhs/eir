@@ -195,7 +195,7 @@ private fun saveToMediaLibrary(context: Context, source: Uri, mimeType: String, 
     put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
     put(
       MediaStore.MediaColumns.RELATIVE_PATH,
-      "${if (video) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES}/Talos"
+      "${if (video) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES}/Eir"
     )
     put(MediaStore.MediaColumns.IS_PENDING, 1)
   }

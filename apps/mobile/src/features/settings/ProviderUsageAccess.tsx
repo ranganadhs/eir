@@ -8,7 +8,7 @@ import { useGT, useMessages } from "gt-react-native";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
 
-/** Whether Talos may read an agent's usage, and what it reads. */
+/** Whether Eir may read an agent's usage, and what it reads. */
 export function ProviderUsageAccess(props: {
   readonly instance: ProviderInstanceConfig;
   readonly disabled: boolean;

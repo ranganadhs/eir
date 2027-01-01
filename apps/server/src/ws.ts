@@ -180,6 +180,16 @@ import * as NativeChildWorkQuery from "./orchestration-v2/NativeChildWorkQuery.t
 import * as ServerConfig from "./config.ts";
 import * as EnvironmentTheme from "./environmentTheme.ts";
 import * as HomeWidgets from "./homeWidgets.ts";
+import * as LearningService from "./learning/LearningService.ts";
+import * as TokenSavingService from "./tokenSaving/TokenSavingService.ts";
+import * as JobService from "./jobs/JobService.ts";
+import * as MeetingService from "./meetings/MeetingService.ts";
+import * as GoogleService from "./google/GoogleService.ts";
+import * as MessageService from "./messages/MessageService.ts";
+import { readStorageUsage } from "./storageUsage.ts";
+import * as TaskWorkspaceService from "./taskWorkspaces/TaskWorkspaceService.ts";
+import * as UpstreamReleaseService from "./upstreamCheck/UpstreamReleaseService.ts";
+import * as MemoryService from "./memory/MemoryService.ts";
 import * as Keybindings from "./keybindings.ts";
 import * as ExternalLauncher from "./process/externalLauncher.ts";
 import * as ThreadManagementService from "./orchestration-v2/ThreadManagementService.ts";
@@ -1499,7 +1509,7 @@ function readClientAnalyticsProps(request: HttpServerRequest.HttpServerRequest) 
 }
 
 /**
- * Owners a connecting client reports: its hashed T3 Connect account and its
+ * Owners a connecting client reports: its hashed Eir Connect account and its
  * hashed device id. Only hashes are accepted, so a raw id never reaches analytics.
  */
 function readClientOwners(
@@ -3241,6 +3251,7 @@ export const layerOrchestrationDispatchWsRpc = (options: {
       const threadLaunch = yield* ThreadLaunchService.ThreadLaunchService;
       const startup = yield* ServerRuntimeStartup.ServerRuntimeStartup;
       const analytics = yield* AnalyticsService.AnalyticsService;
+      const jobs = yield* JobService.JobService;
       const recordClientCommandAnalytics = (command: OrchestrationV2Command) => {
         const usage = commandFeatureUsage(command);
         return Effect.all(
@@ -3282,17 +3293,25 @@ export const layerOrchestrationDispatchWsRpc = (options: {
                 .enqueueCommand(
                   (command.type === "prepared-run.retry"
                     ? threadLaunch.retryPreparation(command)
-                    : ThreadMessageIntake.dispatchCommand(
-                        ThreadManagementService.withCreationProvenance(command, {
-                          createdBy: "user",
-                          creationSource:
-                            ("creationSource" in command ? command.creationSource : undefined) ??
-                            "web",
-                        }),
-                        {
-                          managesProviders:
-                            currentSession.scopes.includes(AuthProvidersManageScope),
-                        },
+                    : (command.type === "message.dispatch"
+                        ? jobs.refuseWatched(command.threadId)
+                        : Effect.void
+                      ).pipe(
+                        Effect.andThen(
+                          ThreadMessageIntake.dispatchCommand(
+                            ThreadManagementService.withCreationProvenance(command, {
+                              createdBy: "user",
+                              creationSource:
+                                ("creationSource" in command
+                                  ? command.creationSource
+                                  : undefined) ?? "web",
+                            }),
+                            {
+                              managesProviders:
+                                currentSession.scopes.includes(AuthProvidersManageScope),
+                            },
+                          ),
+                        ),
                       )
                   ).pipe(
                     Effect.provide(intakeContext),
@@ -3458,6 +3477,15 @@ const layerWsRpc = (
         const providerSessionManager = yield* ProviderSessionManager.ProviderSessionManagerV2;
         const scheduledTasks = yield* ScheduledTasks.ScheduledTaskService;
         const homeWidgets = yield* HomeWidgets.HomeWidgetService;
+        const jobs = yield* JobService.JobService;
+        const meetings = yield* MeetingService.MeetingService;
+        const google = yield* GoogleService.GoogleService;
+        const messages = yield* MessageService.MessageService;
+        const taskWorkspaces = yield* TaskWorkspaceService.TaskWorkspaceService;
+        const upstreamRelease = yield* UpstreamReleaseService.UpstreamReleaseService;
+        const learning = yield* LearningService.LearningService;
+        const tokenSaving = yield* TokenSavingService.TokenSavingService;
+        const memory = yield* MemoryService.MemoryService;
         const workflows = yield* Workflows.Workflows;
         const workflowDefinitions = yield* WorkflowRuntime.WorkflowDefinitions;
         // The service's messages are built from its own attributes, so they are safe to send.
@@ -4052,6 +4080,55 @@ const layerWsRpc = (
             Effect.annotateCurrentSpan({ "scheduled_task.id": input.id }).pipe(
               Effect.andThen(scheduledTasks.setEnabled(input)),
             ),
+          [WS_METHODS.learningSubscribe]: (_input) => learning.subscribe(),
+          [WS_METHODS.learningDecide]: (input) => learning.decide(input),
+          [WS_METHODS.learningSaveItem]: (input) => learning.saveItem(input),
+          [WS_METHODS.learningDeleteItem]: (input) => learning.deleteItem(input),
+          [WS_METHODS.learningKeepItem]: (input) => learning.keepItem(input),
+          [WS_METHODS.learningAllowAgain]: (input) => learning.allowAgain(input),
+          [WS_METHODS.learningForget]: (_input) => learning.forget,
+          [WS_METHODS.learningConfigure]: (input) => learning.configure(input),
+          [WS_METHODS.tokenSavingSummary]: (input) => tokenSaving.summary(input),
+          [WS_METHODS.jobsSubscribe]: (_input) => jobs.subscribe(),
+          [WS_METHODS.jobsRead]: (input) => jobs.read(input),
+          [WS_METHODS.jobsSettled]: (input) => jobs.settled(input),
+          [WS_METHODS.jobsAdd]: (input) => jobs.add(input, "user"),
+          [WS_METHODS.jobsReorder]: (input) => jobs.reorder(input),
+          [WS_METHODS.jobsControl]: (input) => jobs.control(input, "user"),
+          [WS_METHODS.jobsStopAll]: (_input) => jobs.stopAll,
+          [WS_METHODS.jobsStartAgain]: (_input) => jobs.startAgain,
+          [WS_METHODS.meetingsSubscribe]: (_input) => meetings.subscribe(),
+          [WS_METHODS.taskWorkspacesSubscribe]: (_input) => taskWorkspaces.subscribe(),
+          [WS_METHODS.taskWorkspacesCreate]: (input) => taskWorkspaces.start(input),
+          [WS_METHODS.taskWorkspacesRetry]: (input) => taskWorkspaces.startRetry(input.workspaceId),
+          [WS_METHODS.taskWorkspacesPrepareCleanup]: (input) =>
+            taskWorkspaces.prepareCleanup(input.workspaceId),
+          [WS_METHODS.taskWorkspacesCleanup]: (input) => taskWorkspaces.cleanup(input),
+          [WS_METHODS.upstreamReleaseSubscribe]: (_input) => upstreamRelease.subscribe(),
+          [WS_METHODS.upstreamReleaseDismiss]: (input) => upstreamRelease.dismiss(input.tag),
+          [WS_METHODS.meetingsConnect]: (input) => meetings.connect(input),
+          [WS_METHODS.storageUsage]: (_input) => readStorageUsage,
+          [WS_METHODS.googleSubscribe]: (_input) => google.subscribe(),
+          [WS_METHODS.googleAct]: (input) => google.act(input),
+          [WS_METHODS.messagesSubscribe]: (_input) => messages.subscribe(),
+          [WS_METHODS.messagesCheckNow]: (_input) => messages.checkNow,
+          [WS_METHODS.messagesDraft]: (input) => messages.draft(input),
+          [WS_METHODS.messagesSend]: (input) => messages.send(input),
+          [WS_METHODS.messagesSetState]: (input) => messages.setState(input),
+          [WS_METHODS.messagesRead]: (input) => messages.read(input),
+          [WS_METHODS.messagesRemind]: (input) => messages.remind(input),
+          [WS_METHODS.messagesRemoveReminder]: (input) => messages.removeReminder(input),
+          [WS_METHODS.messagesReminderShown]: (input) => messages.reminderShown(input),
+          [WS_METHODS.meetingsCompleteConnect]: (input) => meetings.completeConnect(input),
+          [WS_METHODS.meetingsDisconnect]: (input) => meetings.disconnect(input),
+          [WS_METHODS.meetingsCheckNow]: (_input) => meetings.checkNow,
+          [WS_METHODS.meetingsRead]: (input) => meetings.read(input),
+          [WS_METHODS.meetingsSetTaskStatus]: (input) => meetings.setTaskStatus(input),
+          [WS_METHODS.meetingsEditTask]: (input) => meetings.editTask(input),
+          [WS_METHODS.meetingsTranscript]: (input) => meetings.transcript(input),
+          [WS_METHODS.memorySubscribe]: (_input) => memory.subscribe(),
+          [WS_METHODS.memorySubscribeStatus]: (_input) => memory.subscribeStatus(),
+          [WS_METHODS.memoryClose]: (input) => memory.close(input),
           [WS_METHODS.homeWidgetsSubscribe]: (_input) => homeWidgets.subscribeList(),
           [WS_METHODS.homeWidgetsApplyEdits]: (input) =>
             Effect.annotateCurrentSpan({ "home_widget.id": input.id }).pipe(

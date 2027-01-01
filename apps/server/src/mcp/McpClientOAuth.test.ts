@@ -10,9 +10,11 @@ import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as TestClock from "effect/testing/TestClock";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpClient from "effect/http/HttpClient";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
+import { awaitLoopbackCallback } from "./loopbackCallback.ts";
 import * as McpClientOAuth from "./McpClientOAuth.ts";
 
 interface TokenRequest {
@@ -199,6 +201,33 @@ it.effect("signs a server in, hands sessions its token and refreshes it before i
       transport: { type: "http", url: `${mock.url}/elsewhere`, headers: [] },
     };
     assert.isUndefined(yield* oauth.accessToken(moved));
+  }).pipe(Effect.scoped, Effect.provide(layer)),
+);
+
+it.effect("finishes from the browser's own visit, and only for the sign-in it started", () =>
+  Effect.gen(function* () {
+    const mock = yield* oauthServer();
+    const oauth = yield* McpClientOAuth.McpClientOAuth;
+    const server: ResolvedMcpServer = {
+      name: "notes",
+      transport: { type: "http", url: mock.url, headers: [] },
+    };
+    const { authorizationUrl } = yield* oauth.start(server);
+    const callback = approve(authorizationUrl);
+    const visit = (address: URL) =>
+      HttpClient.get(address).pipe(
+        Effect.map(({ status }) => status),
+        Effect.orDie,
+      );
+    const arrived = yield* awaitLoopbackCallback(authorizationUrl).pipe(
+      Effect.forkChild({ startImmediately: true }),
+    );
+    const stray = new URL(callback);
+    stray.searchParams.set("state", "someone-else");
+    assert.strictEqual(yield* visit(stray), 400);
+    assert.strictEqual(yield* visit(callback), 200);
+    yield* oauth.complete(server, yield* Fiber.join(arrived));
+    assert.strictEqual(yield* oauth.status(server), "signedIn");
   }).pipe(Effect.scoped, Effect.provide(layer)),
 );
 

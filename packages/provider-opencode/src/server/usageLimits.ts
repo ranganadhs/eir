@@ -164,8 +164,7 @@ export const readOpenCodeGoUsageLimits = Effect.fn("readOpenCodeGoUsageLimits")(
     const decoded = yield* HttpClientResponse.schemaBodyJson(UsageResponse)(response).pipe(
       Effect.option,
     );
-    if (Option.isNone(decoded))
-      return failed("Talos could not read the OpenCode Go usage response.");
+    if (Option.isNone(decoded)) return failed("Eir could not read the OpenCode Go usage response.");
     const body = decoded.value;
     const windows: ServerProviderUsageWindow[] = [
       {

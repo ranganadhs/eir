@@ -141,19 +141,19 @@ describe("DesktopClerk", () => {
       name: "packaged macOS",
       isDevelopment: false,
       platform: "darwin" as const,
-      userData: "/tmp/app-data/talos",
+      userData: "/tmp/app-data/eir",
     },
     {
       name: "packaged Windows",
       isDevelopment: false,
       platform: "win32" as const,
-      userData: "/tmp/app-data/talos",
+      userData: "/tmp/app-data/eir",
     },
     {
       name: "development",
       isDevelopment: true,
       platform: "win32" as const,
-      userData: "/tmp/app-data/talos-dev",
+      userData: "/tmp/app-data/eir-dev",
     },
   ])(
     "creates the bridge before startup can yield to the event loop ($name)",
@@ -251,7 +251,7 @@ describe("DesktopClerk", () => {
           revealed.resolve();
         }),
     } as unknown as ElectronWindow.ElectronWindow["Service"];
-    const launcher = { stageLabel: "Dev", execPath: "/opt/Talos/t3code" };
+    const launcher = { stageLabel: "Dev", execPath: "/opt/Eir/t3code" };
 
     return Effect.gen(function* () {
       const clerk = yield* DesktopClerk.DesktopClerk;
@@ -355,7 +355,7 @@ describe("DesktopClerk", () => {
 
         assert.isTrue(Exit.hasInterrupts(exit));
         assert.deepEqual(events, [
-          "setPath:userData:/tmp/app-data/talos",
+          "setPath:userData:/tmp/app-data/eir",
           "requestSingleInstanceLock",
           "quit",
         ]);
@@ -395,7 +395,7 @@ describe("DesktopClerk", () => {
     } as unknown as ElectronWindow.ElectronWindow["Service"];
     const nightly = {
       stageLabel: "Nightly",
-      execPath: NodePath.join(clerkStateDir, "Talos (Nightly)"),
+      execPath: NodePath.join(clerkStateDir, "Eir (Nightly)"),
     };
 
     return Effect.gen(function* () {

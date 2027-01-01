@@ -6,6 +6,8 @@ export type ThemePreviewColors = Readonly<{
   messageAction: string;
 }>;
 
+export const STANDARD_THEME_LABEL = "Neutral";
+
 export const STANDARD_THEME_PREVIEW_COLORS: Readonly<Record<ThemeAppearance, ThemePreviewColors>> =
   {
     light: {

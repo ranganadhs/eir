@@ -28,7 +28,7 @@ const nativeUpdater = vi.hoisted(() => {
   electronModule.exports = {
     app: {
       getVersion: () => "1.0.0",
-      getName: () => "Talos",
+      getName: () => "Eir",
       isPackaged: true,
       quit: () => undefined,
       once: () => undefined,
@@ -121,7 +121,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
         const path = yield* Path.Path;
         const dir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-appimage-install-" });
         const appImagePath = path.join(dir, "T3-Code.AppImage");
-        const stagedPath = path.join(dir, "Talos-1.0.1.AppImage");
+        const stagedPath = path.join(dir, "Eir-1.0.1.AppImage");
         const fdReportPath = path.join(dir, "relaunched-fds.txt");
         yield* fileSystem.writeFileString(appImagePath, "old AppImage");
         yield* fileSystem.writeFileString(

@@ -237,12 +237,12 @@ describe("root reopen shortcut", () => {
       kind: "panel-tab",
       threadRef: PULL_REQUESTS_PANEL_REF,
       surface: {
-        id: "pull-request:remote:project-1:github.com:ranganadhs/talos#42",
+        id: "pull-request:remote:project-1:github.com:ranganadhs/eir#42",
         kind: "pull-request",
         environmentId: "remote",
         projectId: "project-1",
         host: "github.com",
-        repository: "ranganadhs/talos",
+        repository: "ranganadhs/eir",
         number: 42,
       },
     });
@@ -279,7 +279,7 @@ describe("root reopen shortcut", () => {
     expect(router.state.location.search).toEqual({
       involvement: "reviewing",
       state: "merged",
-      repository: "ranganadhs/talos",
+      repository: "ranganadhs/eir",
       number: 42,
       selectedProjectId: "project-1",
       selectedHost: "github.com",

@@ -65,8 +65,8 @@ it.effect.each(["openai", "xai", "elevenlabs"] as const)(
           .transcribe(provider, pcm, {
             ...DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
             speechLanguage: "en",
-            speechCustomWords: ["Talos", ...words].map((term) => ({ term, aliases: [] })),
-            speechHints: ["Server", "Talos", rejected],
+            speechCustomWords: ["Eir", ...words].map((term) => ({ term, aliases: [] })),
+            speechHints: ["Server", "Eir", rejected],
           })
           .pipe(Effect.provideService(FetchHttpClient.Fetch, upstream));
       yield* service.setKey(provider === "openai" ? "xai" : "openai", Redacted.make("other"));
@@ -106,8 +106,8 @@ it.effect.each(["openai", "xai", "elevenlabs"] as const)(
       );
       expect(form.getAll(fields.keyterms)).toEqual(
         provider === "xai"
-          ? ["Server", "Talos", rejected, ...words.slice(0, 97)]
-          : ["Server", "Talos", ...words.slice(0, 98)],
+          ? ["Server", "Eir", rejected, ...words.slice(0, 97)]
+          : ["Server", "Eir", ...words.slice(0, 98)],
       );
       expect(form.get(fields.language)).toBe("en");
       expect([...form.keys()].at(-1)).toBe("file");

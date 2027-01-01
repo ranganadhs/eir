@@ -14,6 +14,7 @@
       (() => {
         const LIGHT_BACKGROUND = "#ffffff";
         const DARK_BACKGROUND = "#000000";
+        const INITIAL_THEME_ID = "graphite";
         const CUSTOM_THEMES_STORAGE_KEY = "t3code:themes:v1";
         const ENVIRONMENT_THEMES_STORAGE_KEY = "t3code:environment-themes:v1";
         const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "t3code:theme-follow-system";
@@ -52,6 +53,20 @@
         // Keep this small boot-time copy in sync with the built-in palettes so
         // the selected theme is visible before the app has mounted.
         const BUILT_IN_THEME_PALETTES = {
+          graphite: {
+            light: {
+              background: "#fbfbfc",
+              foreground: "#1c1c1f",
+              accent: "#a84a00",
+              chrome: "#fbfbfc",
+            },
+            dark: {
+              background: "#141416",
+              foreground: "#f5f5f6",
+              accent: "#ff9f45",
+              chrome: "#141416",
+            },
+          },
           "t3-chat": {
             light: {
               background: "oklch(0.982446 0.010114 325.653)",
@@ -133,6 +148,7 @@
           "system",
           "light",
           "dark",
+          "graphite",
           "t3-chat",
           "grove",
           "ocean",
@@ -229,11 +245,18 @@
             "t3-iris": "iris",
           };
           const isLegacyT3ChatDark = storedTheme === "t3-chat-dark";
+          const requestedThemeId = LEGACY_THEME_IDS[storedTheme] ?? storedTheme ?? "";
+          const isPlainTheme = isThemePreferenceMode(requestedThemeId);
+          const customTheme =
+            isPlainTheme || BUILT_IN_THEME_MODES[requestedThemeId]
+              ? null
+              : findCustomTheme(requestedThemeId);
           const themeId =
-            storedTheme === null ? "" : (LEGACY_THEME_IDS[storedTheme] ?? storedTheme);
+            isPlainTheme || customTheme || BUILT_IN_THEME_MODES[requestedThemeId]
+              ? requestedThemeId
+              : INITIAL_THEME_ID;
           const legacyMode = isLegacyT3ChatDark ? "dark" : null;
           const builtInModes = BUILT_IN_THEME_MODES[themeId] ?? null;
-          const customTheme = builtInModes ? null : findCustomTheme(themeId);
           const themeModes =
             builtInModes ??
             (customTheme
@@ -241,14 +264,13 @@
                   (mode) => mode === customTheme.appearance || customTheme.variants?.[mode],
                 )
               : null);
-          const isKnownTheme =
-            storedTheme === "light" ||
-            storedTheme === "dark" ||
-            storedTheme === "system" ||
-            themeModes !== null;
-          const theme = isKnownTheme && storedTheme ? storedTheme : "system";
-          const isThemed = isKnownTheme && themeModes !== null;
-          const baseAppearance = customTheme ? customTheme.appearance : "light";
+          const theme = themeId;
+          const isThemed = themeModes !== null;
+          const baseAppearance = customTheme
+            ? customTheme.appearance
+            : themeId === INITIAL_THEME_ID
+              ? "dark"
+              : "light";
           const systemMode = prefersDark ? "dark" : "light";
           const storedAppearanceMode = window.localStorage.getItem(
             THEME_APPEARANCE_MODE_STORAGE_KEY,
@@ -352,14 +374,7 @@
           } else {
             delete document.documentElement.dataset.themeId;
           }
-          // A resolved half is a selection even when the base theme is gone
-          // (deleting the base leaves the mix pointing at a real theme).
-          const hasSelection = halfThemeId !== null || (isKnownTheme && storedTheme !== null);
-          if (hasSelection) {
-            document.documentElement.dataset.themeSelected = "true";
-          } else {
-            delete document.documentElement.dataset.themeSelected;
-          }
+          document.documentElement.dataset.themeSelected = "true";
           document.documentElement.classList.toggle("dark", isDark);
           const chromeColor = customColors
             ? isThemeColor(customColors.chrome)
@@ -371,22 +386,16 @@
                 ? DARK_BACKGROUND
                 : LIGHT_BACKGROUND;
           document.documentElement.style.backgroundColor = chromeColor;
-          if (hasSelection) {
-            const splashColors = customSplash ?? builtInSplash ?? fallbackSplash;
-            for (const [name, value] of Object.entries(splashColors)) {
-              document.documentElement.style.setProperty(`--boot-${name}`, value);
-            }
+          const splashColors = customSplash ?? builtInSplash ?? fallbackSplash;
+          for (const [name, value] of Object.entries(splashColors)) {
+            document.documentElement.style.setProperty(`--boot-${name}`, value);
           }
           setThemeColor(chromeColor);
         } catch {
-          let prefersDark = true;
-          try {
-            prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-          } catch {}
-          delete document.documentElement.dataset.themeId;
+          document.documentElement.dataset.themeId = INITIAL_THEME_ID;
           delete document.documentElement.dataset.themeSelected;
-          document.documentElement.classList.toggle("dark", prefersDark);
-          const fallbackColor = prefersDark ? DARK_BACKGROUND : LIGHT_BACKGROUND;
+          document.documentElement.classList.add("dark");
+          const fallbackColor = BUILT_IN_THEME_PALETTES[INITIAL_THEME_ID].dark.chrome;
           document.documentElement.style.backgroundColor = fallbackColor;
           setThemeColor(fallbackColor);
         }
@@ -435,14 +444,45 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 96px;
-        height: 96px;
+        width: 200px;
+        height: 244px;
       }
 
       #boot-shell-logo {
-        width: 64px;
-        height: 64px;
-        object-fit: contain;
+        --silver-1: #9aa0a9;
+        --silver-2: #5f656e;
+        --silver-3: #b8bdc5;
+        --silver-4: #4b515a;
+        width: 180px;
+        height: 219px;
+        overflow: visible;
+        filter: drop-shadow(0 0 28px rgb(154 160 169 / 35%));
+      }
+
+      html.dark #boot-shell-logo {
+        --silver-1: #f7f8fa;
+        --silver-2: #aeb3bb;
+        --silver-3: #ffffff;
+        --silver-4: #9aa0a9;
+        filter: drop-shadow(0 0 36px rgb(225 230 240 / 38%));
+      }
+
+      #boot-shell-shine {
+        transform: translateX(-60px);
+        /* A few sweeps only: an endless repaint would keep the GPU busy. */
+        animation: boot-shine 1.7s ease-in-out 4;
+      }
+
+      @keyframes boot-shine {
+        to {
+          transform: translateX(90px);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #boot-shell-shine {
+          animation: none;
+        }
       }
 
       #boot-shell-progress {
@@ -735,13 +775,42 @@
       if (desktopDisplayName) document.title = desktopDisplayName;
     </script>
     <!-- vite.config.ts stamps the web build's channel into this title. -->
-    <title>Talos</title>
+    <title>Eir</title>
   </head>
   <body>
     <div id="root">
       <div id="boot-shell">
-        <div id="boot-shell-card" aria-label="Talos splash screen">
-          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="Talos" />
+        <div id="boot-shell-card" aria-label="Eir splash screen">
+          <svg id="boot-shell-logo" viewBox="9 4 46 56" role="img" aria-label="Eir">
+            <defs>
+              <linearGradient id="boot-silver" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" style="stop-color: var(--silver-1)" />
+                <stop offset=".28" style="stop-color: var(--silver-2)" />
+                <stop offset=".46" style="stop-color: var(--silver-3)" />
+                <stop offset=".68" style="stop-color: var(--silver-4)" />
+                <stop offset="1" style="stop-color: var(--silver-1)" />
+              </linearGradient>
+              <linearGradient id="boot-glint">
+                <stop offset="0" stop-color="#fff" stop-opacity="0" />
+                <stop offset=".5" stop-color="#fff" stop-opacity=".9" />
+                <stop offset="1" stop-color="#fff" stop-opacity="0" />
+              </linearGradient>
+              <clipPath id="boot-wing">
+                <path
+                  d="M9 9.28H39.04C45.61 9.28 51.24 8.23 55 4C54.06 15.62 48.43 21.96 39.04 21.96H9ZM9 28.3H33.41C39.04 28.3 43.73 27.25 47.49 23.02C46.55 34.64 41.86 40.98 33.41 40.98H9ZM9 47.32H26.84C31.53 47.32 36.22 46.26 39.04 42.04C38.1 53.66 34.35 60 26.84 60H20.27C13.69 60 9 54.72 9 47.32Z"
+                />
+              </clipPath>
+            </defs>
+            <path
+              fill="url(#boot-silver)"
+              d="M9 9.28H39.04C45.61 9.28 51.24 8.23 55 4C54.06 15.62 48.43 21.96 39.04 21.96H9ZM9 28.3H33.41C39.04 28.3 43.73 27.25 47.49 23.02C46.55 34.64 41.86 40.98 33.41 40.98H9ZM9 47.32H26.84C31.53 47.32 36.22 46.26 39.04 42.04C38.1 53.66 34.35 60 26.84 60H20.27C13.69 60 9 54.72 9 47.32Z"
+            />
+            <g clip-path="url(#boot-wing)">
+              <g id="boot-shell-shine">
+                <path fill="url(#boot-glint)" d="M20 0H36L22 64H6Z" />
+              </g>
+            </g>
+          </svg>
           <div id="boot-shell-progress" hidden>
             <p id="boot-shell-progress-title">Finishing update</p>
             <div id="boot-shell-progress-track" aria-hidden="true">
@@ -753,7 +822,7 @@
               ><span id="boot-shell-progress-elapsed" aria-hidden="true"></span>
             </p>
             <p id="boot-shell-progress-hint" hidden>
-              This step can take a while with a lot of chat history. Talos opens when it's done.
+              This step can take a while with a lot of chat history. Eir opens when it's done.
             </p>
           </div>
         </div>

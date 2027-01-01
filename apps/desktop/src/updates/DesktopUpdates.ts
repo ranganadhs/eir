@@ -511,7 +511,7 @@ export const make = Effect.gen(function* () {
 
   const officialFeed = Option.exists(
     appUpdateYmlConfig,
-    (feed) => feed.provider === "github" && feed.owner === "ranganadhs" && feed.repo === "talos",
+    (feed) => feed.provider === "github" && feed.owner === "ranganadhs" && feed.repo === "eir",
   );
   // AUR also unpacks AppImages. Leave system-owned copies to their package manager.
   const userId = yield* HostProcess.UserId;
@@ -1708,7 +1708,7 @@ export const make = Effect.gen(function* () {
       if (Option.isSome(channelBlockedReason(nextChannel))) {
         return yield* new DesktopUpdateChannelManagedError({
           channel: nextChannel,
-          policyMessage: policy.message ?? "Your administrator manages Talos updates.",
+          policyMessage: policy.message ?? "Your administrator manages Eir updates.",
         });
       }
       // A background check holds the updater only briefly, so wait it out instead of refusing.

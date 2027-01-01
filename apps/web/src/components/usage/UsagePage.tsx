@@ -2,7 +2,6 @@ import { ChatGptUsageButton } from "../settings/ChatGptUsageButton";
 import { usesChatGptSharing } from "@t3tools/shared/usageLimits";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { useAtomValue } from "@effect/atom-react";
-import type { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import * as Atom from "effect/reactivity/Atom";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
@@ -12,7 +11,7 @@ import {
 } from "@t3tools/contracts/usage";
 import { CircleAlertIcon, ChevronDownIcon, InfoIcon, SlidersHorizontalIcon } from "lucide-react";
 import { T, useGT, useLocale, useMessages, Var, plural, part } from "gt-react";
-import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Cause from "effect/Cause";
@@ -47,7 +46,7 @@ import { isCommandPaletteOpen } from "../../commandPaletteBus";
 import { isModelPickerOpen } from "../../modelPickerVisibility";
 import { shortcutLabelForCommand } from "../../keybindings";
 import type { EnvironmentUsageStatus } from "@t3tools/client-runtime/state/usage-selection";
-import { useUsage } from "../../state/usage";
+import { useSavedTokens, useUsage } from "../../state/usage";
 import { useAtomCommand } from "../../state/use-atom-command";
 import {
   enumerateDays,
@@ -77,18 +76,12 @@ import {
   MenuTrigger,
 } from "../ui/menu";
 import { ScrollArea } from "../ui/scroll-area";
-import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
-import { AppRouteModal, AppRouteModalClose } from "../AppRouteModal";
+import { PageShell } from "../shell/PageShell";
+import { useCloseAppModal } from "../sidebar/mainAppLocation";
 import { Skeleton } from "../ui/skeleton";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
-import {
-  WorkspaceBreadcrumb,
-  WorkspaceBreadcrumbItem,
-  WorkspaceBreadcrumbSeparator,
-  WorkspaceBreadcrumbText,
-} from "../WorkspaceBreadcrumb";
-import { WorkspacePageContainer } from "../WorkspacePageContainer";
+import { WorkspaceBreadcrumbText } from "../WorkspaceBreadcrumb";
 import type { UsageAccessPrompt } from "@t3tools/client-runtime/state/usage-access";
 import { UsageAccessQuestion } from "./UsageAccessDialog";
 import { UsageLimitsSection } from "./UsageLimits";
@@ -217,7 +210,7 @@ export function UsagePage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [limitsNow, setLimitsNow] = useState(() => Date.now());
   const refreshingRef = useRef(false);
-  const modalActionsRef = useRef<DialogPrimitive.Root.Actions | null>(null);
+  const closePage = useCloseAppModal();
   const [priceDialog, setPriceDialog] = useState<{ readonly model?: string } | null>(null);
   const [selectedEnvironmentIds, setSelectedEnvironmentIds] =
     useState<ReadonlySet<EnvironmentId> | null>(null);
@@ -312,7 +305,7 @@ export function UsagePage() {
     if (command === "usage.open") {
       event.preventDefault();
       event.stopPropagation();
-      modalActionsRef.current?.close();
+      void closePage();
       return;
     }
     const metricOption = METRIC_OPTIONS.find((option) => option.command === command);
@@ -394,209 +387,140 @@ export function UsagePage() {
     shownHourly && shownWindow.sinceTime !== undefined && shownWindow.untilTime !== undefined
       ? gt`${{ start: formatDateTimeShort(shownWindow.sinceTime, shownWindow.timeZone, hour12, locale) }} to ${{ end: formatDateTimeShort(shownWindow.untilTime, shownWindow.timeZone, hour12, locale) }}`
       : gt`${{ start: formatDayShort(shownWindow.sinceDay, locale) }} to ${{ end: formatDayShort(shownWindow.untilDay, locale) }}`;
-  const windowOptionLabel = WINDOW_OPTIONS.find((option) => option.days === windowDays)?.label;
-  const metricOptionLabel = METRIC_OPTIONS.find((option) => option.value === metric)?.label;
-  const topbarContent = (
-    <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2 @4xl/usage-header:flex">
-      <WorkspaceBreadcrumb ariaLabel={gt`Usage breadcrumb`} className="min-w-0">
-        <WorkspaceBreadcrumbItem>
-          <h1>
-            <T>Usage</T>
-          </h1>
-        </WorkspaceBreadcrumbItem>
-        <WorkspaceBreadcrumbSeparator />
-        <WorkspaceBreadcrumbItem className="min-w-10 shrink">
-          <UsageEnvironmentFilter
-            environments={environments}
-            selectedEnvironments={selectedEnvironments}
-            selectedEnvironmentIds={selectedEnvironmentIds}
-            onSelectionChange={setSelectedEnvironmentIds}
-            showUsageStatus={!showingLimits}
-            refreshing={refreshingUsage}
-            isPartial={isPartial}
-            duplicateSources={merged.duplicateSources}
-            contractMismatches={merged.contractMismatches}
-            onOpenModelPrices={() => setPriceDialog({})}
-          />
-        </WorkspaceBreadcrumbItem>
-        <WorkspaceBreadcrumbSeparator />
-        <WorkspaceBreadcrumbItem current className="min-w-10">
-          <UsageProviderFilter
-            hiddenProviders={hiddenProviders}
-            onChange={(next) => updatePreferences({ hiddenProviders: next })}
-          />
-        </WorkspaceBreadcrumbItem>
-      </WorkspaceBreadcrumb>
-      {!showingLimits ? (
-        <span className="hidden min-w-0 truncate text-xs text-muted-foreground @7xl/usage-header:block">
-          {windowLabel}
-        </span>
-      ) : null}
-      <div className="ms-auto hidden shrink-0 items-center justify-end gap-2 @4xl/usage-header:flex">
-        {/* Limits are always current, so they have no period. The period sits before the metric
-            tabs so dropping it never moves them. */}
-        {showingLimits ? null : (
-          <ToggleGroup
-            aria-label={gt`Usage period`}
-            variant="segmented"
-            value={[String(windowDays)]}
-            onValueChange={(next) => {
-              const value = next[0];
-              if (value) selectWindow(Number(value));
-            }}
-          >
-            {WINDOW_OPTIONS.map((option) => (
-              <Toggle key={option.days} value={String(option.days)} title={shortcutTitle(option)}>
-                {m(option.label)}
-              </Toggle>
-            ))}
-          </ToggleGroup>
-        )}
+  const actions = (
+    <div className="flex shrink-0 items-center gap-2 [-webkit-app-region:no-drag]">
+      <ToggleGroup
+        aria-label={gt`Usage metric`}
+        variant="segmented"
+        value={[metric]}
+        onValueChange={(next) => {
+          const value = next[0];
+          if (isUsageMetric(value)) selectMetric(value);
+        }}
+      >
+        {METRIC_OPTIONS.map((option) => (
+          <Toggle key={option.value} value={option.value} title={shortcutTitle(option)}>
+            {m(option.label)}
+          </Toggle>
+        ))}
+      </ToggleGroup>
+      {/* Limits are always current, so they have no period. */}
+      {showingLimits ? null : (
         <ToggleGroup
-          aria-label={gt`Usage metric`}
+          aria-label={gt`Usage period`}
           variant="segmented"
-          value={[metric]}
+          value={[String(windowDays)]}
           onValueChange={(next) => {
             const value = next[0];
-            if (isUsageMetric(value)) selectMetric(value);
+            if (value) selectWindow(Number(value));
           }}
         >
-          {METRIC_OPTIONS.map((option) => (
-            <Toggle key={option.value} value={option.value} title={shortcutTitle(option)}>
+          {WINDOW_OPTIONS.map((option) => (
+            <Toggle key={option.days} value={String(option.days)} title={shortcutTitle(option)}>
               {m(option.label)}
             </Toggle>
           ))}
         </ToggleGroup>
-        <Button
-          onClick={refreshWindow}
-          aria-label={showingLimits ? gt`Refresh limits` : gt`Refresh usage`}
-          aria-busy={isRefreshing}
-          disabled={isRefreshing || (!showingLimits && !canReadDiagnostics)}
-          size="icon-sm"
-          variant="ghost"
-        >
-          <RefreshIcon size="sm" refreshing={isRefreshing} />
-        </Button>
-      </div>
-      <div className="ms-auto flex shrink-0 items-center justify-end gap-1 @4xl/usage-header:hidden">
-        {showingLimits ? null : (
-          <Select value={String(windowDays)} onValueChange={(value) => selectWindow(Number(value))}>
-            <SelectTrigger
-              aria-label={gt`Usage period`}
-              size="compact"
-              variant="ghost"
-              className="w-auto min-w-0"
-            >
-              <SelectValue>{windowOptionLabel && m(windowOptionLabel)}</SelectValue>
-            </SelectTrigger>
-            <SelectPopup align="end" alignItemWithTrigger={false}>
-              {WINDOW_OPTIONS.map((option) => (
-                <SelectItem
-                  key={option.days}
-                  value={String(option.days)}
-                  title={shortcutTitle(option)}
-                >
-                  {m(option.label)}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
-        )}
-        <Select
-          value={metric}
-          onValueChange={(value) => {
-            if (isUsageMetric(value)) selectMetric(value);
-          }}
-        >
-          <SelectTrigger
-            aria-label={gt`Usage metric`}
-            size="compact"
-            variant="ghost"
-            className="w-auto min-w-0"
-          >
-            <SelectValue>{metricOptionLabel && m(metricOptionLabel)}</SelectValue>
-          </SelectTrigger>
-          <SelectPopup align="end" alignItemWithTrigger={false}>
-            {METRIC_OPTIONS.map((option) => (
-              <SelectItem key={option.value} value={option.value} title={shortcutTitle(option)}>
-                {m(option.label)}
-              </SelectItem>
-            ))}
-          </SelectPopup>
-        </Select>
-        <Button
-          onClick={refreshWindow}
-          aria-label={showingLimits ? gt`Refresh limits` : gt`Refresh usage`}
-          aria-busy={isRefreshing}
-          disabled={isRefreshing || (!showingLimits && !canReadDiagnostics)}
-          size="icon-sm"
-          variant="ghost"
-        >
-          <RefreshIcon size="sm" refreshing={isRefreshing} />
-        </Button>
-      </div>
+      )}
+      <Button
+        size="sm"
+        variant="secondary"
+        aria-label={showingLimits ? gt`Refresh limits` : gt`Refresh usage`}
+        aria-busy={isRefreshing}
+        disabled={isRefreshing || (!showingLimits && !canReadDiagnostics)}
+        onClick={refreshWindow}
+      >
+        <RefreshIcon size="sm" refreshing={isRefreshing} />
+        <T>Check now</T>
+      </Button>
+    </div>
+  );
+  const filters = (
+    <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      <UsageEnvironmentFilter
+        environments={environments}
+        selectedEnvironments={selectedEnvironments}
+        selectedEnvironmentIds={selectedEnvironmentIds}
+        onSelectionChange={setSelectedEnvironmentIds}
+        showUsageStatus={!showingLimits}
+        refreshing={refreshingUsage}
+        isPartial={isPartial}
+        duplicateSources={merged.duplicateSources}
+        contractMismatches={merged.contractMismatches}
+        onOpenModelPrices={() => setPriceDialog({})}
+      />
+      <UsageProviderFilter
+        hiddenProviders={hiddenProviders}
+        onChange={(next) => updatePreferences({ hiddenProviders: next })}
+      />
+      {showingLimits ? null : <span className="ms-auto truncate">{windowLabel}</span>}
     </div>
   );
 
   return (
-    <AppRouteModal label={gt`Usage`} actionsRef={modalActionsRef}>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="@container/usage-header flex min-h-12 shrink-0 items-center gap-1 border-b ps-5 pe-2">
-          {topbarContent}
-          <AppRouteModalClose />
-        </header>
-
-        <ScrollArea className="min-h-0 flex-1" observeContent>
-          <WorkspacePageContainer width="wide">
-            {accessPrompts.length > 0 ? (
-              <UsageAccessQuestion prompts={accessPrompts} />
-            ) : selectedEnvironments.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                {environments.length === 0
-                  ? showingLimits
-                    ? gt`Connect an environment to see limits.`
-                    : gt`Connect an environment to see usage.`
-                  : showingLimits
-                    ? gt`Select an environment to see limits.`
-                    : gt`Select an environment to see usage.`}
-              </p>
-            ) : showingLimits ? (
-              <UsageLimitsSection
-                selectedEnvironmentIds={selectedEnvironmentIds}
-                hiddenProviders={hiddenProviders}
-                now={limitsNow}
-              />
-            ) : shown === null ? (
-              <UsageSkeleton />
-            ) : !canReadDiagnostics ? (
-              <div className="space-y-2 py-12 text-center text-sm text-muted-foreground">
-                {selectedEnvironments.map((environment) => (
-                  <p key={environment.environmentId}>
-                    {selectedEnvironments.length > 1
-                      ? gt`${{ environment: environment.label }}: ${{ error: environment.error }}`
-                      : environment.error}
-                  </p>
-                ))}
-              </div>
-            ) : (
-              <UsageOverview
-                merged={merged}
-                shownWindow={shownWindow}
-                hour12={hour12}
-                days={days}
-                hours={hours}
-                showingKept={showingKept}
-                metric={metric === "tokens" ? "tokens" : "cost"}
-                selectedEnvironments={selectedEnvironments}
-                hiddenProviders={hiddenProviders}
-                refreshingUsage={refreshingUsage}
-                showChatGptSharing={showChatGptSharing}
-                onSelectModel={selectUsageModel}
-              />
-            )}
-          </WorkspacePageContainer>
-        </ScrollArea>
-      </div>
+    <PageShell
+      area="usage"
+      title={gt`Usage`}
+      subtitle={
+        showingLimits
+          ? gt`How much of your plans is used`
+          : metric === "tokens"
+            ? gt`Tokens and what they would cost`
+            : gt`An estimate at API prices. Your subscription price does not change.`
+      }
+      actions={actions}
+    >
+      <ScrollArea className="min-h-0 flex-1" observeContent>
+        <div className="flex flex-col gap-4 px-6 py-5">
+          {filters}
+          {accessPrompts.length > 0 ? (
+            <UsageAccessQuestion prompts={accessPrompts} />
+          ) : selectedEnvironments.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {environments.length === 0
+                ? showingLimits
+                  ? gt`Connect an environment to see limits.`
+                  : gt`Connect an environment to see usage.`
+                : showingLimits
+                  ? gt`Select an environment to see limits.`
+                  : gt`Select an environment to see usage.`}
+            </p>
+          ) : showingLimits ? (
+            <UsageLimitsSection
+              selectedEnvironmentIds={selectedEnvironmentIds}
+              hiddenProviders={hiddenProviders}
+              now={limitsNow}
+            />
+          ) : shown === null ? (
+            <UsageSkeleton />
+          ) : !canReadDiagnostics ? (
+            <div className="space-y-2 py-12 text-center text-sm text-muted-foreground">
+              {selectedEnvironments.map((environment) => (
+                <p key={environment.environmentId}>
+                  {selectedEnvironments.length > 1
+                    ? gt`${{ environment: environment.label }}: ${{ error: environment.error }}`
+                    : environment.error}
+                </p>
+              ))}
+            </div>
+          ) : (
+            <UsageOverview
+              merged={merged}
+              shownWindow={shownWindow}
+              hour12={hour12}
+              days={days}
+              hours={hours}
+              showingKept={showingKept}
+              metric={metric === "tokens" ? "tokens" : "cost"}
+              selectedEnvironments={selectedEnvironments}
+              hiddenProviders={hiddenProviders}
+              refreshingUsage={refreshingUsage}
+              showChatGptSharing={showChatGptSharing}
+              onSelectModel={selectUsageModel}
+            />
+          )}
+        </div>
+      </ScrollArea>
       {showingLimits ? null : (
         <UsageModelDialogHost
           models={merged.models}
@@ -623,7 +547,7 @@ export function UsagePage() {
           }}
         />
       ) : null}
-    </AppRouteModal>
+    </PageShell>
   );
 }
 
@@ -659,6 +583,9 @@ function UsageOverview({
   const m = useMessages();
   const [breakdown, setBreakdown] = useState<"model" | "time">("model");
   const shownHourly = shownWindow.resolution === "hour";
+  const savedTokens = useSavedTokens(selectedEnvironments, shownWindow);
+  // Savings are kept per day, so the past 24 hours would show two days of them.
+  const showsSavedTokens = !shownHourly && savedTokens !== null && savedTokens > 0;
   const loading = usageLoading(showingKept, selectedEnvironments, refreshingUsage, hiddenProviders);
   // Copy the primitive; JSX reads of loading.partial would merge all derivations into one compiler cache
   // scope.
@@ -697,6 +624,13 @@ function UsageOverview({
     0,
   );
   const rankedProviders = rankProvidersByMetric(activeProviders, merged.providers, metric);
+  const periodCount = Math.max(1, shownHourly ? hours.length : days.length);
+  const periodLabel = shownHourly ? gt`24 hours` : gt`${{ count: days.length }} days`;
+  const cacheShare = merged.totalTokens > 0 ? merged.cachedInputTokens / merged.totalTokens : 0;
+  const topModel = merged.models.reduce<(typeof merged.models)[number] | undefined>(
+    (top, model) => (top === undefined || model.costUsd > top.costUsd ? model : top),
+    undefined,
+  );
 
   return (
     <div aria-busy={loadingPartial} className="flex flex-col gap-6">
@@ -705,32 +639,27 @@ function UsageOverview({
           {message}
         </p>
       ))}
-      <section className="grid gap-6 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-5">
-          <div className="flex flex-col gap-1">
-            <p
-              className={cn(
-                "text-4xl font-semibold text-foreground tabular-nums",
-                figureClass(loadingPartial),
-              )}
-            >
-              {metric === "cost"
-                ? formatUsd(merged.costUsd, locale)
-                : formatTokens(merged.totalTokens, locale)}
-            </p>
-            <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-              <span>
-                <span className={figureClass(loadingPartial)}>
-                  {gt`${plural(
-                    { count: merged.sessions },
-                    {
-                      one: part`${{ formatted: formatCount(merged.sessions, locale) }} session`,
-                      other: part`${{ formatted: formatCount(merged.sessions, locale) }} sessions`,
-                    },
-                  )}`}
-                </span>
-                {metric === "cost" && ` · ${gt`API estimate`}`}
-              </span>
+      <dl className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <Stat
+          loading={loadingPartial}
+          label={
+            metric === "cost"
+              ? gt`Cost, ${{ period: periodLabel }}`
+              : gt`Tokens, ${{ period: periodLabel }}`
+          }
+          value={
+            metric === "cost"
+              ? formatUsd(merged.costUsd, locale)
+              : formatTokens(merged.totalTokens, locale)
+          }
+          hint={
+            <>
+              {gt`${{
+                average:
+                  metric === "cost"
+                    ? formatUsd(merged.costUsd / periodCount, locale)
+                    : formatTokens(merged.totalTokens / periodCount, locale),
+              }} ${{ unit: shownHourly ? gt`an hour on average` : gt`a day on average` }}`}
               {metric === "cost" && merged.costQuality.unpricedShare > 0 && (
                 <Popover>
                   <PopoverTrigger
@@ -747,18 +676,53 @@ function UsageOverview({
                   </PopoverPopup>
                 </Popover>
               )}
-            </p>
-          </div>
+            </>
+          }
+        />
+        {metric === "tokens" ? (
+          <Stat
+            loading={loadingPartial}
+            label={gt`Cost at API prices`}
+            value={formatUsd(merged.costUsd, locale)}
+            hint={gt`Not your real bill`}
+          />
+        ) : (
+          <Stat
+            loading={loadingPartial}
+            label={gt`Most expensive model`}
+            value={topModel ? formatUsd(topModel.costUsd, locale) : "–"}
+            hint={topModel?.model ?? gt`No activity in this window.`}
+          />
+        )}
+        {metric === "tokens" ? (
+          <Stat
+            loading={loadingPartial}
+            label={gt`Read from cache`}
+            value={formatPercent(cacheShare, undefined, locale)}
+            hint={gt`Repeated text costs less`}
+          />
+        ) : (
+          <Stat
+            loading={loadingPartial}
+            label={gt`Saved by cache`}
+            value={formatCacheSavings(merged.costQuality, m, locale)}
+            hint={gt`${{ share: formatPercent(cacheShare, undefined, locale) }} was read from cache`}
+          />
+        )}
+        <Stat
+          loading={loadingPartial}
+          label={gt`Sessions`}
+          value={formatCount(merged.sessions, locale)}
+          hint={
+            metric === "cost" && merged.sessions > 0
+              ? gt`${{ cost: formatUsd(merged.costUsd / merged.sessions, locale) }} for each on average`
+              : gt`In this period`
+          }
+        />
+      </dl>
 
-          {showChatGptSharing ? (
-            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-              <span>
-                <T>ChatGPT shared usage</T>
-              </span>
-              <ChatGptUsageButton size="xs" />
-            </div>
-          ) : null}
-
+      <section className="grid gap-4 rounded-xl border bg-card p-4">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           {rankedProviders.map((provider) => {
             const totals = merged.providers.find((entry) => entry.provider === provider);
             const share = metric === "cost" ? (totals?.costShare ?? 0) : (totals?.tokenShare ?? 0);
@@ -771,7 +735,7 @@ function UsageOverview({
             const providerLoading = loadingProviders.has(provider);
             const awaitingData = providerLoading && !providersWithData.has(provider);
             return (
-              <div key={provider} className="flex flex-col gap-1">
+              <div key={provider} className="flex min-w-44 flex-col gap-1">
                 <dl className="flex items-baseline justify-between gap-4">
                   <dt className="flex min-w-0 items-center gap-2 text-sm text-foreground">
                     <span
@@ -829,7 +793,14 @@ function UsageOverview({
             );
           })}
         </div>
-
+        {showChatGptSharing ? (
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span>
+              <T>ChatGPT shared usage</T>
+            </span>
+            <ChatGptUsageButton size="xs" />
+          </div>
+        ) : null}
         <div className="flex min-w-0 flex-col gap-3">
           <h2 className="text-sm font-medium text-foreground">
             {shownHourly
@@ -856,11 +827,16 @@ function UsageOverview({
         </div>
       </section>
 
-      <section className="flex flex-col gap-2">
+      <section className="flex flex-col gap-2 rounded-xl border bg-card p-4">
         <h2 className="text-sm font-medium text-foreground">
           <T>Totals</T>
         </h2>
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 py-1 md:grid-cols-5">
+        <dl
+          className={cn(
+            "grid grid-cols-2 gap-x-6 gap-y-4 py-1",
+            showsSavedTokens ? "md:grid-cols-3 lg:grid-cols-6" : "md:grid-cols-5",
+          )}
+        >
           <Metric
             loading={loadingPartial}
             label={gt`Processed tokens`}
@@ -886,6 +862,14 @@ function UsageOverview({
             label={gt`Cache savings`}
             value={formatCacheSavings(merged.costQuality, m, locale)}
           />
+          {showsSavedTokens ? (
+            <Metric
+              loading={false}
+              label={gt`Saved by Eir`}
+              value={gt`about ${{ tokens: formatTokens(savedTokens, locale) }}`}
+              hint={gt`Repeated output left out`}
+            />
+          ) : null}
         </dl>
       </section>
 
@@ -919,7 +903,7 @@ function UsageOverview({
         </section>
       ) : null}
 
-      <section className="flex flex-col gap-3">
+      <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sm font-medium text-foreground">
             <T>Breakdown</T>
@@ -1144,13 +1128,37 @@ function figureClass(loading: boolean) {
   return cn("transition-opacity", loading && "opacity-40 delay-150");
 }
 
-function Metric({
+function Stat({
   label,
   value,
+  hint,
   loading,
 }: {
   readonly label: string;
   readonly value: string;
+  readonly hint: ReactNode;
+  readonly loading: boolean;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1 rounded-xl border bg-card p-4">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className={cn("text-2xl font-semibold tabular-nums", figureClass(loading))}>{value}</dd>
+      <dd className="flex min-w-0 items-center gap-1 truncate text-xs text-muted-foreground">
+        {hint}
+      </dd>
+    </div>
+  );
+}
+
+function Metric({
+  label,
+  value,
+  hint,
+  loading,
+}: {
+  readonly label: string;
+  readonly value: string;
+  readonly hint?: string;
   readonly loading: boolean;
 }) {
   return (
@@ -1161,6 +1169,7 @@ function Metric({
       >
         {value}
       </dd>
+      {hint === undefined ? null : <dd className="text-xs text-muted-foreground">{hint}</dd>}
     </div>
   );
 }

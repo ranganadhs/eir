@@ -535,7 +535,7 @@ export function settleProviderInstanceSave(
   return providerInstanceFieldsDropped(sent.instance, instance)
     ? {
         saved: false,
-        error: resolve(msg("This environment does not support this setting. Update Talos on it.")),
+        error: resolve(msg("This environment does not support this setting. Update Eir on it.")),
       }
     : { saved: true, instance };
 }
@@ -672,7 +672,7 @@ export function describeProviderInstance(
             msg`The selected project has no checkout on ${{ environment: config.environment.label }}.`,
           )
         : enablement.projectDenial === "unsupported"
-          ? resolve(msg("This environment does not support this setting. Update Talos on it."))
+          ? resolve(msg("This environment does not support this setting. Update Eir on it."))
           : enablement.mixed
             ? resolve(msg("On in some of this project's checkouts, off in others."))
             : enablement.overridden
@@ -688,7 +688,7 @@ export function describeProviderInstance(
       isManagedSettingPath(managedPolicy, `providerInstances.${instanceId}`)
         ? resolve(msg`Managed by ${{ organization: managedPolicy.organization }}.`)
         : undefined,
-    /** A managed Codex runtime takes its path and home from Talos, so it has no fields. */
+    /** A managed Codex runtime takes its path and home from Eir, so it has no fields. */
     configFields:
       definition === undefined ||
       (driver === "codex" && readCodexSetupMode(instance.config) === "managed")

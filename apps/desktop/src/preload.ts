@@ -310,6 +310,18 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   probeRemoteEditors: () => ipcRenderer.invoke(IpcChannels.PROBE_REMOTE_EDITORS_CHANNEL, undefined),
   pasteAsText: (threadPopoutName) =>
     ipcRenderer.invoke(IpcChannels.PASTE_AS_TEXT_CHANNEL, threadPopoutName),
+  meetingReminders: {
+    update: (input) => ipcRenderer.invoke(IpcChannels.MEETING_REMINDERS_UPDATE_CHANNEL, input),
+    takeOpenRequest: () =>
+      ipcRenderer.invoke(IpcChannels.MEETING_REMINDER_TAKE_OPEN_CHANNEL, undefined),
+    onOpenRequest: (listener) => {
+      const wrappedListener = () => listener();
+      ipcRenderer.on(IpcChannels.MEETING_REMINDER_OPEN_CHANNEL, wrappedListener);
+      return () => {
+        ipcRenderer.removeListener(IpcChannels.MEETING_REMINDER_OPEN_CHANNEL, wrappedListener);
+      };
+    },
+  },
   onMenuAction: (listener) => {
     const wrappedListener = (_event: Electron.IpcRendererEvent, action: unknown) => {
       if (typeof action !== "string") return;
@@ -404,6 +416,23 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     return () => {
       ipcRenderer.removeListener(IpcChannels.UPDATE_STATE_CHANNEL, wrappedListener);
     };
+  },
+  google: {
+    getState: () => ipcRenderer.invoke(IpcChannels.GOOGLE_GET_STATE_CHANNEL),
+    signIn: () => ipcRenderer.invoke(IpcChannels.GOOGLE_SIGN_IN_CHANNEL),
+    signOut: () => ipcRenderer.invoke(IpcChannels.GOOGLE_SIGN_OUT_CHANNEL),
+    setApps: (apps) => ipcRenderer.invoke(IpcChannels.GOOGLE_SET_APPS_CHANNEL, apps),
+    show: (app) => ipcRenderer.invoke(IpcChannels.GOOGLE_SHOW_CHANNEL, app),
+    send: (mail) => ipcRenderer.invoke(IpcChannels.GOOGLE_SEND_CHANNEL, mail),
+    onState: (listener) => {
+      const wrappedListener = (_event: Electron.IpcRendererEvent, state: unknown) => {
+        listener(state as Parameters<typeof listener>[0]);
+      };
+      ipcRenderer.on(IpcChannels.GOOGLE_STATE_CHANNEL, wrappedListener);
+      return () => {
+        ipcRenderer.removeListener(IpcChannels.GOOGLE_STATE_CHANNEL, wrappedListener);
+      };
+    },
   },
   webLinks: {
     setReady: (ready) => ipcRenderer.invoke(IpcChannels.WEB_LINK_READY_CHANNEL, ready),

@@ -628,7 +628,7 @@ function ManagedCodexSetup({
     !handoff && auth?.phase === "waiting" && url ? (
       <div className="flex w-full flex-col items-start gap-3 text-xs leading-relaxed text-muted-foreground">
         <p>
-          <T>If sign-in doesn't return to Talos, paste the URL from the final localhost page.</T>
+          <T>If sign-in doesn't return to Eir, paste the URL from the final localhost page.</T>
         </p>
         <form
           className="flex w-full flex-col gap-2 sm:flex-row sm:items-center"
@@ -674,7 +674,7 @@ function ManagedCodexSetup({
         </form>
         {handoffUrl ? (
           <Button size="sm" variant="outline" render={<a href={handoffUrl} />}>
-            <T>Use T3 desktop for automatic return</T>
+            <T>Use Eir desktop for automatic return</T>
           </Button>
         ) : null}
       </div>
@@ -940,7 +940,7 @@ export function CodexManagedRuntimeFields({
     <>
       <ManagedPathRow
         title={gt`Command`}
-        description={gt`The copy of Codex that Talos installed.`}
+        description={gt`The copy of Codex that Eir installed.`}
         path={installation.data?.executablePath}
         missing={installation.error ? gt`Could not read runtime path` : gt`Not installed`}
       />
@@ -962,7 +962,7 @@ export function CodexManagedRuntimeFields({
   );
 }
 
-/** A path Talos picks, shown to be read and copied, not edited. */
+/** A path Eir picks, shown to be read and copied, not edited. */
 function ManagedPathRow({
   title,
   description,

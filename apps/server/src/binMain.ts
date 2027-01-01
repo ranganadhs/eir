@@ -11,6 +11,17 @@ export async function runCliCommand() {
     printCliVersion();
     return;
   }
+  if (command === "clean") {
+    // Agents put this before builds and tests, so it starts nothing it does not need.
+    const { runCleanCommand } = await import("./tokenSaving/cleanCommand.ts");
+    await runCleanCommand(process.argv.slice(3));
+    return;
+  }
+  if (command === "__clean-output") {
+    const { runCleanOutputWorker } = await import("./tokenSaving/cleanCommand.ts");
+    await runCleanOutputWorker();
+    return;
+  }
   // Install the socket guards before importing code that can open outbound connections.
   // Fast paths such as the Cursor SDK worker never reach runCli, so they need these here too.
   const { extendConnectionAttemptTimeout, ignoreMacosTypeOfServiceEinval } =

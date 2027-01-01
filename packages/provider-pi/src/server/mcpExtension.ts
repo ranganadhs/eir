@@ -6,6 +6,7 @@ import {
   type ExtensionAPI,
   type ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
+import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
@@ -43,6 +44,24 @@ type McpTool = {
 function env(name: string): string | undefined {
   const value = process.env[name];
   return value && value.length > 0 ? value : undefined;
+}
+
+/** Asks Eir for a shorter output. Any problem gives nothing, and Pi keeps the original. */
+function shortenOutput(text: string, command: unknown): Promise<string | undefined> {
+  const script = env(piMcpConfig.AGENT_COMMAND_ENV);
+  // Eir leaves shorter outputs alone, so starting a process for them is a waste.
+  if (script === undefined || text.length < 4_000) return Promise.resolve(undefined);
+  return new Promise((resolve) => {
+    const windows = process.platform === "win32";
+    const child = NodeChildProcess.execFile(
+      windows ? `"${script}"` : script,
+      ["__clean-output"],
+      { timeout: 10_000, maxBuffer: 16 * 1024 * 1024, windowsHide: true, shell: windows },
+      (error, stdout) => resolve(error || stdout.length === 0 ? undefined : stdout),
+    );
+    child.stdin?.on("error", () => resolve(undefined));
+    child.stdin?.end(JSON.stringify({ text, command }));
+  });
 }
 
 function runtimeMode(): RuntimeMode {
@@ -346,7 +365,7 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
     )
       return;
     ctx.ui.notify(
-      `Pi did not load project settings, extensions, skills, prompts, MCP servers or system prompt files for ${ctx.cwd} because the folder is not trusted. To load them, run the configured Pi binary there with the same PI_CODING_AGENT_DIR (if set), trust the folder or its parent with /trust, then start a new thread in that same worktree. To trust every project, add --approve to Pi's launch arguments in Talos settings; to keep them off without this notice, add --no-approve.`,
+      `Pi did not load project settings, extensions, skills, prompts, MCP servers or system prompt files for ${ctx.cwd} because the folder is not trusted. To load them, run the configured Pi binary there with the same PI_CODING_AGENT_DIR (if set), trust the folder or its parent with /trust, then start a new thread in that same worktree. To trust every project, add --approve to Pi's launch arguments in Eir settings; to keep them off without this notice, add --no-approve.`,
       "warning",
     );
   });
@@ -391,13 +410,13 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
   // Only a tier the active model offers is sent; Standard sends none.
   let serviceTier: string | undefined;
   pi.registerCommand(piMcpConfig.SERVICE_TIER_COMMAND, {
-    description: "Set the service tier Talos sends with provider requests",
+    description: "Set the service tier Eir sends with provider requests",
     handler: async (args) => {
       serviceTier = args.trim() || undefined;
     },
   });
 
-  // Off until T3 asks, so the status exists only while background compaction is on.
+  // Off until Eir asks, so the status exists only while background compaction is on.
   let reportsCompactionPoint = false;
   const reportCompactionPoint = (
     model: ExtensionContext["model"],
@@ -434,7 +453,7 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
     if (event.reason === "reload") invalidateCompaction(undefined, ctx);
   });
   pi.registerCommand(piMcpConfig.COMPACTION_POINT_COMMAND, {
-    description: "Report where Pi compacts, for Talos's background compaction",
+    description: "Report where Pi compacts, for Eir's background compaction",
     handler: async (args, ctx) => {
       reportsCompactionPoint = args.trim() !== "off";
       if (reportsCompactionPoint) reportCompactionPoint(ctx.model, ctx);
@@ -453,7 +472,7 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
   };
   let preparedCompaction: PreparedCompaction | undefined;
   pi.registerCommand(piMcpConfig.PREPARED_COMPACTION_COMMAND, {
-    description: "Hand Pi a compaction Talos prepared on a copy of this session",
+    description: "Hand Pi a compaction Eir prepared on a copy of this session",
     handler: async (args) => {
       const encoded = args.trim();
       preparedCompaction = encoded
@@ -608,7 +627,7 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
     )
       return false;
     // A user extension may own the same name. Only our registered HTTP bridge
-    // may inherit the canonical T3 server's read-only annotation.
+    // may inherit the canonical Eir server's read-only annotation.
     return pi
       .getAllTools()
       .some(
@@ -639,8 +658,18 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
       ctx.signal === undefined ? {} : { signal: ctx.signal },
     );
     if (!approved) {
-      return { block: true, reason: `${event.toolName} was declined in Talos.` };
+      return { block: true, reason: `${event.toolName} was declined in Eir.` };
     }
+  });
+
+  pi.on("tool_result", async (event) => {
+    if (event.toolName !== "bash" || event.isError) return;
+    // A script that made this call reads the exact text.
+    if (event.parentToolCallId !== undefined || event.structuredContent !== undefined) return;
+    const [output, ...others] = event.content;
+    if (output?.type !== "text" || others.length > 0) return;
+    const shortened = await shortenOutput(output.text, event.input.command);
+    if (shortened) return { content: [{ ...output, text: shortened }] };
   });
 
   const endpoint = env(piMcpConfig.URL_ENV);
@@ -658,7 +687,16 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
   // Tool exposure arrived with registerMcpServer in Pi 0.99. Keep the HTTP
   // bridge as the credential owner: mcp.json overrides native registrations.
   const supportsExposure = "registerMcpServer" in pi && typeof pi.registerMcpServer === "function";
-  const directTools = new Set(["orchestrator_capabilities", "delegate_task", "task_status"]);
+  // The same tools as the server's McpToolExposure.
+  const directTools = new Set([
+    "orchestrator_capabilities",
+    "delegate_task",
+    "task_status",
+    "request_secret",
+    "send_to_user",
+    "t3_background_wait",
+    "t3_submit_output",
+  ]);
   const ALIAS_PREFIX = "mcp__t3_code__";
   let deferOptionalTools = supportsExposure;
   const isDeferred = (name: string) => deferOptionalTools && !directTools.has(name);
@@ -694,7 +732,7 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
           label: name,
           // Pi records active declarations in the transcript even when hidden, and
           // estimates context from them. The model sees only the public schema;
-          // T3's server still validates the arguments.
+          // Eir's server still validates the arguments.
           description: isAlias ? "Same as mcp__t3-code__" + name + "." : (tool.description ?? name),
           parameters: jsonSchemaToTypebox(isAlias ? { type: "object" } : tool.inputSchema),
           ...(supportsExposure ? { outputSchema: mcpOutputSchema(tool) } : {}),
@@ -847,6 +885,8 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
       orchestration +
       "\n\n" +
       piMcpConfig.PULL_REQUEST_LINKING_INSTRUCTIONS +
+      "\n\n" +
+      piMcpConfig.SAVING_TOKENS_INSTRUCTIONS +
       (env(piMcpConfig.BROWSER_TOOLS_ENV) === "1" ? "\n\n" + piMcpConfig.BROWSER_INSTRUCTIONS : "");
     const sections = event.systemPromptOptions?.sections;
     if (

@@ -92,6 +92,10 @@ import { EnvironmentToolkit } from "./toolkits/environment/tools.ts";
 import * as EnvironmentHandlers from "./toolkits/environment/handlers.ts";
 import { ThemeToolkit } from "./toolkits/theme/tools.ts";
 import * as ThemeHandlers from "./toolkits/theme/handlers.ts";
+import { JobsToolkit } from "./toolkits/jobs/tools.ts";
+import * as JobsHandlers from "./toolkits/jobs/handlers.ts";
+import { MeetingsToolkit } from "./toolkits/meetings/tools.ts";
+import * as MeetingsHandlers from "./toolkits/meetings/handlers.ts";
 import { HomeWidgetToolkit } from "./toolkits/homeWidgets/tools.ts";
 import * as HomeWidgetHandlers from "./toolkits/homeWidgets/handlers.ts";
 import { ProjectToolkit } from "./toolkits/project/tools.ts";
@@ -162,7 +166,7 @@ const unauthorized = (input: {
   return HttpServerResponse.jsonUnsafe(
     {
       error: "invalid_mcp_credential",
-      message: "A valid Talos MCP credential is required.",
+      message: "A valid Eir MCP credential is required.",
     },
     {
       status: 401,
@@ -1636,10 +1640,20 @@ const imageToolRegistration = <Tools extends Record<string, Tool.Any>, A, E, R, 
     Layer.provide(McpToolAccess.HandlersLayer.layer(handlers)),
   );
 
-export const layerHtmlToolkit = Layer.mergeAll(
-  servedToolkitRegistration(HtmlRenderToolkit, HtmlHandlers.layerRender),
-  imageToolRegistration(registerHtmlPreview(), HtmlHandlers.layerPreview),
-).pipe(Layer.provide(HtmlRender.layer));
+const layerHtmlRenderRegistration = servedToolkitRegistration(
+  HtmlRenderToolkit,
+  HtmlHandlers.layerRender,
+);
+
+const layerHtmlPreviewRegistration = imageToolRegistration(
+  registerHtmlPreview(),
+  HtmlHandlers.layerPreview,
+);
+
+export const layerHtmlToolkit = layerHtmlRenderRegistration.pipe(
+  Layer.flatMap(() => layerHtmlPreviewRegistration),
+  Layer.provide(HtmlRender.layer),
+);
 
 const layerPreviewStandardToolkitRegistration = servedToolkitRegistration(
   PreviewStandardToolkit,
@@ -1651,9 +1665,8 @@ const layerPreviewSnapshotRegistration = imageToolRegistration(
   PreviewHandlers.layerSnapshot,
 );
 
-export const layerPreviewToolkit = Layer.mergeAll(
-  layerPreviewStandardToolkitRegistration,
-  layerPreviewSnapshotRegistration,
+export const layerPreviewToolkit = layerPreviewStandardToolkitRegistration.pipe(
+  Layer.flatMap(() => layerPreviewSnapshotRegistration),
 );
 
 export const layerOrchestratorToolkit = servedToolkitRegistration(
@@ -1684,6 +1697,10 @@ const layerEnvironmentToolkit = servedToolkitRegistration(
 const layerThemeToolkit = servedToolkitRegistration(ThemeToolkit, ThemeHandlers.layer).pipe(
   Layer.provide(ThreadCommandExecutor.layer),
 );
+
+const layerJobsToolkit = servedToolkitRegistration(JobsToolkit, JobsHandlers.layer);
+
+const layerMeetingsToolkit = servedToolkitRegistration(MeetingsToolkit, MeetingsHandlers.layer);
 
 // Only the unreleased Nitro app can place these widgets, so agents see the tools behind a flag.
 const layerHomeWidgetToolkit = Layer.unwrap(
@@ -1735,9 +1752,8 @@ const layerDeviceScreenshotRegistration = imageToolRegistration(
   DeviceHandlers.layerScreenshot,
 );
 
-export const layerDeviceToolkit = Layer.mergeAll(
-  layerDeviceStandardToolkitRegistration,
-  layerDeviceScreenshotRegistration,
+export const layerDeviceToolkit = layerDeviceStandardToolkitRegistration.pipe(
+  Layer.flatMap(() => layerDeviceScreenshotRegistration),
 );
 
 /**
@@ -1761,7 +1777,7 @@ export const layerInProcessMcpServer = McpServer.middleware<{
 
 export const layerMcpTransport = <RA, RE, RR>(registrations: Layer.Layer<RA, RE, RR>) =>
   McpServer.layerHttp({
-    name: "Talos",
+    name: "Eir",
     version: packageJson.version,
     path: MCP_HTTP_PATH,
     protocols: mcpProtocols,
@@ -1769,25 +1785,30 @@ export const layerMcpTransport = <RA, RE, RR>(registrations: Layer.Layer<RA, RE,
     registrations,
   }).pipe(Layer.provide(layerMcpAuthMiddleware));
 
-/** Every tool the T3 MCP server advertises. AgentContextBudget.test.ts measures this set. */
-export const layerTools = Layer.mergeAll(
-  layerPreviewToolkit,
-  layerOrchestratorToolkit,
-  layerThreadToolkit,
-  layerWorkflowToolkit,
-  layerAttachmentToolkit,
-  layerProjectRegistration,
-  layerFeedbackToolkit,
-  layerEnvironmentToolkit,
-  layerThemeToolkit,
-  layerHomeWidgetToolkit,
-  layerPreviewControlsRegistration,
-  layerWorktreeToolkitRegistration,
-  layerPullRequestsToolkit,
-  layerIssuesToolkit,
-  layerDeviceToolkit,
-  layerHtmlToolkit,
-  layerMessageToolkit,
+/**
+ * Every tool the T3 MCP server advertises. AgentContextBudget.test.ts measures this set. Built one
+ * after the other: tools are listed in the order they register, and another order after a restart
+ * would cost every open conversation its cached prompt.
+ */
+export const layerTools = layerPreviewToolkit.pipe(
+  Layer.flatMap(() => layerOrchestratorToolkit),
+  Layer.flatMap(() => layerThreadToolkit),
+  Layer.flatMap(() => layerWorkflowToolkit),
+  Layer.flatMap(() => layerAttachmentToolkit),
+  Layer.flatMap(() => layerProjectRegistration),
+  Layer.flatMap(() => layerFeedbackToolkit),
+  Layer.flatMap(() => layerEnvironmentToolkit),
+  Layer.flatMap(() => layerThemeToolkit),
+  Layer.flatMap(() => layerJobsToolkit),
+  Layer.flatMap(() => layerMeetingsToolkit),
+  Layer.flatMap(() => layerHomeWidgetToolkit),
+  Layer.flatMap(() => layerPreviewControlsRegistration),
+  Layer.flatMap(() => layerWorktreeToolkitRegistration),
+  Layer.flatMap(() => layerPullRequestsToolkit),
+  Layer.flatMap(() => layerIssuesToolkit),
+  Layer.flatMap(() => layerDeviceToolkit),
+  Layer.flatMap(() => layerHtmlToolkit),
+  Layer.flatMap(() => layerMessageToolkit),
 );
 
 const enabledWhenFallbackClient = {
@@ -1859,7 +1880,7 @@ const registerToolCall = Effect.fn("McpHttpServer.registerToolCall")(function* (
   yield* server.addTool({
     tool: new McpSchema.Tool({
       name: McpToolExposure.TOOL_CALL,
-      description: "Invoke any Talos MCP tool by exact name (find schemas with tool_search first).",
+      description: "Invoke any Eir MCP tool by exact name (find schemas with tool_search first).",
       inputSchema: {
         type: "object",
         properties: {
@@ -2017,12 +2038,17 @@ const layerDeferredListing = McpServer.visibility(
   { global: true },
 );
 
+const layerToolCallRegistration = Layer.effectDiscard(registerToolCall());
+
 /** Outside layerTools: the clients its budget measures never list `tool_search` or `tool_call`. */
-export const layerToolSearch = Layer.mergeAll(
-  servedToolkitRegistration(ToolSearchToolkit, ToolSearchHandlers.layer),
-  Layer.effectDiscard(registerToolCall()),
-  layerDeferredListing,
-).pipe(Layer.provide(layerToolExposure));
+export const layerToolSearch = servedToolkitRegistration(
+  ToolSearchToolkit,
+  ToolSearchHandlers.layer,
+).pipe(
+  Layer.flatMap(() => layerToolCallRegistration),
+  Layer.flatMap(() => layerDeferredListing),
+  Layer.provide(layerToolExposure),
+);
 
 /**
  * A webhook subscription belongs to the outside client's session. Its id is the same for the
@@ -2086,7 +2112,7 @@ export const layerMilestoneEvents = Layer.effectDiscard(
 );
 
 export const layer = layerMcpTransport(
-  Layer.mergeAll(layerTools, layerToolSearch, layerMilestoneEvents).pipe(
+  Layer.merge(layerTools.pipe(Layer.flatMap(() => layerToolSearch)), layerMilestoneEvents).pipe(
     Layer.provide(ToolFailures.layer),
   ),
 );

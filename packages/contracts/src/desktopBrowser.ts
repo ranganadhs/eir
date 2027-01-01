@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 
 import { TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { GoogleBrowserApp, GoogleThreadResult } from "./desktopGoogle.ts";
 
 const TabKey = {
   threadId: TrimmedNonEmptyString,
@@ -27,6 +28,21 @@ export const DesktopBrowserEvent = Schema.Union([
   Schema.Struct({ type: Schema.Literal("shown"), ...TabKey, shown: Schema.Boolean }),
   /** The desktop app's own recorder, which can film a tab that is not on screen, started or stopped. */
   Schema.Struct({ type: Schema.Literal("recording"), ...TabKey, recording: Schema.Boolean }),
+  /** A notification from one of the hidden Google windows: text strangers wrote. Never log it. */
+  Schema.Struct({
+    type: Schema.Literal("googleNotification"),
+    app: GoogleBrowserApp,
+    title: Schema.String.check(Schema.isMaxLength(500)),
+    body: Schema.String.check(Schema.isMaxLength(4_000)),
+    /** Found in the inbox rather than announced, so one already kept is left alone. */
+    caughtUp: Schema.optionalKey(Schema.Boolean),
+  }),
+  /** The answer to `googleRead`. */
+  Schema.Struct({
+    type: Schema.Literal("googleThread"),
+    requestId: Schema.String,
+    result: GoogleThreadResult,
+  }),
 ]);
 export type DesktopBrowserEvent = typeof DesktopBrowserEvent.Type;
 
@@ -52,5 +68,15 @@ export const DesktopBrowserCommand = Schema.Union([
     threadId: TrimmedNonEmptyString,
     active: Schema.Boolean,
   }),
+  /** Read the thread a Gmail notification was about. There is no command that sends. */
+  Schema.Struct({
+    type: Schema.Literal("googleRead"),
+    requestId: Schema.String,
+    /** The notification's title and text, which pick the thread out of the inbox. */
+    from: Schema.String,
+    preview: Schema.String,
+  }),
+  /** Tell the user something about their mail, such as a draft that waits for their yes. */
+  Schema.Struct({ type: Schema.Literal("googleAlert"), title: Schema.String, body: Schema.String }),
 ]);
 export type DesktopBrowserCommand = typeof DesktopBrowserCommand.Type;

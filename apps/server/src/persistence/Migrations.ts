@@ -530,6 +530,11 @@ const migrationEntries = [
     () => import("./Migrations/184_LatestAuthoredMessageIndex.ts"),
   ],
   [185, "FewerEventIndexWrites", () => import("./Migrations/185_FewerEventIndexWrites.ts")],
+  [186, "Meetings", () => import("./Migrations/186_Meetings.ts")],
+  [187, "Jobs", () => import("./Migrations/187_Jobs.ts")],
+  [189, "Learning", () => import("./Migrations/189_Learning.ts")],
+  [190, "TaskWorkspaces", () => import("./Migrations/190_TaskWorkspaces.ts")],
+  [191, "Messages", () => import("./Migrations/191_Messages.ts")],
 ] as const;
 
 export const migrationManifest = migrationEntries.map(([id, name]) => [id, name] as const);
@@ -624,7 +629,7 @@ export function checkMigrationHistory(
   );
   if (unknown) {
     return {
-      reason: `This Talos build does not support database migration ${unknown.id}_${unknown.name}. Its latest migration is ${BUILD_MIGRATION_HEAD}. Start the build that wrote the database or update to a release that includes this migration.`,
+      reason: `This Eir build does not support database migration ${unknown.id}_${unknown.name}. Its latest migration is ${BUILD_MIGRATION_HEAD}. Start the build that wrote the database or update to a release that includes this migration.`,
     };
   }
 

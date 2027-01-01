@@ -128,7 +128,7 @@ function ConfiguredSettingsRouteScreen() {
         {
           id: "account",
           icon: "person.crop.circle",
-          label: gt`T3 Account`,
+          label: gt`Eir Account`,
           value: accountLabel,
           disabled: !isLoaded,
           onPress: openAccount,

@@ -21,7 +21,7 @@ import {
   squashAtomCommandFailure,
 } from "./state/runtime.ts";
 
-/** Whether an agent that Talos can't sign in to can still be signed out of. */
+/** Whether an agent that Eir can't sign in to can still be signed out of. */
 export const canSignOutOfAcpAgent = ({
   auth,
   driver,

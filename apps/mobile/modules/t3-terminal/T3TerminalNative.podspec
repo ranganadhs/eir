@@ -5,11 +5,11 @@ package = JSON.parse(File.read(File.join(__dir__, 'package.json')))
 Pod::Spec.new do |s|
   s.name = 'T3TerminalNative'
   s.version = package['version']
-  s.summary = 'Native terminal surface for Talos mobile.'
-  s.description = 'Native terminal surface bridge used by the Talos React Native app.'
+  s.summary = 'Native terminal surface for Eir mobile.'
+  s.description = 'Native terminal surface bridge used by the Eir React Native app.'
   s.homepage = 'https://t3tools.com'
   s.license = { :type => 'UNLICENSED' }
-  s.author = { 'Talos' => nil }
+  s.author = { 'Eir' => nil }
   s.platforms = { :ios => '16.1' }
   s.source = { :path => '.' }
   s.source_files = 'ios/**/*.{h,m,mm,swift}'

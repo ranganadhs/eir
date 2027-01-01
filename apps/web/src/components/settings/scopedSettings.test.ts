@@ -274,7 +274,7 @@ describe("scoped settings writes", () => {
     const unsupported = [
       {
         label: server.label,
-        message: "This environment does not support this setting. Update Talos on it.",
+        message: "This environment does not support this setting. Update Eir on it.",
       },
     ];
 
@@ -301,7 +301,7 @@ describe("scoped settings writes", () => {
         upgradedLaptop({ reviewGuidesEnabled: true }),
       );
       expect(result.failed).toHaveLength(1);
-      expect(result.failed[0]!.message).not.toContain("Update Talos on it");
+      expect(result.failed[0]!.message).not.toContain("Update Eir on it");
     });
 
     it("accepts a write that matches what the environment already had", async () => {

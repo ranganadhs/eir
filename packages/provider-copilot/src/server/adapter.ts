@@ -100,6 +100,7 @@ import {
   type CopilotTodo,
   type CopilotUserInputRequest,
 } from "./sdk.ts";
+import { copilotShellOutputHook } from "./shellOutputHook.ts";
 import { copilotBackgroundShell, copilotTodoSteps, isHiddenTool } from "./toolItems.ts";
 import { copilotUsageLimits } from "./usageLimits.ts";
 import { copilotUserSettings, type CopilotUserSettings } from "./userSettings.ts";
@@ -130,7 +131,7 @@ const CONSENT_OPTIONS = [
 
 // Copilot ends this with "update the plan based on this feedback and try again".
 const PLAN_REVIEW_FEEDBACK =
-  "The plan was submitted and the user will review it in Talos. It needs no changes now, so do not update or submit it again. Do not start on it. End your turn without calling more tools.";
+  "The plan was submitted and the user will review it in Eir. It needs no changes now, so do not update or submit it again. Do not start on it. End your turn without calling more tools.";
 
 type RequestItem =
   | Pick<
@@ -613,6 +614,7 @@ export const makeCopilotAdapter = Effect.fn("makeCopilotAdapter")(function* (
   const continuationRequests = yield* ProviderContinuationRequests.ProviderContinuationRequests;
   const sdk = yield* CopilotSdk;
   const agentScope = yield* AgentScope;
+  const { shortenToolOutput } = host;
   yield* mcpSessions.showsApprovalRequests(options.instanceId);
 
   const openSession = Effect.fn("CopilotAdapter.openSession")(
@@ -2072,7 +2074,7 @@ export const makeCopilotAdapter = Effect.fn("makeCopilotAdapter")(function* (
             onElicitationRequest: async (
               request: CopilotElicitation,
             ): Promise<CopilotElicitationResult> => {
-              // Talos's own tools ask for approval this way, and only the user can give it.
+              // Eir's own tools ask for approval this way, and only the user can give it.
               const own = await runPromise(
                 mcpSessions.findApprovalRequest(state.appThreadId, request.message),
               );
@@ -2204,7 +2206,24 @@ export const makeCopilotAdapter = Effect.fn("makeCopilotAdapter")(function* (
             // It starts whatever command the project's `.github/lsp.json` names.
             ...(config.trusted ? {} : { excludedTools: ["lsp"] }),
           },
-          hooks: { enableRepositoryHooks: config.trusted },
+          hooks: {
+            enableRepositoryHooks: config.trusted,
+            ...(shortenToolOutput === undefined
+              ? {}
+              : {
+                  handlers: {
+                    onPostToolUse: copilotShellOutputHook((output) =>
+                      runPromise(
+                        shortenToolOutput({
+                          ...output,
+                          threadId: input.threadId,
+                          source: "copilot",
+                        }),
+                      ),
+                    ),
+                  },
+                }),
+          },
           filesystem: {
             additionalDirectories: [...config.extraRoots, host.paths.attachmentsDir],
             // A checkout's own hooks and servers run unasked, so only unrestricted threads load them.
@@ -2270,6 +2289,7 @@ export const makeCopilotAdapter = Effect.fn("makeCopilotAdapter")(function* (
             mcp === undefined ? undefined : BACKGROUND_WAIT_INSTRUCTIONS,
             buildRuntimeInstructions({
               harness: "GitHub Copilot CLI",
+              shortensShellOutput: true,
               agentFeedback: mcp === undefined ? "off" : agentFeedback,
               runtimePolicy: policy,
             }),

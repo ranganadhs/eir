@@ -198,7 +198,7 @@ function WrappedWebViewStage({
   );
 }
 
-/** The account's other T3 Connect machines, and adding them without leaving Wrapped. */
+/** The account's other Eir Connect machines, and adding them without leaving Wrapped. */
 function useConnectableMachines(live: ReturnType<typeof useWrapped>) {
   const { relayEnvironments, relayDiscovery, connectRelayEnvironment, refreshRelayEnvironments } =
     useConnectionController();
@@ -261,7 +261,7 @@ export function WrappedRouteScreen() {
     ready: null,
     loading: gt`reading…`,
     offline: gt`offline`,
-    outdated: gt`update Talos there`,
+    outdated: gt`update Eir there`,
     denied: gt`no access to its history`,
     failed: gt`could not be read`,
   };
@@ -338,7 +338,7 @@ export function WrappedRouteScreen() {
           paddingHorizontal: 24,
         }}
       >
-        {isTooFew ? <T>Not enough prompts.</T> : <T>Your year in Talos.</T>}
+        {isTooFew ? <T>Not enough prompts.</T> : <T>Your year in Eir.</T>}
       </Text>
 
       <Animated.View entering={FadeIn.duration(650).easing(EASE)}>

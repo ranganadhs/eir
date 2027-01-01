@@ -115,7 +115,7 @@ function createWindow(
     resizable: false,
     show: false,
     skipTaskbar: true,
-    title: "Talos Snapshot Animation",
+    title: "Eir Snapshot Animation",
     transparent: true,
     webPreferences: {
       backgroundThrottling: false,

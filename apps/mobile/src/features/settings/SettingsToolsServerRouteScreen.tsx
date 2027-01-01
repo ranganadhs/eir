@@ -386,7 +386,7 @@ function ServerSections(props: {
               title={agent.label}
               note={
                 agent.unsupported
-                  ? { tone: "muted", text: gt`Uses SSE, which Talos doesn't support.` }
+                  ? { tone: "muted", text: gt`Uses SSE, which Eir doesn't support.` }
                   : null
               }
               {...(single ? {} : { value: m(toolAgentWhere(agent)) })}

@@ -1,3 +1,3 @@
 # Server
 
-Node.js WebSocket server for the Talos app.
+Node.js WebSocket server for the Eir app.

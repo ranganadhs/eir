@@ -56,7 +56,7 @@ export const makePiTextGeneration = Effect.fn("makePiTextGeneration")(function* 
             : null;
         const broken =
           version === null
-            ? "Talos could not determine the Pi version. Update Pi and try again."
+            ? "Eir could not determine the Pi version. Update Pi and try again."
             : brokenVersionDetail({
                 name: "Pi",
                 version,
@@ -168,7 +168,7 @@ export const makePiTextGeneration = Effect.fn("makePiTextGeneration")(function* 
     (effect, request) => {
       const { operation } = request;
       return effect.pipe(
-        Effect.timeoutOption(PI_TIMEOUT_MS),
+        Effect.timeoutOption(request.timeoutMs ?? PI_TIMEOUT_MS),
         Effect.flatMap(
           Option.match({
             onNone: () =>

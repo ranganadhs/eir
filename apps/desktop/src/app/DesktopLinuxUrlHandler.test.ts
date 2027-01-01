@@ -25,7 +25,7 @@ interface RecordedRegistration {
 }
 
 const ICON_BYTES = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
-const HANDLER_PATH = "/home/alice/.local/share/com.ranganadhs.Talos/open-url";
+const HANDLER_PATH = "/home/alice/.local/share/com.ranganadhs.Eir/open-url";
 const CURRENT_HANDLER = DesktopLinuxUrlHandler.renderAppImageUrlHandler({
   appImagePath: "/home/alice/Applications/T3-Code.AppImage",
   executablePath: process.execPath,
@@ -38,8 +38,8 @@ const makeEnvironment = (path: Path.Path, overrides: Record<string, unknown> = {
     platform: "linux",
     isPackaged: true,
     isDevelopment: false,
-    displayName: "Talos (Alpha)",
-    linuxDesktopEntryName: "com.ranganadhs.Talos.desktop",
+    displayName: "Eir (Alpha)",
+    linuxDesktopEntryName: "com.ranganadhs.Eir.desktop",
     linuxApplicationsDir: "/home/alice/.local/share/applications",
     desktopLauncherPath: Option.none(),
     appImagePath: Option.some("/home/alice/Applications/T3-Code.AppImage"),
@@ -207,13 +207,13 @@ const emptyRecording = (): RecordedRegistration => ({
 
 describe("DesktopLinuxUrlHandler", () => {
   it.each([
-    { from: "Talos-0.1.8-x86_64.AppImage", to: "Talos-x86_64.AppImage", restored: true },
-    { from: "Talos-x86_64.AppImage", to: "Talos-x86_64.AppImage", restored: false },
+    { from: "Eir-0.1.8-x86_64.AppImage", to: "Eir-x86_64.AppImage", restored: true },
+    { from: "Eir-x86_64.AppImage", to: "Eir-x86_64.AppImage", restored: false },
   ])("finds the launch path an update from $from to $to removed", ({ from, to, restored }) => {
     for (const dir of ["/home/alice/Applications", '/home/al ice/My "100%" $Apps\\x']) {
       const previous = dir + "/" + from;
       const previousEntry = DesktopLinuxUrlHandler.renderUrlHandlerDesktopEntry({
-        displayName: "Talos (Beta)",
+        displayName: "Eir (Beta)",
         execTarget: previous,
         scheme: "t3code",
       });
@@ -239,7 +239,7 @@ describe("DesktopLinuxUrlHandler", () => {
         assert.equal(recorded.files.length, 1);
         assert.equal(
           recorded.files[0]?.path,
-          "/home/alice/.local/share/applications/com.ranganadhs.Talos.desktop",
+          "/home/alice/.local/share/applications/com.ranganadhs.Eir.desktop",
         );
         assert.include(recorded.files[0]?.content, `Exec=${HANDLER_PATH} %U`);
         assert.include(recorded.files[0]?.content, "MimeType=x-scheme-handler/t3code;");
@@ -250,7 +250,7 @@ describe("DesktopLinuxUrlHandler", () => {
           },
           {
             command: "xdg-mime",
-            args: ["default", "com.ranganadhs.Talos.desktop", "x-scheme-handler/t3code"],
+            args: ["default", "com.ranganadhs.Eir.desktop", "x-scheme-handler/t3code"],
           },
         ]);
       });
@@ -290,10 +290,10 @@ describe("DesktopLinuxUrlHandler", () => {
       assert.include(
         recorded.files[0]?.content,
         DesktopLinuxUrlHandler.renderUrlHandlerDesktopEntry({
-          displayName: "Talos (Alpha)",
+          displayName: "Eir (Alpha)",
           execTarget: process.execPath,
           scheme: "t3code",
-          iconPath: "/home/alice/.local/share/icons/com.ranganadhs.Talos.desktop.png",
+          iconPath: "/home/alice/.local/share/icons/com.ranganadhs.Eir.desktop.png",
         }),
       );
     });
@@ -304,7 +304,7 @@ describe("DesktopLinuxUrlHandler", () => {
     const execPath = process.execPath;
 
     return Effect.gen(function* () {
-      process.execPath = "/opt/Talos (Beta)/t3code";
+      process.execPath = "/opt/Eir (Beta)/t3code";
       yield* runRegister(recorded, { environment: { appImagePath: Option.none() } });
 
       // xdg-open's generic path takes the first Exec word without unquoting it.
@@ -337,7 +337,7 @@ describe("DesktopLinuxUrlHandler", () => {
           module: "FileSystem",
           method: "writeFileString",
           description: "read-only filesystem",
-          pathOrDescriptor: "/home/alice/.local/share/applications/com.ranganadhs.Talos.desktop",
+          pathOrDescriptor: "/home/alice/.local/share/applications/com.ranganadhs.Eir.desktop",
         }),
       });
 

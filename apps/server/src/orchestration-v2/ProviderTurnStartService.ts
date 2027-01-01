@@ -72,6 +72,8 @@ import type * as TaskFolders from "../workspace/TaskFolders.ts";
 import * as DelegateLaunches from "./DelegateLaunches.ts";
 import * as EventSink from "./EventSink.ts";
 import { withMessageReferences } from "./NotificationMailbox.ts";
+import * as LearnedStore from "../learning/LearnedStore.ts";
+import { TokenSavingService } from "../tokenSaving/TokenSavingService.ts";
 import {
   backgroundCompactionApplyReason,
   backgroundCompactionMatches,
@@ -101,6 +103,8 @@ import {
   withInlineContext,
 } from "./ContextHandoffDelivery.ts";
 import { isProviderCommand, outputInstructions } from "./runOutput.ts";
+import { isOutsideWake } from "@t3tools/contracts/lead";
+import { threadInstructions } from "../jobs/leadInstructions.ts";
 import { canSuggestPrompt } from "@t3tools/provider-core/server/promptSuggestion";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
@@ -424,7 +428,7 @@ export const isProviderTurnStartRunStateMissingError = Schema.is(
 const RESUME_PROMPT = "Continue where you left off.";
 
 const START_GAVE_UP_MESSAGE =
-  "Talos could not start this turn. Send the message again; if it keeps failing, check the server logs.";
+  "Eir could not start this turn. Send the message again; if it keeps failing, check the server logs.";
 
 const startFailureMessage = (error: Error): string => {
   const nestedCause = "cause" in error ? error.cause : undefined;
@@ -513,6 +517,9 @@ export const layer: Layer.Layer<
     const turnItemPositions = yield* TurnItemPositionStore.TurnItemPositionStoreV2;
     const backgroundCompactions = yield* BackgroundCompactionService.BackgroundCompactions;
     const serverSettings = yield* ServerSettings.ServerSettingsService;
+    // Optional so the orchestration core keeps running without it in tests.
+    const learned = yield* Effect.serviceOption(LearnedStore.LearnedStore);
+    const tokenSaving = yield* Effect.serviceOption(TokenSavingService);
 
     // Build draining callbacks outside startup scope so they cannot retain full thread history.
     const makeRunControls = (input: {
@@ -1035,8 +1042,15 @@ export const layer: Layer.Layer<
       if (projection.thread.deletedAt != null || run.status !== "starting") {
         return;
       }
+      // Held by the agent's own approvals, so a fooled model still cannot act without a yes.
+      const runtimeMode = isOutsideWake(run.userMessageId)
+        ? "approval-required"
+        : projection.thread.runtimeMode;
       const resolvePolicy = runtimePolicy
-        .resolve({ thread: projection.thread, modelSelection: run.modelSelection })
+        .resolve({
+          thread: { ...projection.thread, runtimeMode },
+          modelSelection: run.modelSelection,
+        })
         .pipe(Effect.result);
       // A project can gain folders while queued. Check the actual grants before any startup
       // writes and use that same policy so a removed folder stays revoked.
@@ -1977,10 +1991,16 @@ export const layer: Layer.Layer<
         session,
       }).pipe(Effect.provideService(ProjectionStore.ProjectionStoreV2, projectionStore));
       // Part of the user text, so every way a turn starts carries it, after the user's own words.
-      const userText =
-        run.outputSchema === undefined || goalCommand || isProviderCommand(providerMessage)
+      const plain = goalCommand || isProviderCommand(providerMessage);
+      const askedText =
+        run.outputSchema === undefined || plain
           ? promptText
           : `${promptText}\n\n${outputInstructions(run.outputSchema)}`;
+      // Sent with every turn, so a compacted or resumed conversation keeps them.
+      const instructions = plain
+        ? null
+        : threadInstructions(run.threadId, yield* serverSettings.getSettings.pipe(Effect.orDie));
+      const userText = instructions === null ? askedText : `${askedText}\n\n${instructions}`;
       // A scheduled side session can leave the last visible answer outside the conversation we resume.
       // An undelivered send stays in the retry handoff until a prompt reaches the provider.
       const earlierRuns = projection.runs.filter((source) => source.ordinal < followUp.ordinal);
@@ -3465,7 +3485,27 @@ export const layer: Layer.Layer<
             ),
             ...(pendingSideChatHandoff === undefined ? [] : [pendingSideChatHandoff]),
           ];
-          const context = [delivery.context, sideChatContext, turnContext]
+          // What the user taught, for a session that has not heard it. A bare resume stays one.
+          const taught =
+            Option.isNone(learned) || compact || slashCommand || turnInput.resume
+              ? undefined
+              : yield* learned.value.forTurn({
+                  sessionKey: targetThread.id,
+                  nativeThreadId: targetThread.nativeThreadRef?.nativeId ?? null,
+                  hasHistory: turnInput.nativeThreadHasTurns === true,
+                  projectNames: yield* projects.get(projection.thread.projectId).pipe(
+                    Effect.map(
+                      Option.match({
+                        onNone: (): ReadonlyArray<string> => [],
+                        onSome: (project) => [project.workspaceRoot, project.title],
+                      }),
+                    ),
+                    Effect.orElseSucceed((): ReadonlyArray<string> => []),
+                  ),
+                });
+          if (Option.isSome(tokenSaving) && !compact)
+            yield* tokenSaving.value.beginTurn({ threadId: projection.thread.id, text: userText });
+          const context = [taught?.text ?? "", delivery.context, sideChatContext, turnContext]
             .filter((part) => part !== "")
             .join("\n\n");
           const { restartContinuationOfRunId: _resumedRunId, ...promptedInput } = turnInput;
@@ -3535,6 +3575,7 @@ export const layer: Layer.Layer<
                   ...(delivery.inlineHandoffs.length === 0 ? {} : { onPromptOffer }),
                 });
           yield* operation.pipe(
+            Effect.tap(() => taught?.sent ?? Effect.void),
             // Clear pending handoff markers for refused prompts so the next turn retains the native session.
             Effect.tapError((error) =>
               refusedBeforePrompt(error) || nativeSessionLoadFailed(error)

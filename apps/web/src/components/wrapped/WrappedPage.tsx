@@ -119,7 +119,7 @@ function Machine({ env }: { readonly env: EnvironmentWrappedStatus }) {
     ready: null,
     loading: gt`reading…`,
     offline: gt`offline`,
-    outdated: gt`update Talos there`,
+    outdated: gt`update Eir there`,
     denied: gt`no access to its history`,
     failed: gt`could not be read`,
   }[env.status];
@@ -265,7 +265,7 @@ function StartPage({
   return (
     <>
       <StartSlide
-        title={isTooFew ? <T>Not enough prompts.</T> : <T>Your year in Talos.</T>}
+        title={isTooFew ? <T>Not enough prompts.</T> : <T>Your year in Eir.</T>}
         machines={
           <>
             {machines.map((env) => (

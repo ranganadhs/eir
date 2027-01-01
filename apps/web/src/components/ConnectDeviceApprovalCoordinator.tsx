@@ -28,6 +28,7 @@ import { environmentPresentations } from "../state/presentation";
 import { useEnvironmentQuery } from "../state/query";
 import { useEnvironmentsWithScope } from "../state/session";
 import { useAtomCommand } from "../state/use-atom-command";
+import { NewDeviceDialog } from "./NewDeviceDialog";
 import { describeConnectDeviceClient } from "./settings/ConnectionsSettings.logic";
 import { toastManager } from "./ui/toast";
 import { stackedThreadToast } from "./ui/toastHelpers";
@@ -71,7 +72,7 @@ const connectedManagedHostsAtom = Atom.make((get) => {
 }).pipe(Atom.withLabel("web-connect-device-managed-hosts"));
 
 /**
- * Asks whoever can approve to look at T3 Connect devices waiting on an environment, and tells
+ * Asks whoever can approve to look at Eir Connect devices waiting on an environment, and tells
  * them about devices that got in without approval.
  */
 export function ConnectDeviceApprovalCoordinator() {
@@ -82,7 +83,7 @@ export function ConnectDeviceApprovalCoordinator() {
     <>
       {hosts.map((host) =>
         host.approvalRequired ? (
-          <ConnectDeviceRequestToasts
+          <ConnectDeviceRequests
             key={host.environmentId}
             environmentId={host.environmentId}
             environmentLabel={host.label}
@@ -173,7 +174,7 @@ function NewConnectDeviceToast({ hosts }: { readonly hosts: ReadonlyArray<Manage
       description:
         notice.devices.length === 1
           ? m(
-              msg`${{ device }} connected through ${{ product: "T3 Connect" }}. Not you? Review it.`,
+              msg`${{ device }} connected through ${{ product: "Eir Connect" }}. Not you? Review it.`,
             )
           : m(
               msg`${plural(
@@ -182,7 +183,7 @@ function NewConnectDeviceToast({ hosts }: { readonly hosts: ReadonlyArray<Manage
                   one: part`${{ count: notice.devices.length }} device`,
                   other: part`${{ count: notice.devices.length }} devices`,
                 },
-              )} connected through ${{ product: "T3 Connect" }}. Not you? Review them.`,
+              )} connected through ${{ product: "Eir Connect" }}. Not you? Review them.`,
             ),
       timeout: 0,
       actionProps: {
@@ -245,7 +246,7 @@ async function reportFailure(
   return true;
 }
 
-function ConnectDeviceRequestToasts({
+function ConnectDeviceRequests({
   environmentId,
   environmentLabel,
 }: {
@@ -253,114 +254,51 @@ function ConnectDeviceRequestToasts({
   readonly environmentLabel: string;
 }) {
   const m = useMessages();
-  const navigate = useNavigate();
   const access = useEnvironmentQuery(authEnvironment.accessChanges({ environmentId, input: null }));
   const approve = useAtomCommand(authEnvironment.approveConnectDevice, { reportFailure: false });
   const deny = useAtomCommand(authEnvironment.revokePairingLink, { reportFailure: false });
-  const toasts = useRef(new Map<string, { toastId: string; renderedKey: string }>());
-  const [, setRetryGeneration] = useState(0);
-  // A failed approve or deny forgets its toast and re-renders, so the request is offered again.
-  const settle = async (id: string, failed: Promise<boolean>) => {
-    if (!(await failed)) return;
-    toasts.current.delete(id);
-    setRetryGeneration((generation) => generation + 1);
+  // Answered or put off. A failed answer is offered again.
+  const [hidden, setHidden] = useState<ReadonlyArray<string>>([]);
+  const hide = (id: string) => setHidden((current) => [...current, id]);
+  const offerAgain = async (id: string, failed: Promise<boolean>) => {
+    if (await failed) setHidden((current) => current.filter((other) => other !== id));
   };
 
-  const requests =
+  const pending =
     access.data?.type === "snapshot"
-      ? access.data.payload.pairingLinks.flatMap((link) =>
-          link.connectDeviceRequest
-            ? [{ id: link.id, request: link.connectDeviceRequest, expiresAt: link.expiresAt }]
-            : [],
+      ? access.data.payload.pairingLinks.find(
+          (link) => link.connectDeviceRequest !== undefined && !hidden.includes(link.id),
         )
-      : null;
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens, updates and closes imperative toastManager toasts to match the pending requests
-  useEffect(() => {
-    if (requests === null) return;
-    // The server publishes no event when a request expires, so the toast ends itself then.
-    const now = Date.now();
-    const live = requests.flatMap((entry) => {
-      const remainingMs = DateTime.toEpochMillis(entry.expiresAt) - now;
-      return remainingMs > 0 ? [{ ...entry, remainingMs }] : [];
-    });
-    const pendingIds = new Set(live.map(({ id }) => id));
-    for (const [id, tracked] of toasts.current) {
-      if (pendingIds.has(id)) continue;
-      toastManager.close(tracked.toastId);
-      toasts.current.delete(id);
-    }
-    for (const { id, request, remainingMs } of live) {
-      const device = describeConnectDeviceClient(request, m);
-      const renderedKey = `${request.verificationCode}:${device}`;
-      const tracked = toasts.current.get(id);
-      if (tracked?.renderedKey === renderedKey) continue;
-      const close = () => {
-        const current = toasts.current.get(id);
-        if (current) toastManager.close(current.toastId);
-      };
-      const options = stackedThreadToast({
-        type: "info",
-        title: m(msg`A device wants to connect to ${{ environmentLabel }}`),
-        description: m(
-          msg`${{ device }}. Approve only if it shows code ${{ code: request.verificationCode }}.`,
-        ),
-        timeout: remainingMs,
-        actionProps: {
-          children: m(msg("Approve")),
-          onClick: () => {
-            close();
-            void settle(
-              id,
-              reportFailure(m(msg("Could not approve the device")), () =>
-                approve({ environmentId, input: { pairingLinkId: id } }),
-              ),
-            );
-          },
-        },
-        data: {
-          hideCopyButton: true,
-          secondaryActionProps: {
-            children: m(msg("Deny")),
-            onClick: () => {
-              close();
-              void settle(
-                id,
-                reportFailure(m(msg("Could not deny the device")), () =>
-                  deny({ environmentId, input: { id } }),
-                ),
-              );
-            },
-          },
-          additionalActions: [
-            {
-              id: "review",
-              props: {
-                children: m(msg({ context: "verb, opens the device in settings" })`Review`),
-                onClick: () =>
-                  void navigate({ to: "/settings/access", search: { machine: environmentId } }),
-              },
-            },
-          ],
-        },
-      });
-      if (tracked) {
-        toastManager.update(tracked.toastId, options);
-        toasts.current.set(id, { toastId: tracked.toastId, renderedKey });
-      } else {
-        toasts.current.set(id, { toastId: toastManager.add(options), renderedKey });
-      }
-    }
-  });
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- closes this environment's imperative toasts when it stops needing approval
-  useEffect(() => {
-    const tracked = toasts.current;
-    return () => {
-      for (const { toastId } of tracked.values()) toastManager.close(toastId);
-      tracked.clear();
-    };
-  }, []);
-
-  return null;
+      : undefined;
+  const request = pending?.connectDeviceRequest;
+  if (pending === undefined || !request) return null;
+  const { id } = pending;
+  return (
+    <NewDeviceDialog
+      key={id}
+      environmentLabel={environmentLabel}
+      device={describeConnectDeviceClient(request, m)}
+      code={request.verificationCode}
+      expiresAtMs={DateTime.toEpochMillis(pending.expiresAt)}
+      onLater={() => hide(id)}
+      onApprove={() => {
+        hide(id);
+        void offerAgain(
+          id,
+          reportFailure(m(msg("Could not approve the device")), () =>
+            approve({ environmentId, input: { pairingLinkId: id } }),
+          ),
+        );
+      }}
+      onBlock={() => {
+        hide(id);
+        void offerAgain(
+          id,
+          reportFailure(m(msg("Could not deny the device")), () =>
+            deny({ environmentId, input: { id } }),
+          ),
+        );
+      }}
+    />
+  );
 }

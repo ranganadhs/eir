@@ -16,13 +16,13 @@ describe("prompt-link-model", () => {
     expect(
       promptLinkSearchFromParams({
         prompt: "Review this",
-        repo: "ranganadhs/talos",
+        repo: "ranganadhs/eir",
         extra: "ignored",
       }),
-    ).toBe("prompt=Review+this&repo=ranganadhs%2Ftalos");
+    ).toBe("prompt=Review+this&repo=ranganadhs%2Feir");
     expect(
-      promptLinkSearchFromQuery(new URLSearchParams("prompt=Hi&pr=ranganadhs/talos/12&foo=bar")),
-    ).toBe("prompt=Hi&pr=ranganadhs%2Ftalos%2F12");
+      promptLinkSearchFromQuery(new URLSearchParams("prompt=Hi&pr=ranganadhs/eir/12&foo=bar")),
+    ).toBe("prompt=Hi&pr=ranganadhs%2Feir%2F12");
     expect(withoutPromptLinkParams({ prompt: "Hi", repo: "a/b", keep: 1 })).toEqual({ keep: 1 });
   });
 

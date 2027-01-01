@@ -13,6 +13,8 @@ import { T, useMessages } from "gt-react";
 import { useEffect, useState } from "react";
 
 import ChatView from "./ChatView";
+import { ChatThreadList } from "./shell/ChatThreadList";
+import { TaskAside } from "./jobs/TaskAside";
 import { PoppedOutThreadState } from "./ThreadPopoutHost";
 import { WorkspacePageHeader } from "./WorkspacePageHeader";
 import { BackgroundThreadContext, HiddenThreadContext } from "./chat/backgroundThread";
@@ -281,9 +283,15 @@ export function ThreadRouteView({
       className="h-svh min-h-0 overflow-hidden overscroll-y-none md:h-dvh"
       inert={background}
     >
-      <BackgroundThreadContext value={background}>
-        <HiddenThreadContext value={background}>{view}</HiddenThreadContext>
-      </BackgroundThreadContext>
+      <div className="flex min-h-0 flex-1 flex-row">
+        {background ? null : <ChatThreadList threadRef={serverThreadRef} />}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <BackgroundThreadContext value={background}>
+            <HiddenThreadContext value={background}>{view}</HiddenThreadContext>
+          </BackgroundThreadContext>
+        </div>
+        {background || serverThreadRef === null ? null : <TaskAside threadRef={serverThreadRef} />}
+      </div>
       {background ? null : redirect}
     </SidebarInset>
   );

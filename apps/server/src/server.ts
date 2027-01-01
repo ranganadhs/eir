@@ -149,6 +149,24 @@ import * as ProcessRunner from "./processRunner.ts";
 import * as GitManager from "./git/GitManager.ts";
 import * as EnvironmentTheme from "./environmentTheme.ts";
 import * as HomeWidgets from "./homeWidgets.ts";
+import * as JobAgents from "./jobs/JobAgents.ts";
+import * as JobProcesses from "./jobs/JobProcesses.ts";
+import * as JobService from "./jobs/JobService.ts";
+import * as LeadWake from "./jobs/LeadWake.ts";
+import * as MemoryGate from "./jobs/MemoryGate.ts";
+import * as LearnedStore from "./learning/LearnedStore.ts";
+import * as LearningService from "./learning/LearningService.ts";
+import * as Markitdown from "./tokenSaving/Markitdown.ts";
+import * as TokenSavingService from "./tokenSaving/TokenSavingService.ts";
+import * as MeetingService from "./meetings/MeetingService.ts";
+import * as GoogleService from "./google/GoogleService.ts";
+import * as BrowserNotifications from "./messages/browserNotifications.ts";
+import * as MessageService from "./messages/MessageService.ts";
+import * as TaskWorkspaceService from "./taskWorkspaces/TaskWorkspaceService.ts";
+import * as UpstreamReleaseService from "./upstreamCheck/UpstreamReleaseService.ts";
+import * as MemoryService from "./memory/MemoryService.ts";
+import * as SystemProcesses from "./memory/layerSystemProcesses.ts";
+import * as Scheduler from "./scheduling/Scheduler.ts";
 import * as Keybindings from "./keybindings.ts";
 import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
 import * as ServerOwnership from "./serverOwnership.ts";
@@ -390,7 +408,7 @@ const layerRelayClient = Layer.unwrap(
     const policy = yield* ManagedPolicy.ManagedPolicy;
     const layerCloudflared = RelayClient.layerCloudflared({ baseDir: config.baseDir });
     if (ManagedLimits.allowsConnect(policy)) return layerCloudflared;
-    // The connector only carries T3 Connect, so a policy without Connect never installs one.
+    // The connector only carries Eir Connect, so a policy without Connect never installs one.
     const refused = Effect.fn("RelayClient.installRefusedByPolicy")(function* () {
       return yield* new RelayClient.RelayClientInstallError({
         reason: "managed_by_policy",
@@ -473,6 +491,7 @@ const layerHttpServer = Layer.unwrap(
 );
 
 const layerPlatformServices = DocumentText.layer.pipe(
+  Layer.provide(Markitdown.layer),
   Layer.provideMerge(ProcessLauncher.layerServer),
   Layer.provideMerge(
     Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, SpawnWorker.layerServer, layerFileSystem),
@@ -731,10 +750,86 @@ const layerOrchestrationV2Runtime = RuntimeLayer.layerProduction.pipe(
   ),
 );
 
-const layerOrchestrationApplication = Layer.merge(
+const layerGoogle = GoogleService.layer.pipe(Layer.provide(ProcessRunner.layer));
+
+const layerMeetings = MeetingService.layer.pipe(
+  Layer.provide(layerGoogle),
+  Layer.provide(Scheduler.layer),
+  Layer.provide(ProjectionStoreV2.layer),
+  Layer.provide(RuntimeLayer.layerProjectService),
+);
+
+const layerMessages = MessageService.layer.pipe(
+  Layer.provide(layerGoogle),
+  Layer.provide(Scheduler.layer),
+  Layer.provide(DesktopBrowserChannel.layer),
+);
+
+const layerGoogleNotifications = BrowserNotifications.layer.pipe(
+  Layer.provide(layerMessages),
+  Layer.provide(DesktopBrowserChannel.layer),
+);
+
+const layerLearning = LearningService.layer.pipe(
+  Layer.provide(Scheduler.layer),
+  Layer.provide(ProjectionStoreV2.layer),
+  Layer.provide(RuntimeLayer.layerProjectService),
+);
+
+const layerTaskWorkspaces = TaskWorkspaceService.layer.pipe(
+  Layer.provide(ProjectionStoreV2.layer),
+  Layer.provide(RuntimeLayer.layerProjectService),
+  Layer.provide(ProcessRunner.layer),
+);
+
+const layerUpstreamRelease = UpstreamReleaseService.layer.pipe(Layer.provide(Scheduler.layer));
+
+const layerMemory = MemoryService.layer.pipe(
+  Layer.provide(SystemProcesses.layer.pipe(Layer.provide(ProcessRunner.layer))),
+);
+
+const layerJobs = JobService.layer.pipe(
+  Layer.provide(
+    Layer.mergeAll(
+      JobAgents.layer,
+      JobProcesses.layer,
+      MemoryGate.layer.pipe(Layer.provide(layerMemory)),
+      layerTaskWorkspaces,
+    ),
+  ),
+  Layer.provide(Scheduler.layer),
+  Layer.provide(layerMeetings),
+  Layer.provide(RuntimeLayer.layerProjectService),
+  Layer.provide(layerResourceDiagnostics),
+);
+
+const layerLeadWake = LeadWake.layer.pipe(
+  Layer.provide(layerJobs),
+  Layer.provide(layerMessages),
+  Layer.provide(layerMeetings),
+  Layer.provide(Scheduler.layer),
+  Layer.provide(ProjectionStoreV2.layer),
+);
+
+const layerOrchestrationApplication = Layer.mergeAll(
+  layerLeadWake,
   CheckpointDiffQuery.layer,
   NativeChildWorkQuery.layer,
-).pipe(Layer.provideMerge(layerCheckpointStore), Layer.provideMerge(layerOrchestrationV2Runtime));
+  layerJobs,
+  layerGoogle,
+  layerMeetings,
+  layerMessages,
+  layerGoogleNotifications,
+  layerLearning,
+  layerMemory,
+  layerTaskWorkspaces,
+  layerUpstreamRelease,
+).pipe(
+  Layer.provideMerge(layerCheckpointStore),
+  Layer.provideMerge(layerOrchestrationV2Runtime),
+  // Under the runtime, so turn starts and the daily check share what was learned.
+  Layer.provide(LearnedStore.layer),
+);
 
 const layerThreadSettlementWorker = Layer.effectDiscard(
   ThreadSettlementService.make.pipe(Effect.flatMap((service) => service.start())),
@@ -923,7 +1018,13 @@ const layerRuntimeCoreDependenciesBase = Layer.mergeAll(
   ),
   // One gate for the server, below hydration so the Claude adapter sees it: layers memoize by
   // reference, so the runtime layer shares it.
-  Layer.provideMerge(ProviderInstallationGate.layer),
+  Layer.provideMerge(
+    Layer.merge(
+      ProviderInstallationGate.layer,
+      // Here for the same reason: adapters shorten tool output. The runtime and Usage share it.
+      TokenSavingService.layer.pipe(Layer.provide(layerServerSettings)),
+    ),
+  ),
   // Provider hydration builds the Claude runner, which reports agents to the same scanner the
   // terminal and preview layers share.
   Layer.provideMerge(layerPortScanner),
@@ -1309,12 +1410,12 @@ export const layerApplication = Layer.unwrap(
             ) =>
               runManagedTunnelRecovery(request.config, request).pipe(
                 Effect.tap((recovered) =>
-                  recovered ? Effect.logInfo("T3 Connect managed tunnel recovered") : Effect.void,
+                  recovered ? Effect.logInfo("Eir Connect managed tunnel recovered") : Effect.void,
                 ),
                 Effect.catchCause((cause) =>
                   Cause.hasInterrupts(cause)
                     ? Effect.interrupt
-                    : Effect.logWarning("Failed to recover the T3 Connect managed tunnel", {
+                    : Effect.logWarning("Failed to recover the Eir Connect managed tunnel", {
                         cause,
                       }),
                 ),
@@ -1348,9 +1449,9 @@ export const layerApplication = Layer.unwrap(
             const wantsCliLink = hasCloudPublicConfig
               ? yield* CloudCliState.readCliDesiredCloudLink.pipe(
                   Effect.catch((cause) =>
-                    Effect.logWarning("Failed to read the desired T3 Connect link", { cause }).pipe(
-                      Effect.as(false),
-                    ),
+                    Effect.logWarning("Failed to read the desired Eir Connect link", {
+                      cause,
+                    }).pipe(Effect.as(false)),
                   ),
                 )
               : false;
@@ -1358,7 +1459,7 @@ export const layerApplication = Layer.unwrap(
             const desiredCliLinkMode = wantsCliLink
               ? yield* CloudCliState.readCliDesiredLinkMode.pipe(
                   Effect.catch((cause) =>
-                    Effect.logWarning("Failed to read the desired T3 Connect link mode", {
+                    Effect.logWarning("Failed to read the desired Eir Connect link mode", {
                       cause,
                     }).pipe(Effect.as("managed" as const)),
                   ),
@@ -1368,7 +1469,7 @@ export const layerApplication = Layer.unwrap(
               .startManagedTunnelIfOriginConfirmed(localOrigin)
               .pipe(
                 Effect.catch((cause) =>
-                  Effect.logWarning("Failed to start the confirmed T3 Connect tunnel", {
+                  Effect.logWarning("Failed to start the confirmed Eir Connect tunnel", {
                     cause,
                   }).pipe(Effect.as(false)),
                 ),
@@ -1389,13 +1490,13 @@ export const layerApplication = Layer.unwrap(
             ).pipe(
               Effect.tap((result) =>
                 result.status === "ready"
-                  ? Effect.logInfo("T3 Connect managed tunnel recovery registered")
+                  ? Effect.logInfo("Eir Connect managed tunnel recovery registered")
                   : Effect.void,
               ),
               Effect.catchCause((cause) =>
                 Cause.hasInterrupts(cause)
                   ? Effect.interrupt
-                  : Effect.logWarning("Failed to register T3 Connect managed tunnel recovery", {
+                  : Effect.logWarning("Failed to register Eir Connect managed tunnel recovery", {
                       cause,
                     }).pipe(Effect.as({ status: "unavailable" as const })),
               ),
@@ -1420,7 +1521,7 @@ export const layerApplication = Layer.unwrap(
                     Effect.tapError(() => registerAfterLink),
                     Effect.tap((linked) =>
                       linked
-                        ? Effect.logInfo("T3 Connect host request linked").pipe(
+                        ? Effect.logInfo("Eir Connect host request linked").pipe(
                             Effect.andThen(registerAfterLink),
                           )
                         : Effect.void,
@@ -1454,17 +1555,17 @@ export const layerApplication = Layer.unwrap(
                   (reconcile) =>
                     retryDesiredLinkReconcile(reconcile, CloudLink.shouldRetryCloudLink, (cause) =>
                       Effect.logWarning(
-                        "T3 Connect relay is still unavailable; retrying the desired link in the background",
+                        "Eir Connect relay is still unavailable; retrying the desired link in the background",
                         { cause },
                       ),
                     ),
                   Effect.tap((mode) =>
                     mode === null
                       ? Effect.void
-                      : Effect.logInfo("T3 Connect desired link reconciled on startup"),
+                      : Effect.logInfo("Eir Connect desired link reconciled on startup"),
                   ),
                   Effect.catch((cause) =>
-                    Effect.logWarning("Failed to reconcile T3 Connect desired link on startup", {
+                    Effect.logWarning("Failed to reconcile Eir Connect desired link on startup", {
                       cause,
                     }).pipe(Effect.as(null)),
                   ),

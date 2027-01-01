@@ -125,7 +125,7 @@ const fakeExpo = (
                           node: {
                             id: "someone-else",
                             status: "IN_PROGRESS",
-                            name: "Talos · Expo Simulators · 000000",
+                            name: "Eir · Expo Simulators · 000000",
                           },
                         },
                       ],

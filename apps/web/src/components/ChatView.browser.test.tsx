@@ -83,6 +83,7 @@ import {
   type FakeDriver,
 } from "../../test/fakeEnvironment";
 import { openApp } from "../../test/openApp";
+import { useThreadListSlotStore } from "./shell/ThreadListSlot";
 import { trackPendingWorkspaceDefault } from "~/lib/draftWorkspaceDefaults";
 import { act, stubGlobal } from "../../test/render";
 
@@ -160,6 +161,19 @@ vi.mock(import("~/lib/imageCompression"), async (original) => {
   };
 });
 
+// The app gives the thread list a slot only on the Jobs page. This one stays up beside any page,
+// in document flow because these tests load no styles.
+function showThreadList(): Disposable {
+  const slot = document.body.appendChild(document.createElement("div"));
+  useThreadListSlotStore.setState({ slot });
+  return {
+    [Symbol.dispose]() {
+      useThreadListSlotStore.setState({ slot: null });
+      slot.remove();
+    },
+  };
+}
+
 it("a new draft does not load its reserved thread before the server lists it", async () => {
   using _environment = installFakeEnvironment([]);
   using fetchSpy = vi.spyOn(globalThis, "fetch");
@@ -229,6 +243,7 @@ it("a first New worktree send reaches launch while Git status is pending", async
 });
 
 it("reports a first send that stopped because the user left, and keeps the draft", async () => {
+  using _list = showThreadList();
   using _environment = installFakeEnvironment([]);
   const workspace = Promise.withResolvers<{
     envMode: "local" | "worktree";
@@ -413,6 +428,7 @@ it("a waiting send follows Auto balance to another machine, but not a project sw
 it.each(["image only", "text with an image"] as const)(
   "a failed first send (%s) keeps the new draft and lets the user copy any failed message text",
   async (kind) => {
+    using _list = showThreadList();
     using _environment = installFakeEnvironment([]);
     const slug = kind.replaceAll(" ", "-");
     const draftId = DraftId.make(`draft-${slug}-refused`);
@@ -494,6 +510,7 @@ it.each(["image only", "text with an image"] as const)(
 it.each(["new", "existing"] as const)(
   "Enter while an image compresses shows a cancellable banner, cancels on edit or Esc, and still sends after leaving a %s thread",
   async (kind) => {
+    using _list = showThreadList();
     const thread = threadWithHistory(`upload-wait-${kind}`, 1);
     const other = threadWithHistory(`upload-wait-other-${kind}`, 1);
     using _environment = installFakeEnvironment(kind === "existing" ? [thread, other] : [other], {
@@ -597,6 +614,7 @@ it("a file picked after the phone composer collapses still attaches", async () =
 });
 
 it("a stashed prompt ending in a file chip restores with the chip", async () => {
+  using _list = showThreadList();
   using _environment = installFakeEnvironment([]);
   const draftId = DraftId.make("draft-28338");
   const drafts = useComposerDraftStore.getState();
@@ -623,6 +641,7 @@ it("a stashed prompt ending in a file chip restores with the chip", async () => 
 
 // regression: #52584 "Ask a question" left the caret before the pull request chip, so `/` opened no menu
 it("a draft opened with a pull request chip starts with the caret after the chip", async () => {
+  using _list = showThreadList();
   using _environment = installFakeEnvironment([]);
   await using app = await openApp("/");
   await expect.element(page.getByText("render", { exact: true }).first()).toBeVisible();
@@ -1284,7 +1303,7 @@ it("a delegated thread names its source by the environment's current name in bot
   // The source was renamed after it delegated, and this client is connected to it.
   const delegated = {
     ...threadWithHistory("thread-delegated", 1),
-    linkOrigin: { sessionId: "session-source", label: "Talos · old-name", access: "full-access" },
+    linkOrigin: { sessionId: "session-source", label: "Eir · old-name", access: "full-access" },
     delegatedFrom: {
       environmentId: ENVIRONMENT_ID,
       threadId: ThreadId.make("parent"),
@@ -1385,6 +1404,7 @@ it("recovers a saved voice recording from IndexedDB when reloaded mid-upload", a
 
 // regression: #57058 clicking the open thread's sidebar row again left focus on the row
 it("clicking the open thread's sidebar row again keeps the composer ready to type", async () => {
+  using _list = showThreadList();
   await page.viewport(1400, 900);
   const alpha = threadWithHistory("refocus-alpha", 1);
   const beta = threadWithHistory("refocus-beta", 1);
@@ -1412,6 +1432,7 @@ it("clicking the open thread's sidebar row again keeps the composer ready to typ
 });
 
 it("F2 right after clicking the open thread's sidebar row still starts its rename", async () => {
+  using _list = showThreadList();
   await page.viewport(1400, 900);
   const alpha = threadWithHistory("rename-alpha", 1);
   const beta = threadWithHistory("rename-beta", 1);
@@ -1447,6 +1468,7 @@ it("F2 right after clicking the open thread's sidebar row still starts its renam
 });
 
 it("a confirmed sidebar rename shows the new title while the server is saving it", async () => {
+  using _list = showThreadList();
   await page.viewport(1400, 900);
   const thread = threadWithHistory("rename-pending", 1);
   using _environment = installFakeEnvironment([thread], {
@@ -1643,8 +1665,9 @@ async function openBootstrapThread(codex: Record<string, unknown>) {
   return stack.move();
 }
 
-// `t3` in a folder makes one empty thread there on Codex, whether or not Codex is installed.
+// `eir` in a folder makes one empty thread there on Codex, whether or not Codex is installed.
 it("the empty thread the server made on Codex uses the agent that is set up", async () => {
+  using _list = showThreadList();
   await using _app = await openBootstrapThread({
     ...CODEX_PROVIDER,
     installed: false,

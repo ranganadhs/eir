@@ -105,14 +105,14 @@ it.each([true, false])("uses the active config syntax and user bindings (Lua: %s
     NodePath.join(config, lua ? "bindings.lua" : "bindings.conf"),
     "custom bindings",
   );
-  const result = await hyprlandCaptureShortcut("com.ranganadhs.Talos", "/home/test", directory);
+  const result = await hyprlandCaptureShortcut("com.ranganadhs.Eir", "/home/test", directory);
   expect(result.shortcutConfigPath).toBe(
     NodePath.join(config, lua ? "bindings.lua" : "bindings.conf"),
   );
   expect(result.shortcutBinding).toBe(
     lua
-      ? 'hl.bind("CTRL + SHIFT + 2", hl.dsp.global("com.ranganadhs.Talos:capture-window"))'
-      : "bind = CTRL SHIFT, 2, global, com.ranganadhs.Talos:capture-window",
+      ? 'hl.bind("CTRL + SHIFT + 2", hl.dsp.global("com.ranganadhs.Eir:capture-window"))'
+      : "bind = CTRL SHIFT, 2, global, com.ranganadhs.Eir:capture-window",
   );
   expect(await NodeFSP.readFile(result.shortcutConfigPath, "utf8")).toBe("custom bindings");
 });

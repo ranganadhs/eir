@@ -34,7 +34,7 @@ export class ServerOwnsDatabaseError extends Schema.TaggedError<ServerOwnsDataba
   { stateDir: Schema.String },
 ) {
   override get message(): string {
-    return `Another Talos process, usually a running server, owns ${this.stateDir}, and this CLI would change its database schema. Use the \`t3\` that matches the running server, or stop that server, then retry. The database was not changed.`;
+    return `Another Eir process, usually a running server, owns ${this.stateDir}, and this CLI would change its database schema. Use the \`eir\` that matches the running server, or stop that server, then retry. The database was not changed.`;
   }
 }
 
@@ -60,7 +60,7 @@ const damagedDatabaseError = (dbPath: string, cause: SqlError.SqlError) =>
     reason: new SqlError.UnknownError({
       cause,
       operation: "open",
-      message: `The Talos database at ${dbPath} is damaged or is not a SQLite database, so Talos cannot start. To recover, quit Talos, then move that file and any -wal and -shm files next to it out of the folder, or replace them with a backup. Talos creates a new database on the next start.`,
+      message: `The Eir database at ${dbPath} is damaged or is not a SQLite database, so Eir cannot start. To recover, quit Eir, then move that file and any -wal and -shm files next to it out of the folder, or replace them with a backup. Eir creates a new database on the next start.`,
     }),
   });
 
@@ -226,7 +226,7 @@ const makeLayerConfig = <E, R>(
 
 export const layerConfig = makeLayerConfig(layerFromPath);
 
-/** For CLI commands: pending migrations run only while no server owns the T3 home. */
+/** For CLI commands: pending migrations run only while no server owns the Eir home. */
 export const layerCliConfig = makeLayerConfig(
   makeLayerFromPath(() => makeLayerSetup(runMigrationsAsOwner(), { cli: true }), {
     workers: false,

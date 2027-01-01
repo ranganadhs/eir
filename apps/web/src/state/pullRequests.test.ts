@@ -193,10 +193,10 @@ describe("pull request list answers across a reload", () => {
       host: "github.com",
       projectId: ProjectId.make("project-1"),
       projectTitle: "t3code",
-      repository: "ranganadhs/talos",
+      repository: "ranganadhs/eir",
       number,
       title: `Pull request ${number}`,
-      url: `https://github.com/ranganadhs/talos/pull/${number}`,
+      url: `https://github.com/ranganadhs/eir/pull/${number}`,
       author: { login: "octocat", name: null, avatarUrl: null },
       headBranch: `feat/branch-${number}`,
       baseBranch: "main",
@@ -226,7 +226,7 @@ describe("pull request list answers across a reload", () => {
       ],
       errors: [{ projectId: ProjectId.make("project-1"), projectTitle: "t3code", message: "boom" }],
       truncated: true,
-      nextCursors: { "ranganadhs/talos": "cursor-1" },
+      nextCursors: { "ranganadhs/eir": "cursor-1" },
     }) as PullRequestListResult;
   const local = EnvironmentId.make("env-local");
   const remote = EnvironmentId.make("env-remote");
@@ -237,7 +237,7 @@ describe("pull request list answers across a reload", () => {
     ...listEntry(7),
     provider: SourceControlProviderKind.make("gitlab"),
     host: "gitlab.com",
-    url: "https://gitlab.com/ranganadhs/talos/-/merge_requests/7",
+    url: "https://gitlab.com/ranganadhs/eir/-/merge_requests/7",
     workspaceRoot: "/repo",
     body: "",
     changedFiles: 1,
@@ -283,11 +283,11 @@ describe("pull request list answers across a reload", () => {
     title: "t3code",
     workspaceRoot: "/repo",
     repositoryIdentity: {
-      canonicalKey: "gitlab.com/ranganadhs/talos",
+      canonicalKey: "gitlab.com/ranganadhs/eir",
       locator: {
         source: "git-remote",
         remoteName: "origin",
-        remoteUrl: "https://gitlab.com/ranganadhs/talos.git",
+        remoteUrl: "https://gitlab.com/ranganadhs/eir.git",
       },
       provider: openMergeRequest.provider,
     },

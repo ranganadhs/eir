@@ -2,30 +2,30 @@ import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { Link } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { FolderOpenIcon, FolderPlusIcon, LayersIcon, Trash2Icon } from "lucide-react";
+import { LayersIcon, Trash2Icon } from "lucide-react";
 
 import { openCommandPalette } from "../../commandPaletteBus";
 import { useRemoveProjectMembers } from "../../hooks/useRemoveProjectMembers";
 import { useEnvironmentsWithScope } from "../../state/session";
-import { PageEmptyState } from "../PageEmptyState";
+import { ProjectFavicon } from "../ProjectFavicon";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ProjectActionsSettings } from "./ProjectActionsSettings";
 import { ProjectSettingsPanel } from "./ProjectSettingsPanel";
 import { scopeProjectSettingsGroup } from "./ProjectSettingsPanel.logic";
 import { useSettingsScope } from "./SettingsScopeContext";
-import { SettingsScopeNotice } from "./SettingsScopeNotice";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
 import {
   ALL_ENVIRONMENTS_VALUE,
   projectScopeMenuGroups,
   selectEnvironmentAxis,
+  selectProjectAxis,
 } from "./settingsScopeAxis";
 import { textDirection } from "~/textDirection";
 
 export function ProjectsSettings() {
   const gt = useGT();
-  const { search: value, scope, selectScope, groups } = useSettingsScope();
+  const { search: value, scope, selectScope } = useSettingsScope();
   const unavailable =
     scope.kind === "unavailable" ? (
       <SettingsPageContainer>
@@ -63,78 +63,124 @@ export function ProjectsSettings() {
       ) : unavailable ? (
         unavailable
       ) : (
-        <SettingsPageContainer className="min-h-full">
-          <div className="flex flex-1 flex-col justify-center gap-4">
-            <PageEmptyState
-              icon={<FolderOpenIcon />}
-              title={gt`Choose a project`}
-              description={gt`Choose a project to manage its name, icon, checkouts and actions.`}
-            >
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => openCommandPalette({ open: "add-project" })}
-              >
-                <FolderPlusIcon />
-                <T>Add project</T>
-              </Button>
-            </PageEmptyState>
-            <ImportProjectsSection />
-            {projectScopeMenuGroups(groups, value).length > 0 ? (
-              <SettingsSection title={gt`Your projects`} variant="plain">
-                <ProjectList />
-              </SettingsSection>
-            ) : null}
-            <ProjectActionsSettings />
-          </div>
+        <SettingsPageContainer>
+          <SettingsSection
+            id="my-projects"
+            title={gt`My projects`}
+            description={gt`Agents and new workspaces pick repositories from this list.`}
+          >
+            <ProjectList />
+            <SettingsRow
+              title={gt`Add a project`}
+              description={gt`From a folder or a link`}
+              control={
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => openCommandPalette({ open: "add-project" })}
+                >
+                  <T context="verb">Add</T>
+                </Button>
+              }
+            />
+          </SettingsSection>
+          <ImportProjectsSection />
+          <ProjectActionsSettings />
+          <SettingsSection id="project-options" title={gt`Each project can also have`}>
+            <SettingsRow title={gt`Name, icon and pin`} control={<OpenAProject />} />
+            <SettingsRow
+              title={gt`Its own commands`}
+              description={gt`For example start, test and build`}
+              control={<OpenAProject />}
+            />
+            <SettingsRow
+              title={gt`Worktree layout`}
+              description={gt`Which folders and repos go together`}
+              control={<OpenAProject />}
+            />
+            <SettingsRow title={gt`Its own agent, tools and secrets`} control={<OpenAProject />} />
+          </SettingsSection>
         </SettingsPageContainer>
       )}
     </div>
   );
 }
 
+/** Says where the setting lives; the list above opens a project. */
+function OpenAProject() {
+  return (
+    <span className="text-sm text-muted-foreground">
+      <T>Open a project</T>
+    </span>
+  );
+}
+
 function ProjectList() {
   const gt = useGT();
-  const { search, groups } = useSettingsScope();
+  const { search, groups, selectScope } = useSettingsScope();
   const removeProjectMembers = useRemoveProjectMembers();
   const editableIds = useEnvironmentsWithScope(
     groups.flatMap((group) => group.memberProjects),
     AuthOrchestrationOperateScope,
   );
-  return (
-    <SettingsScopeNotice
-      inline
-      target="project"
-      renderProjectAction={(group) => {
-        const members = group.memberProjects.filter(
-          (member) => search.machine === undefined || member.environmentId === search.machine,
-        );
-        if (!members.every((member) => editableIds.has(member.environmentId))) return null;
-        const scopedGroup = scopeProjectSettingsGroup(group, members);
-        return (
-          <SharedTooltipTrigger
-            render={
-              <Button
-                size="icon-xs"
-                variant="ghost-destructive"
-                aria-label={gt`Remove ${{ name: scopedGroup.displayName }}`}
-                onClick={() =>
-                  void removeProjectMembers(members, scopedGroup, group.memberProjects)
+  return projectScopeMenuGroups(groups, search).map((group) => {
+    const members = group.memberProjects.filter(
+      (member) => search.machine === undefined || member.environmentId === search.machine,
+    );
+    const removable = members.every((member) => editableIds.has(member.environmentId));
+    const scopedGroup = scopeProjectSettingsGroup(group, members);
+    return (
+      <SettingsRow
+        key={group.projectKey}
+        title={
+          <span className="flex min-w-0 items-center gap-2">
+            <ProjectFavicon project={group} className="size-4 shrink-0" defer />
+            <span dir={textDirection(group.displayName)} className="truncate">
+              {group.displayName}
+            </span>
+          </span>
+        }
+        description={
+          <span dir="ltr" className="block truncate">
+            {group.workspaceRoot}
+          </span>
+        }
+        control={
+          <div className="flex items-center gap-2">
+            {removable ? (
+              <SharedTooltipTrigger
+                render={
+                  <Button
+                    size="icon-sm"
+                    variant="ghost-destructive"
+                    aria-label={gt`Remove ${{ name: scopedGroup.displayName }}`}
+                    onClick={() =>
+                      void removeProjectMembers(members, scopedGroup, group.memberProjects)
+                    }
+                  />
                 }
-              />
-            }
-            label={
-              members.length < group.memberProjects.length
-                ? gt`Remove checkout`
-                : gt`Remove project`
-            }
-          >
-            <Trash2Icon />
-          </SharedTooltipTrigger>
-        );
-      }}
-    />
-  );
+                label={
+                  members.length < group.memberProjects.length
+                    ? gt`Remove checkout`
+                    : gt`Remove project`
+                }
+              >
+                <Trash2Icon />
+              </SharedTooltipTrigger>
+            ) : null}
+            <Button
+              size="sm"
+              variant="secondary"
+              aria-label={gt`Open ${{ name: group.displayName }}`}
+              onClick={() => selectScope(selectProjectAxis(search, group.projectKey))}
+            >
+              <T context="open a project">Open</T>
+            </Button>
+          </div>
+        }
+      />
+    );
+  });
 }
 
 /** Environment-wide, so it follows each page state's own content. */

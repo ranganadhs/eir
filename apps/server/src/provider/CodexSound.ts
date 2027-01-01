@@ -50,8 +50,8 @@ export function codexSoundDeliveryFailure(item: McpItem, reason: "save" | "turn-
     error: {
       message:
         reason === "turn-ended"
-          ? "The turn ended before Talos could deliver the audio."
-          : "Talos could not save the generated audio.",
+          ? "The turn ended before Eir could deliver the audio."
+          : "Eir could not save the generated audio.",
     },
     result: null,
   };

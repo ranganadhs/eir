@@ -33,6 +33,12 @@ export type {
   ReviewGuideGenerationResult,
   ThreadTitleGenerationInput,
   ThreadTitleGenerationResult,
+  LearningGenerationInput,
+  LearningGenerationResult,
+  MailTriageGenerationInput,
+  MailTriageGenerationResult,
+  MeetingAdviceGenerationInput,
+  MeetingAdviceGenerationResult,
   TranscriptionPostProcessingInput,
   TranscriptionPostProcessingResult,
 } from "@t3tools/provider-core/server/textGeneration";
@@ -47,7 +53,10 @@ type TextGenerationOp =
   | "generateBranchName"
   | "generateThreadTitle"
   | "generateReviewGuide"
-  | "generateTranscriptionPostProcessing";
+  | "generateTranscriptionPostProcessing"
+  | "generateLearning"
+  | "generateMailTriage"
+  | "generateMeetingAdvice";
 
 const resolveInstance = (
   registry: ProviderInstanceRegistry.ProviderInstanceRegistry["Service"],
@@ -228,6 +237,24 @@ export const make = Effect.gen(function* () {
         null,
         (service, modelSelection) =>
           service.generateTranscriptionPostProcessing({ ...input, modelSelection }),
+      );
+    }),
+    generateLearning: Effect.fn("TextGeneration.generateLearning")(function (input) {
+      return generate("generateLearning", input.modelSelection, null, (service, modelSelection) =>
+        service.generateLearning({ ...input, modelSelection }),
+      );
+    }),
+    generateMailTriage: Effect.fn("TextGeneration.generateMailTriage")(function (input) {
+      return generate("generateMailTriage", input.modelSelection, null, (service, modelSelection) =>
+        service.generateMailTriage({ ...input, modelSelection }),
+      );
+    }),
+    generateMeetingAdvice: Effect.fn("TextGeneration.generateMeetingAdvice")(function (input) {
+      return generate(
+        "generateMeetingAdvice",
+        input.modelSelection,
+        null,
+        (service, modelSelection) => service.generateMeetingAdvice({ ...input, modelSelection }),
       );
     }),
     generateThreadTitle: Effect.fn("TextGeneration.generateThreadTitle")(function (input) {

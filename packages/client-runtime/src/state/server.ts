@@ -343,7 +343,7 @@ export class ServerUpdateResumeTimeoutError extends Schema.TaggedError<ServerUpd
 
   get i18nMessage(): MarkedText {
     return [
-      msg`Could not confirm that the server resumed on t3@${{ version: this.targetVersion }}. Reconnect to check the update outcome.`,
+      msg`Could not confirm that the server resumed on eir@${{ version: this.targetVersion }}. Reconnect to check the update outcome.`,
     ];
   }
 }
@@ -360,7 +360,7 @@ export class ServerUpdateProgressIncompleteError extends Schema.TaggedError<Serv
 
   get i18nMessage(): MarkedText {
     return [
-      msg`The t3@${{ version: this.targetVersion }} update ended before the server accepted the restart.`,
+      msg`The eir@${{ version: this.targetVersion }} update ended before the server accepted the restart.`,
     ];
   }
 }
@@ -393,11 +393,11 @@ export class ServerUpdateTerminalError extends Schema.TaggedError<ServerUpdateTe
     const version = this.targetVersion;
     switch (this.status) {
       case "committed":
-        return [msg`The t3@${{ version }} update committed.`];
+        return [msg`The eir@${{ version }} update committed.`];
       case "rolled-back":
-        return [msg`The t3@${{ version }} update rolled-back.`];
+        return [msg`The eir@${{ version }} update rolled-back.`];
       case "failed":
-        return [msg`The t3@${{ version }} update failed.`];
+        return [msg`The eir@${{ version }} update failed.`];
     }
   }
 }
@@ -638,7 +638,7 @@ export function serverUpdateFailureText(
 
 const MORE_INFO_TRAILER_RE = /\s+More info:\s+(https:\/\/\S+)\s*$/;
 const T3_DOCS_ORIGIN = "https://github.com";
-const T3_DOCS_PATH_PREFIX = "/ranganadhs/talos/blob/main/docs/";
+const T3_DOCS_PATH_PREFIX = "/ranganadhs/eir/blob/main/docs/";
 
 export interface MoreInfoLinkParts {
   readonly text: string;
@@ -1791,9 +1791,206 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:scheduled-tasks:live",
       tag: WS_METHODS.scheduledTasksSubscribe,
     }),
+    learningLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:learning:live",
+      tag: WS_METHODS.learningSubscribe,
+    }),
+    decideLearning: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:learning:decide",
+      tag: WS_METHODS.learningDecide,
+    }),
+    saveLearnedItem: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:learning:save-item",
+      tag: WS_METHODS.learningSaveItem,
+    }),
+    deleteLearnedItem: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:learning:delete-item",
+      tag: WS_METHODS.learningDeleteItem,
+    }),
+    keepLearnedItem: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:learning:keep-item",
+      tag: WS_METHODS.learningKeepItem,
+    }),
+    allowLearningAgain: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:learning:allow-again",
+      tag: WS_METHODS.learningAllowAgain,
+    }),
+    forgetLearning: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:learning:forget",
+      tag: WS_METHODS.learningForget,
+    }),
+    configureLearning: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:learning:configure",
+      tag: WS_METHODS.learningConfigure,
+    }),
+    jobsLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:jobs:live",
+      tag: WS_METHODS.jobsSubscribe,
+    }),
+    readJob: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:jobs:read",
+      tag: WS_METHODS.jobsRead,
+    }),
+    jobsSettled: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:jobs:settled-query",
+      tag: WS_METHODS.jobsSettled,
+    }),
+    listSettledJobs: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:jobs:settled",
+      tag: WS_METHODS.jobsSettled,
+    }),
+    addJobTasks: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:jobs:add",
+      tag: WS_METHODS.jobsAdd,
+    }),
+    reorderJobTask: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:jobs:reorder",
+      tag: WS_METHODS.jobsReorder,
+    }),
+    controlJobTasks: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:jobs:control",
+      tag: WS_METHODS.jobsControl,
+    }),
+    stopAllJobs: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:jobs:stop-all",
+      tag: WS_METHODS.jobsStopAll,
+    }),
+    startJobsAgain: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:jobs:start-again",
+      tag: WS_METHODS.jobsStartAgain,
+    }),
+    storageUsage: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:storage:usage",
+      tag: WS_METHODS.storageUsage,
+    }),
+    messagesLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:messages:live",
+      tag: WS_METHODS.messagesSubscribe,
+    }),
+    googleLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:google:live",
+      tag: WS_METHODS.googleSubscribe,
+    }),
+    googleAct: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:google:act",
+      tag: WS_METHODS.googleAct,
+    }),
+    checkMessagesNow: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:messages:checkNow",
+      tag: WS_METHODS.messagesCheckNow,
+    }),
+    draftReply: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:messages:draft",
+      tag: WS_METHODS.messagesDraft,
+    }),
+    sendReply: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:messages:send",
+      tag: WS_METHODS.messagesSend,
+    }),
+    setMessageState: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:messages:setState",
+      tag: WS_METHODS.messagesSetState,
+    }),
+    readMessage: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:messages:read",
+      tag: WS_METHODS.messagesRead,
+    }),
+    setReminder: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:messages:remind",
+      tag: WS_METHODS.messagesRemind,
+    }),
+    removeReminder: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:messages:removeReminder",
+      tag: WS_METHODS.messagesRemoveReminder,
+    }),
+    reminderShown: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:messages:reminderShown",
+      tag: WS_METHODS.messagesReminderShown,
+    }),
+    meetingsLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:meetings:live",
+      tag: WS_METHODS.meetingsSubscribe,
+    }),
+    taskWorkspacesLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:task-workspaces:live",
+      tag: WS_METHODS.taskWorkspacesSubscribe,
+    }),
+    upstreamReleaseLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:upstream-release:live",
+      tag: WS_METHODS.upstreamReleaseSubscribe,
+    }),
+    createTaskWorkspace: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:task-workspaces:create",
+      tag: WS_METHODS.taskWorkspacesCreate,
+    }),
+    retryTaskWorkspace: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:task-workspaces:retry",
+      tag: WS_METHODS.taskWorkspacesRetry,
+    }),
+    prepareTaskWorkspaceCleanup: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:task-workspaces:prepare-cleanup",
+      tag: WS_METHODS.taskWorkspacesPrepareCleanup,
+    }),
+    cleanUpTaskWorkspace: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:task-workspaces:cleanup",
+      tag: WS_METHODS.taskWorkspacesCleanup,
+    }),
+    dismissUpstreamRelease: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:upstream-release:dismiss",
+      tag: WS_METHODS.upstreamReleaseDismiss,
+    }),
+    memoryLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:memory:live",
+      tag: WS_METHODS.memorySubscribe,
+    }),
+    memoryStatusLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:memory:status",
+      tag: WS_METHODS.memorySubscribeStatus,
+    }),
+    closeProcesses: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:memory:close",
+      tag: WS_METHODS.memoryClose,
+    }),
+    connectMeetingSource: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:meetings:connect",
+      tag: WS_METHODS.meetingsConnect,
+    }),
+    completeMeetingSourceConnect: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:meetings:complete-connect",
+      tag: WS_METHODS.meetingsCompleteConnect,
+    }),
+    disconnectMeetingSource: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:meetings:disconnect",
+      tag: WS_METHODS.meetingsDisconnect,
+    }),
+    checkMeetingsNow: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:meetings:check-now",
+      tag: WS_METHODS.meetingsCheckNow,
+    }),
+    readMeetingAgain: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:meetings:read",
+      tag: WS_METHODS.meetingsRead,
+    }),
+    setMeetingTaskStatus: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:meetings:set-task-status",
+      tag: WS_METHODS.meetingsSetTaskStatus,
+    }),
+    meetingTranscript: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:meetings:transcript",
+      tag: WS_METHODS.meetingsTranscript,
+    }),
+    editMeetingTask: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:meetings:edit-task",
+      tag: WS_METHODS.meetingsEditTask,
+    }),
     homeWidgetsLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
       label: "environment-data:server:home-widgets:live",
       tag: WS_METHODS.homeWidgetsSubscribe,
+    }),
+    tokenSavingSummary: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:token-saving-summary",
+      tag: WS_METHODS.tokenSavingSummary,
+      staleTimeMs: 60_000,
     }),
     // A cold transcript scan is measured in seconds, so persist settled daily summaries
     // locally and keep results warm across window switches and revisits. Automatic reads

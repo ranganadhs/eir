@@ -6,6 +6,7 @@ import {
   type SpeechSynthesisModelInstall,
   type SpeechSynthesisRequest,
 } from "@t3tools/contracts/readAloud";
+import type { SpeechModelUnloadTimeout } from "@t3tools/contracts/speech";
 import {
   AUDIO_CPP_ESPEAK_DATA,
   AUDIO_CPP_VERSION,
@@ -22,6 +23,7 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
@@ -32,6 +34,7 @@ import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
 import * as ServerConfig from "../config.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import * as SpeechModelStore from "./SpeechModelStore.ts";
 import type { SpeechSynthesisPart } from "./CloudSpeech.ts";
 import {
@@ -1256,7 +1259,18 @@ const modelFiles = (model: LocalModel) => [
 const totalSize = (files: readonly SpeechModelStore.ModelFile[]) =>
   files.reduce((size, file) => size + file.size, 0);
 
-const IDLE_UNLOAD_MS = 10 * 60_000;
+/** The shortest unload wait: "immediately" must not reload the voice between two sentences. */
+const MIN_IDLE_UNLOAD_MS = 60_000;
+/** Follows the person's speech model unload setting; null keeps the model loaded. */
+const IDLE_UNLOAD_MS: Record<SpeechModelUnloadTimeout, number | null> = {
+  never: null,
+  immediately: MIN_IDLE_UNLOAD_MS,
+  min_2: 2 * 60_000,
+  min_5: 5 * 60_000,
+  min_10: 10 * 60_000,
+  min_15: 15 * 60_000,
+  hour_1: 60 * 60_000,
+};
 
 class LocalSynthesisUnknownModel extends Schema.TaggedError<LocalSynthesisUnknownModel>()(
   "LocalSynthesisUnknownModel",
@@ -1382,6 +1396,7 @@ const make = Effect.gen(function* () {
   const platform = yield* HostProcess.Platform;
   const architecture = yield* HostProcess.Architecture;
   const environment = yield* HostProcess.Environment;
+  const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
   const { runtime, error: unavailable } = localSynthesisRuntime({
     platform,
     architecture,
@@ -1705,7 +1720,18 @@ const make = Effect.gen(function* () {
     yield* Stream.fromQueue(deadlines).pipe(
       Stream.switchMap(() =>
         Stream.fromEffect(
-          Effect.sleep(IDLE_UNLOAD_MS).pipe(Effect.andThen(lock.withPermits(1)(unload))),
+          Effect.gen(function* () {
+            const setting: SpeechModelUnloadTimeout = Option.isNone(serverSettings)
+              ? "never"
+              : yield* serverSettings.value.getSettings.pipe(
+                  Effect.map((settings) => settings.speechModelUnloadTimeout),
+                  Effect.orElseSucceed((): SpeechModelUnloadTimeout => "never"),
+                );
+            const wait = IDLE_UNLOAD_MS[setting];
+            if (wait === null) return;
+            yield* Effect.sleep(wait);
+            yield* lock.withPermits(1)(unload);
+          }),
         ),
       ),
       Stream.runDrain,

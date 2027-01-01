@@ -33,6 +33,6 @@ export function hostFreezeNotice(
               },
             )}).`,
           )
-        : resolve(msg`Talos on ${{ host: hostLabel }} was too busy to answer.`),
+        : resolve(msg`Eir on ${{ host: hostLabel }} was too busy to answer.`),
   };
 }

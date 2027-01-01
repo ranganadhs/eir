@@ -19,7 +19,7 @@ import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import { m } from "../i18n/messages.ts";
 import { BACKEND_QUIT_STOP_TIMEOUT } from "./DesktopBackendManager.ts";
 
-// The fields of the server's `server-runtime.json` that identify the owner of a T3 home.
+// The fields of the server's `server-runtime.json` that identify the owner of an Eir home.
 const HomeOwnerRuntimeState = Schema.Struct({
   pid: Schema.Int,
   port: Schema.Int,
@@ -44,7 +44,7 @@ const isProcessAlive = (pid: number): boolean => {
 };
 
 /**
- * Whether a server holds the T3 home's ownership lock (an exclusive transaction on
+ * Whether a server holds the Eir home's ownership lock (an exclusive transaction on
  * `server-owner.sqlite`). A read-only read is refused with SQLITE_BUSY only while it is held.
  */
 const isHomeOwnershipLocked = Effect.fn("DesktopHomeOwner.isHomeOwnershipLocked")(function* () {
@@ -86,7 +86,7 @@ export const awaitHomeOwnershipRelease = Effect.fn("DesktopHomeOwner.awaitHomeOw
   }),
 );
 
-/** The live server recorded as owning the desktop's T3 home. Only call once the ownership lock is known held: a live PID alone may be reused. */
+/** The live server recorded as owning the desktop's Eir home. Only call once the ownership lock is known held: a live PID alone may be reused. */
 export const readLiveHomeOwner = Effect.fn("DesktopHomeOwner.readLiveHomeOwner")(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -115,7 +115,7 @@ const isSshLaunchedServe = (pid: number) =>
   );
 
 /**
- * A server that a Talos app on another machine launched over SSH, recorded as `managed`
+ * A server that an Eir app on another machine launched over SSH, recorded as `managed`
  * under `<home>/ssh-launch/<key>/`. A newer one may have migrated the database past this app.
  */
 const isYieldingSshServer = Effect.fn("DesktopHomeOwner.isYieldingSshServer")(function* (
@@ -149,7 +149,7 @@ const isYieldingSshServer = Effect.fn("DesktopHomeOwner.isYieldingSshServer")(fu
 });
 
 /**
- * Stops a server that another machine's Talos app launched over SSH on this home, so this app
+ * Stops a server that another machine's Eir app launched over SSH on this home, so this app
  * can own it. That app restarts its server through the launch script, which waits on the launch
  * lock held here until this app's backend owns the home, and then adopts that backend instead.
  */
@@ -184,7 +184,7 @@ export const reclaimHomeFromSshServer = Effect.fn("DesktopHomeOwner.reclaimHomeF
       return false;
     }
 
-    yield* Effect.logInfo("stopping a server launched over SSH to use this T3 home", owner.value);
+    yield* Effect.logInfo("stopping a server launched over SSH to use this Eir home", owner.value);
     yield* Effect.try({
       try: () => process.kill(owner.value.pid, "SIGTERM"),
       catch: () => undefined,
@@ -207,7 +207,7 @@ export const reclaimHomeFromSshServer = Effect.fn("DesktopHomeOwner.reclaimHomeF
 );
 
 /**
- * Whether this app can own its T3 home: the lock frees within the release grace, or its owner is
+ * Whether this app can own its Eir home: the lock frees within the release grace, or its owner is
  * reclaimable from SSH. Reclaim is retried because an SSH server may record itself while we wait.
  */
 export const awaitHomeAvailable = Effect.fn("DesktopHomeOwner.awaitHomeAvailable")(function* () {
@@ -222,23 +222,23 @@ export const awaitHomeAvailable = Effect.fn("DesktopHomeOwner.awaitHomeAvailable
 });
 
 /**
- * For a home whose owner is unknown. `baseDir` is the T3 home itself (not its `userdata`), or null
+ * For a home whose owner is unknown. `baseDir` is the Eir home itself (not its `userdata`), or null
  * when the backend's home is not known here, as for a WSL distro without an absolute T3CODE_HOME.
  */
 export const unknownHomeOwnerMessage = (baseDir: string | null): string =>
   baseDir === null
     ? m(
         msg(
-          "Another Talos server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx t3@latest` if `t3` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command. Then reopen Talos. You can also set a separate T3CODE_HOME and pair with the running server.",
+          "Another Eir server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `eir update`. If the older launcher cannot update, run `eir service uninstall` and optionally reinstall with `eir service install` from a current CLI. Install a current Eir if `eir` is missing or outdated, and pass `--base-dir` with the service's Eir home to each command. Then reopen Eir. You can also set a separate T3CODE_HOME and pair with the running server.",
         ),
       )
     : m(
-        msg`Another Talos server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try \`t3 update\`. If the older launcher cannot update, run \`t3 service uninstall\` and optionally reinstall with \`t3 service install\` from a current CLI. Use \`npx t3@latest\` if \`t3\` is missing or outdated, and pass \`${{ flag: `--base-dir "${baseDir}"` }}\` to each command. Then reopen Talos. You can also set a separate T3CODE_HOME and pair with the running server.`,
+        msg`Another Eir server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try \`eir update\`. If the older launcher cannot update, run \`eir service uninstall\` and optionally reinstall with \`eir service install\` from a current CLI. Install a current Eir if \`eir\` is missing or outdated, and pass \`${{ flag: `--base-dir "${baseDir}"` }}\` to each command. Then reopen Eir. You can also set a separate T3CODE_HOME and pair with the running server.`,
       );
 
-/** `baseDir` is the T3 home itself, not its `userdata` state directory. */
+/** `baseDir` is the Eir home itself, not its `userdata` state directory. */
 export const homeOwnedMessage = (owner: Option.Option<HomeOwner>, baseDir: string): string => {
-  const uninstallCommand = `t3 service uninstall --base-dir "${baseDir}"`;
+  const uninstallCommand = `eir service uninstall --base-dir "${baseDir}"`;
   return Option.match(owner, {
     onNone: () => unknownHomeOwnerMessage(baseDir),
     onSome: (owner) => {
@@ -250,18 +250,18 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>, baseDir: strin
       if (owner.serviceManaged) {
         return owner.serverVersion
           ? m(
-              msg`The Talos background service is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen Talos. You can also set a separate T3CODE_HOME and pair with the running server.`,
+              msg`The Eir background service is using this Eir home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen Eir. You can also set a separate T3CODE_HOME and pair with the running server.`,
             )
           : m(
-              msg`The Talos background service is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen Talos. You can also set a separate T3CODE_HOME and pair with the running server.`,
+              msg`The Eir background service is using this Eir home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen Eir. You can also set a separate T3CODE_HOME and pair with the running server.`,
             );
       }
       return owner.serverVersion
         ? m(
-            msg`Another Talos server (for example \`t3 serve\`, or one started over SSH) is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). If a Talos app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Talos. You can also set a separate T3CODE_HOME and pair with the running server.`,
+            msg`Another Eir server (for example \`eir serve\`, or one started over SSH) is using this Eir home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). If an Eir app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Eir. You can also set a separate T3CODE_HOME and pair with the running server.`,
           )
         : m(
-            msg`Another Talos server (for example \`t3 serve\`, or one started over SSH) is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). If a Talos app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Talos. You can also set a separate T3CODE_HOME and pair with the running server.`,
+            msg`Another Eir server (for example \`eir serve\`, or one started over SSH) is using this Eir home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). If an Eir app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Eir. You can also set a separate T3CODE_HOME and pair with the running server.`,
           );
     },
   });
@@ -269,13 +269,13 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>, baseDir: strin
 
 export const TURN_OFF_LOCAL_ENVIRONMENT_RESPONSE = 0;
 
-/** Offers to open without a local server while the background service owns this T3 home. */
+/** Offers to open without a local server while the background service owns this Eir home. */
 export const serviceOwnedHomePrompt = (): Electron.MessageBoxOptions => ({
   type: "warning",
   message: m(msg("Turn off local environment?")),
   detail: m(
     msg(
-      "The background service is already running, so Talos can't start its own server. The service keeps running, and you can connect to it in Settings → Environments.",
+      "The background service is already running, so Eir can't start its own server. The service keeps running, and you can connect to it in Settings → Environments.",
     ),
   ),
   buttons: [m(msg("Turn off and open")), m(msg({ context: "button, quits the app" })`Quit`)],

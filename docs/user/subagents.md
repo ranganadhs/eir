@@ -1,6 +1,6 @@
 # Subagents and delegation
 
-Talos supports running parallel agents—either spawned natively by a provider or delegated through Talos's orchestration tools—so a parent thread can split up research, implementation, or reviews across models, worktrees, or machines.
+Eir supports running parallel agents—either spawned natively by a provider or delegated through Eir's orchestration tools—so a parent thread can split up research, implementation, or reviews across models, worktrees, or machines.
 
 ## Two kinds of subagents
 

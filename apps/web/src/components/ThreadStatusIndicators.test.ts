@@ -22,7 +22,7 @@ function status(overrides: Partial<VcsStatusResult> = {}): VcsStatusResult {
     pr: {
       number: 42,
       title: "PR branch",
-      url: "https://github.com/ranganadhs/talos/pull/42",
+      url: "https://github.com/ranganadhs/eir/pull/42",
       baseRef: "main",
       headRef: "feature/current",
       state: "open",
@@ -35,7 +35,7 @@ function mergedFeaturePr(): NonNullable<VcsStatusResult["pr"]> {
   return {
     number: 42,
     title: "Feature PR",
-    url: "https://github.com/ranganadhs/talos/pull/42",
+    url: "https://github.com/ranganadhs/eir/pull/42",
     baseRef: "main",
     headRef: "feature/current",
     state: "merged",
@@ -47,9 +47,9 @@ describe("resolveDisplayedThreadPr", () => {
   const mergedPr = mergedFeaturePr();
   const linkedPullRequest = {
     projectId: ProjectId.make("project-1"),
-    repository: "ranganadhs/talos",
+    repository: "ranganadhs/eir",
     number: 42,
-    url: "https://github.com/ranganadhs/talos/pull/42",
+    url: "https://github.com/ranganadhs/eir/pull/42",
   };
   const provider = {
     kind: SourceControlProviderKind.make("github"),
@@ -89,7 +89,7 @@ describe("resolveDisplayedThreadPr", () => {
     const branchPr = { ...mergedPr, state: "open" as const };
     const dismissed = {
       host: "github.com",
-      repository: "ranganadhs/talos",
+      repository: "ranganadhs/eir",
       number: branchPr.number,
       url: branchPr.url,
       source: "stack-dismissed" as const,
@@ -110,7 +110,7 @@ describe("resolveDisplayedThreadPr", () => {
     const mainPr = {
       number: 99,
       title: "Unrelated main PR",
-      url: "https://github.com/ranganadhs/talos/pull/99",
+      url: "https://github.com/ranganadhs/eir/pull/99",
       baseRef: "develop",
       headRef: "main",
       state: "merged" as const,

@@ -134,6 +134,8 @@ export function resolveRelayTracingConfig() {
 }
 
 export function hasCloudPublicConfig(config = resolveCloudPublicConfig()): boolean {
+  // Eir shows no T3 sign-in: the cloud parts stay off unless a build turns them on for its own relay.
+  if (!import.meta.env.VITE_EIR_CONNECT) return false;
   if (!config.clerkPublishableKey || !config.clerkJwtTemplate || !config.relayUrl) {
     return false;
   }
