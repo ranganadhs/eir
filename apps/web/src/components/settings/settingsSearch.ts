@@ -21,9 +21,15 @@ import type { ResolvedSettingsScope } from "./settingsScope";
 
 export type SettingsPath =
   | "/settings/projects"
+  | "/settings/profile"
+  | "/settings/notifications"
   | "/settings/general"
   | "/settings/diagnostics"
+  | "/settings/google"
+  | "/settings/messages"
   | "/settings/voice"
+  | "/settings/learning"
+  | "/settings/lead"
   | "/settings/appearance"
   | "/settings/chat"
   | "/settings/diffs"
@@ -105,84 +111,111 @@ export interface SettingsSearchAvailability {
 
 export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string | Msg>> = {
   "/settings/diagnostics": msg("Diagnostics"),
+  "/settings/google": msg("Google"),
+  "/settings/lead": msg("Chief and approvals"),
+  "/settings/messages": msg("Messages"),
   "/settings/projects": msg("Projects"),
   "/settings/general": msg("General"),
+  "/settings/profile": msg("Profile"),
+  "/settings/notifications": msg("Notifications"),
   "/settings/appearance": msg("Appearance"),
   "/settings/chat": msg("Chat"),
   "/settings/diffs": msg("Diffs & pull requests"),
-  "/settings/keybindings": msg("Keybindings"),
-  "/settings/snap-shot": msg("SnapShots"),
-  "/settings/providers": msg("Providers"),
-  "/settings/threads": msg("Threads"),
+  "/settings/keybindings": msg("Keyboard shortcuts"),
+  "/settings/snap-shot": msg("Screenshots"),
+  "/settings/providers": msg("Agents and sign-in"),
+  "/settings/threads": msg("Chats and threads"),
   "/settings/browser": msg("Browser"),
-  "/settings/devices": msg("Devices"),
+  "/settings/devices": msg("Test devices"),
   "/settings/scheduled-tasks": msg("Scheduled tasks"),
   "/settings/tools": msg("Tools"),
-  "/settings/source-control": msg("Source control & issues"),
-  "/settings/worktrees": msg("Worktrees"),
-  "/settings/connections": msg("Environments"),
-  "/settings/access": msg("Sharing & access"),
+  "/settings/source-control": msg("Code hosting"),
+  "/settings/worktrees": msg("Workspaces"),
+  "/settings/connections": msg("Other computers"),
+  "/settings/access": msg("Devices and access"),
   "/settings/secrets": msg("Secrets"),
-  "/settings/maintenance": msg("Maintenance"),
+  "/settings/maintenance": msg("Storage"),
   "/settings/labs": msg("Labs"),
-  "/settings/about": msg("About"),
+  "/settings/about": msg("Updates and about"),
   "/settings/voice": msg("Voice"),
+  "/settings/learning": msg("Learning"),
   "/settings/archived": msg({
     context: "noun, settings page of archived threads",
   })`Archive`,
 };
 
+const DETAIL_PAGE_LABELS: Readonly<Record<string, string | Msg>> = {
+  "/settings/open-source-licenses": msg("Open source licenses"),
+};
+
+/** The title of the settings page at `pathname`, or null when it has none. */
+export function settingsSectionLabel(pathname: string): string | Msg | null {
+  const path = pathname.replace(/\/+$/, "");
+  return SETTINGS_SECTION_LABELS[path as SettingsPath] ?? DETAIL_PAGE_LABELS[path] ?? null;
+}
+
 /** Sidebar labels; an entry of its own lets a translator shorten one below its page title. */
 export const SETTINGS_NAV_LABELS: Readonly<Record<SettingsPath, string | Msg>> = {
   ...SETTINGS_SECTION_LABELS,
-  "/settings/source-control": msg({ context: "settings navigation item" })`Source control & issues`,
-  "/settings/access": msg({ context: "settings navigation item" })`Sharing & access`,
+  "/settings/source-control": msg({ context: "settings navigation item" })`Code hosting`,
+  "/settings/access": msg({ context: "settings navigation item" })`Devices and access`,
 };
 
 type SettingsNavGroup = {
   readonly heading: string;
-  readonly headingHidden?: true;
   readonly paths: ReadonlyArray<SettingsPath>;
 };
 
-/** Sidebar order. A group with a hidden heading is set apart on screen by space alone. */
+/** Sidebar order, as in the designs. */
 const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
   {
-    heading: msg("Preferences"),
-    headingHidden: true,
+    heading: msg("You"),
     paths: [
+      "/settings/profile",
       "/settings/general",
+      "/settings/notifications",
       "/settings/appearance",
-      "/settings/chat",
-      "/settings/diffs",
-      "/settings/keybindings",
       "/settings/voice",
-      "/settings/snap-shot",
+      "/settings/learning",
     ],
   },
   {
-    heading: msg("Agents"),
+    heading: msg("Accounts"),
     paths: [
       "/settings/providers",
-      "/settings/tools",
-      "/settings/threads",
-      "/settings/browser",
-      "/settings/devices",
-      "/settings/scheduled-tasks",
+      "/settings/google",
+      "/settings/source-control",
+      "/settings/access",
+      "/settings/connections",
+      "/settings/secrets",
     ],
   },
   {
-    heading: msg("Code"),
-    paths: ["/settings/projects", "/settings/source-control", "/settings/worktrees"],
+    heading: msg("Work"),
+    paths: [
+      "/settings/lead",
+      "/settings/messages",
+      "/settings/worktrees",
+      "/settings/projects",
+      "/settings/threads",
+      "/settings/chat",
+      "/settings/diffs",
+      "/settings/browser",
+      "/settings/devices",
+      "/settings/snap-shot",
+      "/settings/tools",
+      "/settings/archived",
+    ],
   },
   {
-    heading: msg("Connections"),
-    paths: ["/settings/connections", "/settings/access", "/settings/secrets"],
-  },
-  {
-    heading: msg("More"),
-    headingHidden: true,
-    paths: ["/settings/maintenance", "/settings/labs", "/settings/about", "/settings/archived"],
+    heading: msg("System"),
+    paths: [
+      "/settings/keybindings",
+      "/settings/maintenance",
+      "/settings/diagnostics",
+      "/settings/labs",
+      "/settings/about",
+    ],
   },
 ];
 
@@ -515,19 +548,19 @@ const SETTINGS_SEARCH_ITEMS = [
   {
     id: "project-grouping",
     title: msg("Project grouping"),
-    to: "/settings/general",
+    to: "/settings/appearance",
     searchTerms: [msg("combine matching repositories environments sidebar")],
   },
   {
     id: "navigation-entries",
     title: msg("Navigation entries"),
-    to: "/settings/general",
+    to: "/settings/appearance",
     searchTerms: [msg("hide show sidebar tabs pull requests issues usage")],
   },
   {
     id: "project-order",
     title: msg("Project order"),
-    to: "/settings/general",
+    to: "/settings/appearance",
     searchTerms: [msg("sort projects sidebar manual created recent")],
   },
   {
@@ -553,7 +586,7 @@ const SETTINGS_SEARCH_ITEMS = [
   {
     id: "working-shelf",
     title: msg("Working section"),
-    to: "/settings/general",
+    to: "/settings/appearance",
     searchTerms: [msg("hide fold running monitoring threads inbox sidebar shelf")],
   },
   {
@@ -644,8 +677,9 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "guest-links",
     title: msg("Guest links"),
     to: "/settings/labs",
+    cloudOnly: true,
     scope: "environment-defaults",
-    searchTerms: [msg("beta share guest invite link teammate watch t3 connect tunnel")],
+    searchTerms: [msg("beta share guest invite link teammate watch eir connect tunnel")],
   },
   {
     id: "workflows-beta",
@@ -840,7 +874,7 @@ const SETTINGS_SEARCH_ITEMS = [
   {
     id: "keep-running-in-tray",
     title: msg("Keep running in tray"),
-    to: "/settings/labs",
+    to: "/settings/general",
     searchTerms: [
       msg("beta system tray background close window minimize hide server agents remote"),
     ],
@@ -861,6 +895,55 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/providers",
     scope: "environment-defaults",
     searchTerms: [msg("claude context compaction idle cache tokens usage summary resume")],
+  },
+  {
+    id: "shorten-long-output",
+    title: msg("Shorten long output for agents"),
+    to: "/settings/providers",
+    scope: "environment-defaults",
+    searchTerms: [msg("save tokens logs command tool output clean usage")],
+  },
+  {
+    id: "close-idle-agents",
+    title: msg("Close idle agents"),
+    to: "/settings/threads",
+    searchTerms: [msg("time limit timeout memory process inactive agent")],
+    scope: "environment-defaults",
+  },
+  {
+    id: "stop-stuck-retry",
+    title: msg("Stop a stuck retry"),
+    to: "/settings/threads",
+    searchTerms: [msg("time limit timeout provider retry stalled turn")],
+    scope: "environment-defaults",
+  },
+  {
+    id: "lead-approvals",
+    title: msg("What the Chief may do alone"),
+    to: "/settings/lead",
+    searchTerms: [msg("chief lead approvals ask push send delete spend processes memory jobs")],
+    scope: "environment-defaults",
+  },
+  {
+    id: "lead-rounds",
+    title: msg("Rounds"),
+    to: "/settings/lead",
+    searchTerms: [msg("chief rounds working days hours schedule check tasks")],
+    scope: "environment-defaults",
+  },
+  {
+    id: "check-silent-tasks",
+    title: msg("Check silent tasks"),
+    to: "/settings/threads",
+    searchTerms: [msg("time limit timeout stall hung stuck job queue task minutes")],
+    scope: "environment-defaults",
+  },
+  {
+    id: "secret-request-limit",
+    title: msg("End unanswered secret requests"),
+    to: "/settings/threads",
+    searchTerms: [msg("time limit timeout secret card password token")],
+    scope: "environment-defaults",
   },
   {
     id: "auto-settle-merged-threads",
@@ -891,26 +974,26 @@ const SETTINGS_SEARCH_ITEMS = [
   {
     id: "thread-notifications",
     title: msg("Thread notifications"),
-    to: "/settings/general",
+    to: "/settings/notifications",
     searchTerms: [msg("notification sound alert completion input approval desktop")],
   },
   {
     id: "notifications-only-when-needed",
     title: msg("Only when a thread needs you"),
-    to: "/settings/general",
+    to: "/settings/notifications",
     searchTerms: [msg("notification sound quiet completion finished approval input failure")],
   },
   {
     id: "host-request-notifications",
-    title: msg("T3 Connect join requests"),
-    to: "/settings/general",
+    title: msg("Eir Connect join requests"),
+    to: "/settings/notifications",
     desktopOnly: true,
     searchTerms: [msg("Notifications"), msg("Add machine")],
   },
   {
     id: "in-app-notifications",
     title: msg("In-app notifications"),
-    to: "/settings/general",
+    to: "/settings/notifications",
     searchTerms: [msg("notification toast popup completion input approval failure")],
   },
   {
@@ -938,7 +1021,7 @@ const SETTINGS_SEARCH_ITEMS = [
   {
     id: "usage-limits-show-used",
     title: msg("Show usage consumed"),
-    to: "/settings/general",
+    to: "/settings/appearance",
     searchTerms: [msg("usage limits bars direction used remaining quota percent")],
   },
   {
@@ -1053,7 +1136,7 @@ const SETTINGS_SEARCH_ITEMS = [
   {
     id: "continue-threads-after-server-update",
     title: msg("Continue threads after restarts"),
-    to: "/settings/maintenance",
+    to: "/settings/general",
     scope: "project-defaults",
     searchTerms: [
       msg(
@@ -1064,7 +1147,7 @@ const SETTINGS_SEARCH_ITEMS = [
   {
     id: "keep-awake-while-agents-work",
     title: msg("Keep awake while agents work"),
-    to: "/settings/maintenance",
+    to: "/settings/general",
     scope: "environment-defaults",
     searchTerms: [msg("caffeinate sleep prevent stay awake power laptop lid inhibit")],
   },
@@ -1200,16 +1283,10 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "cli-command",
-    title: msg("t3 command"),
-    to: "/settings/about",
+    title: msg("eir command"),
+    to: "/settings/general",
     searchTerms: [msg("cli terminal shell path install command line")],
     desktopOnly: true,
-  },
-  {
-    id: "mobile-app",
-    title: msg("Mobile app"),
-    to: "/settings/about",
-    searchTerms: [msg("phone tablet iPhone iPad iOS Android App Store Google Play QR")],
   },
   {
     id: "welcome-page",
@@ -1395,6 +1472,13 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "close-idle-agent-tabs",
+    title: msg("Close idle agent tabs"),
+    to: "/settings/browser",
+    scope: "environment-defaults",
+    searchTerms: [msg("time limit timeout browser preview tabs memory")],
+  },
+  {
     id: "device-sources",
     title: msg("Device sources"),
     to: "/settings/devices",
@@ -1491,7 +1575,7 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "pull-request-links-open-in-app",
-    title: msg("Open pull requests in Talos"),
+    title: msg("Open pull requests in Eir"),
     to: "/settings/diffs",
     searchTerms: [
       `pr commit links ${SOURCE_CONTROL_HOST_LABELS} browser external click default pull request view panel`,
@@ -1701,7 +1785,7 @@ const SETTINGS_SEARCH_ITEMS = [
   {
     id: "t3-connect",
     localEnvironmentOnly: true,
-    title: msg("T3 Connect"),
+    title: msg("Eir Connect"),
     to: "/settings/access",
     targetId: "access-settings",
     searchTerms: [msg("managed tunnel cloud other devices remote tunnels limit t3 chat")],
@@ -1722,7 +1806,7 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/access",
     targetId: "access-settings",
     searchTerms: [
-      msg("t3 connect devices approve deny trust revoke pairing code security account"),
+      msg("eir connect devices approve deny trust revoke pairing code security account"),
     ],
     cloudOnly: true,
     managedTunnelOnly: true,
@@ -1733,7 +1817,7 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Hold webhooks while offline"),
     to: "/settings/access",
     targetId: "access-settings",
-    searchTerms: [msg("webhook automations offline queue mailbox t3 connect")],
+    searchTerms: [msg("webhook automations offline queue mailbox eir connect")],
     cloudOnly: true,
     managedTunnelOnly: true,
   },
@@ -1777,7 +1861,7 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "remote-environments",
     title: msg("Environments"),
     to: "/settings/connections",
-    searchTerms: [msg("add pair backend host code ssh config agent tunnel saved t3 connect")],
+    searchTerms: [msg("add pair backend host code ssh config agent tunnel saved eir connect")],
   },
   {
     id: "load-balancing",
@@ -1813,6 +1897,12 @@ const SETTINGS_SEARCH_ITEMS = [
     secretProvidersOnly: true,
   },
   {
+    id: "learning",
+    title: msg("Learning"),
+    to: "/settings/learning",
+    searchTerms: [msg("learn my way behaviours skills project rules remember daily review")],
+  },
+  {
     id: "archive",
     title: msg("Archived threads"),
     to: "/settings/archived",
@@ -1826,9 +1916,15 @@ const SEARCH_ITEMS_BY_ID = new Map(SETTINGS_SEARCH_ITEMS.map((item) => [item.id,
 
 const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScope | null>> = {
   "/settings/diagnostics": "environment",
+  "/settings/google": "environment",
+  "/settings/lead": "environment-defaults",
+  "/settings/messages": "environment",
   "/settings/projects": "project",
+  "/settings/profile": null,
+  "/settings/notifications": null,
   "/settings/general": null,
   "/settings/voice": null,
+  "/settings/learning": null,
   "/settings/appearance": null,
   "/settings/chat": null,
   "/settings/diffs": null,
@@ -1861,6 +1957,8 @@ const SPLIT_SETTINGS_PATHS: ReadonlySet<string> = new Set([
   "/settings/appearance",
   "/settings/source-control",
   "/settings/connections",
+  "/settings/maintenance",
+  "/settings/about",
   ...RENAMED_SETTINGS_PATHS.keys(),
 ]);
 // Section anchors that moved but are not search results themselves.

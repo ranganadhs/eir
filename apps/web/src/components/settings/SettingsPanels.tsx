@@ -2,9 +2,7 @@ import { scopedIdleCompaction } from "@t3tools/client-runtime/provider-advanced"
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
 import { useAtomValue } from "@effect/atom-react";
-import { NotificationSettings } from "./NotificationSettings";
 import { TelemetrySettings } from "./TelemetrySettings";
-import { SidebarNavigationSettings } from "./SidebarNavigationSettings";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
 import {
   DEFAULT_RESIZE_IMAGE_ATTACHMENTS,
@@ -14,7 +12,7 @@ import { PRIVACY_POLICY_URL } from "../../legalLinks";
 import { CheckIcon } from "lucide-react";
 import { msg, T, useGT, useMessages, plural, part, type Msg } from "gt-react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { DesktopUpdateChannel } from "@t3tools/contracts/ipc";
 import { ProviderDriverKind, type ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
@@ -24,11 +22,9 @@ import {
   DEFAULT_UNIFIED_SETTINGS,
   MAX_SIDEBAR_AUTO_SETTLE_AFTER_DAYS,
   MIN_SIDEBAR_AUTO_SETTLE_AFTER_DAYS,
-  SidebarProjectSortOrder,
   ScreenReaderAnnouncements,
   ToolCallVisibility,
   type IdleCompactionMode,
-  type SidebarProjectGroupingMode,
   type DiffLayout,
   type ResponseStreamingMode,
   type QuitConfirmationMode,
@@ -42,10 +38,17 @@ import { createModelSelection, pickModelSelection } from "@t3tools/shared/model"
 import { resolvePastedPath } from "@t3tools/shared/path";
 import * as Equal from "effect/Equal";
 import * as Schema from "effect/Schema";
-import { APP_VERSION, HOSTED_APP_CHANNEL, HOSTED_APP_CHANNEL_LABEL } from "../../branding";
+import {
+  APP_VERSION,
+  HOSTED_APP_CHANNEL,
+  HOSTED_APP_CHANNEL_LABEL,
+  DESKTOP_DOWNLOAD_URL,
+} from "../../branding";
 import { AboutVersionTitle } from "./AboutVersionTitle";
+import { ReleaseCheckRow } from "./ReleaseCheckRow";
+import { LanguageSettingRow, TimeFormatSettingRow } from "./LanguageSettingRows";
 import { CliCommandSettingsRow } from "./CliCommandSettingsRow";
-import { MobileAppSettingsRow } from "./MobileAppSettingsRow";
+import { KeepRunningInTrayRow } from "./KeepRunningInTrayRow";
 import {
   canCheckForUpdate,
   getDesktopUpdateButtonTooltip,
@@ -116,10 +119,6 @@ import {
   getChangedBrowserSettingLabels,
   getChangedTypographySettingLabels,
   hasChangedBackgroundActivitySettings,
-  isProjectGroupingEnabled,
-  projectGroupingModeFromToggle,
-  readLastEnabledProjectGroupingMode,
-  rememberEnabledProjectGroupingMode,
   syncAutoSettleDaysField,
 } from "./SettingsPanels.logic";
 import {
@@ -130,12 +129,13 @@ import {
   SettingsSection,
 } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
-import { nativeLanguageName, SYSTEM_LANGUAGE } from "@t3tools/client-runtime/locales";
-import { SUPPORTED_LOCALES } from "../../i18n/locales";
+import { JobStallSettingRow } from "./JobStallSettingRow";
+import { TimeLimitSettingRow } from "./TimeLimitSettingRow";
 import { BackgroundActivitySettingsRow } from "./BackgroundActivitySettings";
 import { AdvancedSettings } from "./AdvancedSettings";
 import { PullRequestLinksOpenInAppSetting } from "./IntegrationsSettings";
 import { StorageCleanupSections } from "./StorageSettings";
+import { StorageUsageSection } from "./StorageUsageSection";
 import { UpdateTrackSwitchDialog } from "./UpdateTrackSwitchDialog";
 import { environmentIdsKey } from "~/state/environmentAtomList";
 import { environmentSessionStatesAtom } from "~/state/session";
@@ -154,19 +154,6 @@ const RESPONSE_STREAMING_MODE_LABELS: Record<ResponseStreamingMode, string> = {
 const RESPONSE_STREAMING_MODE_DESCRIPTIONS: Record<ResponseStreamingMode, string> = {
   turn: msg("Text appears once the agent finishes its turn."),
   paragraph: msg("Each paragraph or code block appears as soon as it is complete."),
-};
-
-const SIDEBAR_PROJECT_SORT_ORDER_LABELS: Record<SidebarProjectSortOrder, string> = {
-  updated_at: msg("Last user message"),
-  created_at: msg("Created at"),
-  manual: msg("Manual"),
-};
-const isSidebarProjectSortOrder = Schema.is(SidebarProjectSortOrder);
-
-const TIMESTAMP_FORMAT_LABELS = {
-  locale: msg("System default"),
-  "12-hour": msg("12-hour"),
-  "24-hour": msg("24-hour"),
 };
 
 const DIFF_LAYOUT_LABELS: Record<DiffLayout, string | Msg> = {
@@ -457,7 +444,6 @@ function AboutVersionSection() {
           }
         />
       ) : null}
-      {hasDesktopBridge ? <CliCommandSettingsRow /> : null}
       {switchChannel === null ? null : (
         <UpdateTrackSwitchDialog channel={switchChannel} onClose={() => setSwitchChannel(null)} />
       )}
@@ -530,7 +516,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt`Only when a thread needs you`]
       : []),
     ...(isElectron && !settings.hostRequestNotificationsEnabled
-      ? [gt`T3 Connect join requests`]
+      ? [gt`Eir Connect join requests`]
       : []),
     ...(settings.inAppNotificationsEnabled !== DEFAULT_UNIFIED_SETTINGS.inAppNotificationsEnabled
       ? [gt`In-app notifications`]
@@ -556,6 +542,21 @@ export function useSettingsRestore(onRestored?: () => void) {
       : []),
     ...(settings.autoResumeLimitedThreads !== DEFAULT_UNIFIED_SETTINGS.autoResumeLimitedThreads
       ? [gt`Resume after usage limits`]
+      : []),
+    ...(settings.agentIdleTimeout !== DEFAULT_UNIFIED_SETTINGS.agentIdleTimeout
+      ? [gt`Close idle agents`]
+      : []),
+    ...(settings.stuckRetryTimeout !== DEFAULT_UNIFIED_SETTINGS.stuckRetryTimeout
+      ? [gt`Stop a stuck retry`]
+      : []),
+    ...(settings.jobStallMinutes !== DEFAULT_UNIFIED_SETTINGS.jobStallMinutes
+      ? [gt`Check silent tasks`]
+      : []),
+    ...(settings.secretRequestTimeout !== DEFAULT_UNIFIED_SETTINGS.secretRequestTimeout
+      ? [gt`End unanswered secret requests`]
+      : []),
+    ...(settings.agentBrowserTabIdleTimeout !== DEFAULT_UNIFIED_SETTINGS.agentBrowserTabIdleTimeout
+      ? [gt`Close idle agent tabs`]
       : []),
     ...(settings.snoozeLimitedThreads !== DEFAULT_UNIFIED_SETTINGS.snoozeLimitedThreads
       ? [gt`Snooze until limits reset`]
@@ -764,6 +765,11 @@ export function useSettingsRestore(onRestored?: () => void) {
       sidebarAutoSettleKeepPullRequests: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleKeepPullRequests,
       sidebarAutoSettleOnMerge: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleOnMerge,
       autoResumeLimitedThreads: DEFAULT_UNIFIED_SETTINGS.autoResumeLimitedThreads,
+      agentIdleTimeout: DEFAULT_UNIFIED_SETTINGS.agentIdleTimeout,
+      stuckRetryTimeout: DEFAULT_UNIFIED_SETTINGS.stuckRetryTimeout,
+      jobStallMinutes: DEFAULT_UNIFIED_SETTINGS.jobStallMinutes,
+      secretRequestTimeout: DEFAULT_UNIFIED_SETTINGS.secretRequestTimeout,
+      agentBrowserTabIdleTimeout: DEFAULT_UNIFIED_SETTINGS.agentBrowserTabIdleTimeout,
       snoozeLimitedThreads: DEFAULT_UNIFIED_SETTINGS.snoozeLimitedThreads,
       snoozePresets: DEFAULT_UNIFIED_SETTINGS.snoozePresets,
       responseStreamingMode: DEFAULT_UNIFIED_SETTINGS.responseStreamingMode,
@@ -880,194 +886,113 @@ export function GeneralSettingsPanel() {
   const setting = useSearchableSetting();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const lastEnabledProjectGroupingMode = useRef<SidebarProjectGroupingMode>(
-    readLastEnabledProjectGroupingMode(),
-  );
-  const languageValue = SUPPORTED_LOCALES.includes(settings.language)
-    ? settings.language
-    : SYSTEM_LANGUAGE;
+  const { connectedEnvironments, configPending } = useSettingsScope();
+  const hasServerTargets = connectedEnvironments.length > 0;
+  const hasDesktopBridge = typeof window !== "undefined" && window.desktopBridge !== undefined;
 
   return (
     <SettingsPageContainer>
-      <SettingsSection id="notifications" title={gt`Notifications`}>
-        <NotificationSettings />
-        <SettingsRow
-          {...setting("notifications-only-when-needed")}
-          description={<T>Approvals, questions and failures. Finished turns stay quiet.</T>}
-          control={
-            <Switch
-              checked={settings.notificationsOnlyWhenNeeded}
-              disabled={settings.notificationMode === "off"}
-              onCheckedChange={(checked) =>
-                updateSettings({ notificationsOnlyWhenNeeded: checked })
-              }
-              aria-label={gt`Only when a thread needs you`}
-            />
-          }
-        />
-        <SettingsRow
-          {...setting("in-app-notifications")}
-          description={
-            <T>
-              Show a toast when another thread finishes, fails, or needs input or approval while
-              this app has focus.
-            </T>
-          }
-          control={
-            <Switch
-              checked={settings.inAppNotificationsEnabled}
-              onCheckedChange={(checked) => updateSettings({ inAppNotificationsEnabled: checked })}
-              aria-label={gt`In-app notifications`}
-            />
-          }
-        />
-        {isElectron ? (
-          <SettingsRow
-            {...setting("host-request-notifications")}
-            description={
-              <T>
-                Show a notification when a machine asks to join. Dismissing or rejecting a request
-                silences new notifications for 24 hours.
-              </T>
-            }
-            control={
-              <Switch
-                checked={settings.hostRequestNotificationsEnabled}
-                onCheckedChange={(checked) =>
-                  updateSettings({ hostRequestNotificationsEnabled: checked })
-                }
-                aria-label={gt`T3 Connect join requests`}
-              />
-            }
-          />
-        ) : null}
+      {isElectron && !isMacPlatform(navigator.platform) ? (
+        <SettingsSection id="startup" title={gt`Startup`}>
+          <KeepRunningInTrayRow />
+        </SettingsSection>
+      ) : null}
+
+      <SettingsSection id="display" title={gt`Language and region`}>
+        <LanguageSettingRow />
+        <TimeFormatSettingRow />
       </SettingsSection>
 
-      <SettingsSection id="sidebar" title={gt`Sidebar`}>
-        <SidebarNavigationSettings />
+      <SettingsSection id="privacy" title={gt`Privacy`}>
+        <TelemetrySettings />
+      </SettingsSection>
+
+      {hasDesktopBridge ? (
+        <SettingsSection id="commands" title={gt`Commands`}>
+          <CliCommandSettingsRow />
+        </SettingsSection>
+      ) : null}
+
+      <SettingsSection id="after-restart" title={gt`After a restart`}>
         <SettingsRow
-          {...setting("project-grouping")}
-          description={<T>Combine matching repositories across environments.</T>}
+          {...setting("continue-threads-after-server-update")}
+          serverScoped
+          settingKeys={["continueThreadsAfterServerUpdate"]}
+          description={gt`Automatically resume interrupted threads after an update, crash, or machine restart on the selected environments.`}
+          status={
+            !configPending && !hasServerTargets
+              ? gt`All selected connected environments must support restart continuation.`
+              : undefined
+          }
           resetAction={
-            settings.sidebarProjectGroupingMode !==
-            DEFAULT_UNIFIED_SETTINGS.sidebarProjectGroupingMode ? (
+            hasServerTargets &&
+            settings.continueThreadsAfterServerUpdate !==
+              DEFAULT_UNIFIED_SETTINGS.continueThreadsAfterServerUpdate ? (
               <SettingResetButton
-                ariaLabel={gt`Reset project grouping to default`}
+                ariaLabel={gt`Reset continue threads after restarts to default`}
                 onClick={() =>
                   updateSettings({
-                    sidebarProjectGroupingMode: DEFAULT_UNIFIED_SETTINGS.sidebarProjectGroupingMode,
+                    continueThreadsAfterServerUpdate:
+                      DEFAULT_UNIFIED_SETTINGS.continueThreadsAfterServerUpdate,
                   })
                 }
               />
             ) : null
           }
           control={
-            <Switch
-              checked={isProjectGroupingEnabled(settings.sidebarProjectGroupingMode)}
-              onCheckedChange={(checked) => {
-                if (!checked && settings.sidebarProjectGroupingMode !== "separate") {
-                  lastEnabledProjectGroupingMode.current = settings.sidebarProjectGroupingMode;
-                  rememberEnabledProjectGroupingMode(settings.sidebarProjectGroupingMode);
-                }
-                updateSettings({
-                  sidebarProjectGroupingMode: projectGroupingModeFromToggle(
-                    checked,
-                    lastEnabledProjectGroupingMode.current,
-                  ),
-                });
-              }}
-              aria-label={gt`Project grouping`}
+            <ScopedSwitch
+              settingKeys={["continueThreadsAfterServerUpdate"]}
+              checked={settings.continueThreadsAfterServerUpdate}
+              disabled={!hasServerTargets}
+              onCheckedChange={(checked) =>
+                updateSettings({ continueThreadsAfterServerUpdate: Boolean(checked) })
+              }
+              aria-label={gt`Continue threads after restarts`}
             />
           }
         />
         <SettingsRow
-          {...setting("project-order")}
-          description={<T>Order of projects in the sidebar project picker and command palette.</T>}
+          serverScoped
+          settingKeys={["keepAwakeWhileAgentsWork"]}
+          {...setting("keep-awake-while-agents-work")}
+          description={gt`Stop the computer from going to sleep while agents are working, and let it sleep once they finish. Closing a laptop lid still puts it to sleep.`}
           resetAction={
-            settings.sidebarProjectSortOrder !==
-            DEFAULT_UNIFIED_SETTINGS.sidebarProjectSortOrder ? (
+            settings.keepAwakeWhileAgentsWork !==
+            DEFAULT_UNIFIED_SETTINGS.keepAwakeWhileAgentsWork ? (
               <SettingResetButton
-                ariaLabel={gt`Reset project order to default`}
+                ariaLabel={gt`Reset keep awake while agents work to default`}
                 onClick={() =>
                   updateSettings({
-                    sidebarProjectSortOrder: DEFAULT_UNIFIED_SETTINGS.sidebarProjectSortOrder,
+                    keepAwakeWhileAgentsWork: DEFAULT_UNIFIED_SETTINGS.keepAwakeWhileAgentsWork,
                   })
                 }
               />
             ) : null
           }
           control={
-            <Select
-              value={settings.sidebarProjectSortOrder}
-              onValueChange={(value) => {
-                if (isSidebarProjectSortOrder(value)) {
-                  updateSettings({ sidebarProjectSortOrder: value });
-                }
-              }}
-            >
-              <SelectTrigger
-                size="sm"
-                className="w-full sm:w-auto sm:min-w-44!"
-                aria-label={gt`Project order`}
-              >
-                <SelectValue>
-                  {m(SIDEBAR_PROJECT_SORT_ORDER_LABELS[settings.sidebarProjectSortOrder])}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectPopup align="end" alignItemWithTrigger={false}>
-                {SidebarProjectSortOrder.literals.map((sortOrder) => (
-                  <SelectItem hideIndicator key={sortOrder} value={sortOrder}>
-                    {m(SIDEBAR_PROJECT_SORT_ORDER_LABELS[sortOrder])}
-                  </SelectItem>
-                ))}
-              </SelectPopup>
-            </Select>
-          }
-        />
-        <SettingsRow
-          {...setting("working-shelf")}
-          description={
-            <T>
-              Fold working and monitoring threads into a Working section. They return to the top of
-              the inbox when they need you. The boring sidebar in Labs has no Working section.
-            </T>
-          }
-          resetAction={
-            settings.sidebarWorkingShelfEnabled !==
-            DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfEnabled ? (
-              <SettingResetButton
-                ariaLabel={gt`Reset working section to default`}
-                onClick={() =>
-                  updateSettings({
-                    sidebarWorkingShelfEnabled: DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfEnabled,
-                  })
-                }
-              />
-            ) : null
-          }
-          control={
-            <Switch
-              checked={settings.sidebarWorkingShelfEnabled}
+            <ScopedSwitch
+              settingKeys={["keepAwakeWhileAgentsWork"]}
+              checked={settings.keepAwakeWhileAgentsWork}
               onCheckedChange={(checked) =>
-                updateSettings({ sidebarWorkingShelfEnabled: Boolean(checked) })
+                updateSettings({ keepAwakeWhileAgentsWork: Boolean(checked) })
               }
-              aria-label={gt`Working section`}
+              aria-label={gt`Keep awake while agents work`}
             />
           }
         />
       </SettingsSection>
 
-      <SettingsSection id="confirmations" title={gt`Confirmations`}>
+      <SettingsSection id="confirmations" title={gt`Confirm first`}>
         <SettingsRow
-          {...setting("unpin-confirmation")}
-          description={<T>Ask before unpinning a thread from the pinned section.</T>}
+          {...setting("delete-confirmation")}
+          description={<T>Ask before deleting a thread and its chat history.</T>}
           resetAction={
-            settings.confirmThreadUnpin !== DEFAULT_UNIFIED_SETTINGS.confirmThreadUnpin ? (
+            settings.confirmThreadDelete !== DEFAULT_UNIFIED_SETTINGS.confirmThreadDelete ? (
               <SettingResetButton
-                ariaLabel={gt`Reset unpin confirmation to default`}
+                ariaLabel={gt`Reset delete confirmation to default`}
                 onClick={() =>
                   updateSettings({
-                    confirmThreadUnpin: DEFAULT_UNIFIED_SETTINGS.confirmThreadUnpin,
+                    confirmThreadDelete: DEFAULT_UNIFIED_SETTINGS.confirmThreadDelete,
                   })
                 }
               />
@@ -1075,11 +1000,11 @@ export function GeneralSettingsPanel() {
           }
           control={
             <Switch
-              checked={settings.confirmThreadUnpin}
+              checked={settings.confirmThreadDelete}
               onCheckedChange={(checked) =>
-                updateSettings({ confirmThreadUnpin: Boolean(checked) })
+                updateSettings({ confirmThreadDelete: Boolean(checked) })
               }
-              aria-label={gt`Confirm thread unpinning`}
+              aria-label={gt`Confirm thread deletion`}
             />
           }
         />
@@ -1111,31 +1036,6 @@ export function GeneralSettingsPanel() {
           }
         />
         <SettingsRow
-          {...setting("delete-confirmation")}
-          description={<T>Ask before deleting a thread and its chat history.</T>}
-          resetAction={
-            settings.confirmThreadDelete !== DEFAULT_UNIFIED_SETTINGS.confirmThreadDelete ? (
-              <SettingResetButton
-                ariaLabel={gt`Reset delete confirmation to default`}
-                onClick={() =>
-                  updateSettings({
-                    confirmThreadDelete: DEFAULT_UNIFIED_SETTINGS.confirmThreadDelete,
-                  })
-                }
-              />
-            ) : null
-          }
-          control={
-            <Switch
-              checked={settings.confirmThreadDelete}
-              onCheckedChange={(checked) =>
-                updateSettings({ confirmThreadDelete: Boolean(checked) })
-              }
-              aria-label={gt`Confirm thread deletion`}
-            />
-          }
-        />
-        <SettingsRow
           {...setting("terminal-close-confirmation")}
           description={<T>Ask before closing terminals and stopping their running processes.</T>}
           resetAction={
@@ -1157,6 +1057,31 @@ export function GeneralSettingsPanel() {
                 updateSettings({ confirmTerminalClose: Boolean(checked) })
               }
               aria-label={gt`Confirm terminal closing`}
+            />
+          }
+        />
+        <SettingsRow
+          {...setting("unpin-confirmation")}
+          description={<T>Ask before unpinning a thread from the pinned section.</T>}
+          resetAction={
+            settings.confirmThreadUnpin !== DEFAULT_UNIFIED_SETTINGS.confirmThreadUnpin ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset unpin confirmation to default`}
+                onClick={() =>
+                  updateSettings({
+                    confirmThreadUnpin: DEFAULT_UNIFIED_SETTINGS.confirmThreadUnpin,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.confirmThreadUnpin}
+              onCheckedChange={(checked) =>
+                updateSettings({ confirmThreadUnpin: Boolean(checked) })
+              }
+              aria-label={gt`Confirm thread unpinning`}
             />
           }
         />
@@ -1203,128 +1128,6 @@ export function GeneralSettingsPanel() {
             }
           />
         ) : null}
-      </SettingsSection>
-
-      <SettingsSection id="display" title={gt`Display`}>
-        <SettingsRow
-          {...setting("usage-limits-show-used")}
-          description={
-            <T>
-              Fill usage limit bars from 0% to 100% used instead of draining the remaining
-              allowance.
-            </T>
-          }
-          resetAction={
-            settings.usageLimitsShowUsed !== DEFAULT_UNIFIED_SETTINGS.usageLimitsShowUsed ? (
-              <SettingResetButton
-                ariaLabel={gt`Reset usage limit bar direction to default`}
-                onClick={() =>
-                  updateSettings({
-                    usageLimitsShowUsed: DEFAULT_UNIFIED_SETTINGS.usageLimitsShowUsed,
-                  })
-                }
-              />
-            ) : null
-          }
-          control={
-            <Switch
-              checked={settings.usageLimitsShowUsed}
-              onCheckedChange={(checked) =>
-                updateSettings({ usageLimitsShowUsed: Boolean(checked) })
-              }
-              aria-label={gt`Show usage consumed`}
-            />
-          }
-        />
-        <SettingsRow
-          {...setting("language")}
-          description={<T>System default follows your browser or OS language.</T>}
-          resetAction={
-            settings.language !== DEFAULT_UNIFIED_SETTINGS.language ? (
-              <SettingResetButton
-                ariaLabel={gt`Reset language to default`}
-                onClick={() =>
-                  updateSettings({
-                    language: DEFAULT_UNIFIED_SETTINGS.language,
-                  })
-                }
-              />
-            ) : null
-          }
-          control={
-            <Select
-              value={languageValue}
-              onValueChange={(value) => {
-                if (value) {
-                  updateSettings({ language: value });
-                }
-              }}
-            >
-              <SelectTrigger size="sm" className="w-full sm:w-40" aria-label={gt`Language`}>
-                <SelectValue>
-                  {languageValue === SYSTEM_LANGUAGE
-                    ? m(TIMESTAMP_FORMAT_LABELS.locale)
-                    : nativeLanguageName(languageValue)}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectPopup align="end" alignItemWithTrigger={false}>
-                <SelectItem hideIndicator value={SYSTEM_LANGUAGE}>
-                  {m(TIMESTAMP_FORMAT_LABELS.locale)}
-                </SelectItem>
-                {SUPPORTED_LOCALES.map((locale) => (
-                  <SelectItem hideIndicator key={locale} value={locale}>
-                    {nativeLanguageName(locale)}
-                  </SelectItem>
-                ))}
-              </SelectPopup>
-            </Select>
-          }
-        />
-        <SettingsRow
-          {...setting("time-format")}
-          description={<T>System default follows your browser or OS clock preference.</T>}
-          resetAction={
-            settings.timestampFormat !== DEFAULT_UNIFIED_SETTINGS.timestampFormat ? (
-              <SettingResetButton
-                ariaLabel={gt`Reset time format to default`}
-                onClick={() =>
-                  updateSettings({
-                    timestampFormat: DEFAULT_UNIFIED_SETTINGS.timestampFormat,
-                  })
-                }
-              />
-            ) : null
-          }
-          control={
-            <Select
-              value={settings.timestampFormat}
-              onValueChange={(value) => {
-                if (value === "locale" || value === "12-hour" || value === "24-hour") {
-                  updateSettings({ timestampFormat: value });
-                }
-              }}
-            >
-              <SelectTrigger size="sm" className="w-full sm:w-40" aria-label={gt`Timestamp format`}>
-                <SelectValue>{m(TIMESTAMP_FORMAT_LABELS[settings.timestampFormat])}</SelectValue>
-              </SelectTrigger>
-              <SelectPopup align="end" alignItemWithTrigger={false}>
-                <SelectItem hideIndicator value="locale">
-                  {m(TIMESTAMP_FORMAT_LABELS.locale)}
-                </SelectItem>
-                <SelectItem hideIndicator value="12-hour">
-                  {m(TIMESTAMP_FORMAT_LABELS["12-hour"])}
-                </SelectItem>
-                <SelectItem hideIndicator value="24-hour">
-                  {m(TIMESTAMP_FORMAT_LABELS["24-hour"])}
-                </SelectItem>
-              </SelectPopup>
-            </Select>
-          }
-        />
-      </SettingsSection>
-
-      <SettingsSection id="privacy" title={gt`Privacy & telemetry`}>
-        <TelemetrySettings />
       </SettingsSection>
     </SettingsPageContainer>
   );
@@ -2300,6 +2103,22 @@ export function ThreadsSettingsPanel() {
         />
       </SettingsSection>
 
+      <SettingsSection title={gt`Archive`}>
+        <SettingsRow
+          title={gt`Archived threads`}
+          description={gt`Restore or delete threads you archived.`}
+          control={
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void navigate({ to: "/settings/archived" })}
+            >
+              {gt`Open`}
+            </Button>
+          }
+        />
+      </SettingsSection>
+
       {hasServerTargets ? (
         <SettingsSection id="auto-settle" title={gt`Auto-settle`}>
           <SettingsRow
@@ -2398,6 +2217,15 @@ export function ThreadsSettingsPanel() {
               }
             />
           ) : null}
+        </SettingsSection>
+      ) : null}
+
+      {hasServerTargets && !isProjectScope ? (
+        <SettingsSection id="time-limits" title={gt`Time limits`}>
+          <TimeLimitSettingRow settingKey="agentIdleTimeout" />
+          <TimeLimitSettingRow settingKey="stuckRetryTimeout" />
+          <JobStallSettingRow />
+          <TimeLimitSettingRow settingKey="secretRequestTimeout" />
         </SettingsSection>
       ) : null}
 
@@ -2584,10 +2412,10 @@ const AGENT_FEEDBACK_MODE_LABELS: Record<AgentFeedbackMode, string> = {
 const AGENT_FEEDBACK_MODE_DESCRIPTIONS: Record<AgentFeedbackMode, string> = {
   off: msg("Agents send no feedback to the T3 team."),
   "on-request": msg(
-    "When you ask, agents show you a short report about Talos and send it to the T3 team if you approve.",
+    "When you ask, agents show you a short report about Eir and send it to the T3 team if you approve.",
   ),
   auto: msg(
-    "Agents also report Talos problems they hit on their own, such as a T3 tool that failed.",
+    "Agents also report Eir problems they hit on their own, such as an Eir tool that failed.",
   ),
 };
 
@@ -2652,10 +2480,9 @@ export function MaintenanceSettingsPanel() {
   const gt = useGT();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const { scope, environment, connectedEnvironments, configPending } = useSettingsScope();
+  const { scope, environment } = useSettingsScope();
   const environmentId = environment?.environmentId ?? null;
   const isEnvironmentScope = scope.environmentIds.length === 1 && environmentId !== null;
-  const hasServerTargets = connectedEnvironments.length > 0;
 
   return (
     <SettingsPageContainer>
@@ -2689,77 +2516,13 @@ export function MaintenanceSettingsPanel() {
             />
           }
         />
-        <SettingsRow
-          {...setting("continue-threads-after-server-update")}
-          serverScoped
-          settingKeys={["continueThreadsAfterServerUpdate"]}
-          description={gt`Automatically resume interrupted threads after an update, crash, or machine restart on the selected environments.`}
-          status={
-            !configPending && !hasServerTargets
-              ? gt`All selected connected environments must support restart continuation.`
-              : undefined
-          }
-          resetAction={
-            hasServerTargets &&
-            settings.continueThreadsAfterServerUpdate !==
-              DEFAULT_UNIFIED_SETTINGS.continueThreadsAfterServerUpdate ? (
-              <SettingResetButton
-                ariaLabel={gt`Reset continue threads after restarts to default`}
-                onClick={() =>
-                  updateSettings({
-                    continueThreadsAfterServerUpdate:
-                      DEFAULT_UNIFIED_SETTINGS.continueThreadsAfterServerUpdate,
-                  })
-                }
-              />
-            ) : null
-          }
-          control={
-            <ScopedSwitch
-              settingKeys={["continueThreadsAfterServerUpdate"]}
-              checked={settings.continueThreadsAfterServerUpdate}
-              disabled={!hasServerTargets}
-              onCheckedChange={(checked) =>
-                updateSettings({ continueThreadsAfterServerUpdate: Boolean(checked) })
-              }
-              aria-label={gt`Continue threads after restarts`}
-            />
-          }
-        />
       </SettingsSection>
 
       <SettingsSection id="background" title={gt`Background activity`}>
         <BackgroundActivitySettingsRow />
-        <SettingsRow
-          serverScoped
-          settingKeys={["keepAwakeWhileAgentsWork"]}
-          {...setting("keep-awake-while-agents-work")}
-          description={gt`Stop the computer from going to sleep while agents are working, and let it sleep once they finish. Closing a laptop lid still puts it to sleep.`}
-          resetAction={
-            settings.keepAwakeWhileAgentsWork !==
-            DEFAULT_UNIFIED_SETTINGS.keepAwakeWhileAgentsWork ? (
-              <SettingResetButton
-                ariaLabel={gt`Reset keep awake while agents work to default`}
-                onClick={() =>
-                  updateSettings({
-                    keepAwakeWhileAgentsWork: DEFAULT_UNIFIED_SETTINGS.keepAwakeWhileAgentsWork,
-                  })
-                }
-              />
-            ) : null
-          }
-          control={
-            <ScopedSwitch
-              settingKeys={["keepAwakeWhileAgentsWork"]}
-              checked={settings.keepAwakeWhileAgentsWork}
-              onCheckedChange={(checked) =>
-                updateSettings({ keepAwakeWhileAgentsWork: Boolean(checked) })
-              }
-              aria-label={gt`Keep awake while agents work`}
-            />
-          }
-        />
       </SettingsSection>
+
+      <StorageUsageSection />
 
       <StorageCleanupSections />
 
@@ -2788,6 +2551,8 @@ export function MaintenanceSettingsPanel() {
     </SettingsPageContainer>
   );
 }
+
+const SOURCE_URL = "https://github.com/ranganadhs/eir";
 
 export function AboutSettingsPanel() {
   const setting = useSearchableSetting();
@@ -2830,13 +2595,41 @@ export function AboutSettingsPanel() {
             />
           </>
         )}
-        <MobileAppSettingsRow />
+        {primaryEnvironmentId === null ? null : (
+          <ReleaseCheckRow environmentId={primaryEnvironmentId} />
+        )}
+        <SettingsRow
+          title={gt`Source code`}
+          description={gt`GitHub, ${{ repository: "ranganadhs/eir" }}`}
+          control={
+            <Button
+              render={<a href={SOURCE_URL} target="_blank" rel="noreferrer noopener" />}
+              size="sm"
+              variant="outline"
+            >
+              <T context="verb, opens a page">Open</T>
+            </Button>
+          }
+        />
+        <SettingsRow
+          title={gt`What changed`}
+          description={gt`Notes for every release`}
+          control={
+            <Button
+              render={<a href={DESKTOP_DOWNLOAD_URL} target="_blank" rel="noreferrer noopener" />}
+              size="sm"
+              variant="outline"
+            >
+              <T context="verb, opens a page">Open</T>
+            </Button>
+          }
+        />
         {primaryEnvironmentId === null ? null : (
           <SettingsRow
             {...setting("welcome-page")}
             description={gt`See your agents, import projects, and set up your phone.`}
             control={
-              // The agents hash opens setup itself, past the first-run sign-in step.
+              // The agents hash opens setup itself, not the whole welcome flow.
               <Button
                 size="sm"
                 variant="outline"
@@ -2854,7 +2647,7 @@ export function AboutSettingsPanel() {
           {...setting("privacy-policy")}
           description={
             telemetryOff === undefined
-              ? gt`How we handle your data, including the pseudonymous product usage data Talos collects.`
+              ? gt`How we handle your data, including the pseudonymous product usage data Eir collects.`
               : gt`How we handle your data. ${{ telemetryOff }}`
           }
           control={
@@ -2869,7 +2662,7 @@ export function AboutSettingsPanel() {
         />
         <SettingsRow
           {...setting("open-source-licenses")}
-          description={gt`Notices for dependencies, assets, and optional tools used by Talos.`}
+          description={gt`Notices for dependencies, assets, and optional tools used by Eir.`}
           control={
             <Button
               render={<Link to="/settings/open-source-licenses" />}

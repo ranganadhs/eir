@@ -15,6 +15,7 @@ import {
 import { useSearchableSetting } from "./settingsSearch";
 import { WorktreeCleanupSection, WorktreesDirectoryRow } from "./StorageSettings";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
+import { WorkspaceSettingsSections } from "../workspaces/WorkspaceSettingsSections";
 
 function StartFromRemoteRow() {
   const gt = useGT();
@@ -57,15 +58,15 @@ function StartFromRemoteRow() {
 export function WorktreesSettingsPanel() {
   const gt = useGT();
   const searchableSetting = useSearchableSetting();
-  const { scope } = useSettingsScope();
+  const { scope, environment } = useSettingsScope();
   const isProjectScope = scope.kind === "project" || scope.kind === "checkout";
 
   return (
     <SettingsPageContainer>
-      <SettingsSection
-        id="worktree-creation"
-        title={gt({ context: "settings section about creating worktrees" })`Creation`}
-      >
+      {!isProjectScope && environment ? (
+        <WorkspaceSettingsSections environmentId={environment.environmentId} />
+      ) : null}
+      <SettingsSection id="worktree-creation" title={gt`Worktrees`}>
         {!isProjectScope && <WorktreesDirectoryRow />}
         <StartFromRemoteRow />
         <AdvancedSettings targetIds={[searchableSetting("worktree-submodules").id]}>

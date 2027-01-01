@@ -210,7 +210,7 @@ const WEEKDAY_SHORT = [
   msg({ context: "two-letter Saturday" })`Sa`,
 ] as const;
 
-const WORKSPACE_MODE_LABELS: Record<WorkspaceMode, string> = {
+export const WORKSPACE_MODE_LABELS: Record<WorkspaceMode, string> = {
   worktree: msg("Create a new worktree"),
   root: msg("Use the project checkout"),
   existing_worktree: msg("Use a specific checkout"),
@@ -598,13 +598,14 @@ export function ScheduledTasksSettings(target: {
   );
 }
 
-const scheduledTaskCreatePermissionsAtom = environmentAtomList(
+export const scheduledTaskCreatePermissionsAtom = environmentAtomList(
   "web-scheduled-task-create-permissions",
   serverEnvironment.upsertScheduledTask.permissionAtom,
 );
 
-const scheduledTasksListAtom = environmentAtomList("web-scheduled-tasks-list", (environmentId) =>
-  serverEnvironment.scheduledTasksLive({ environmentId, input: {} }),
+export const scheduledTasksListAtom = environmentAtomList(
+  "web-scheduled-tasks-list",
+  (environmentId) => serverEnvironment.scheduledTasksLive({ environmentId, input: {} }),
 );
 
 function ScheduledTaskEnvironmentList({
@@ -1148,7 +1149,7 @@ function ScheduledTaskRow({
 const selectShellTitle = (shell: EnvironmentThreadShell | null) =>
   shell === null ? null : shell.title.trim();
 
-function ScheduledTaskThreadLink({
+export function ScheduledTaskThreadLink({
   environmentId,
   reference,
 }: {
@@ -1178,7 +1179,7 @@ function ScheduledTaskThreadLink({
   );
 }
 
-function WebhookDeliveriesDialog({
+export function WebhookDeliveriesDialog({
   environmentId,
   task,
   onClose,
@@ -1481,7 +1482,7 @@ function WebhookDeliveryMode({ environmentId }: { readonly environmentId: Enviro
   );
 }
 
-function ScheduledTaskEditorDialog({
+export function ScheduledTaskEditorDialog({
   finalFocus,
   initialEnvironmentId,
   task,
@@ -1888,7 +1889,7 @@ function ScheduledTaskEditorForm({
     if (schedule.type === "once" && !offersOnce) {
       reportFailure(
         gt`Once is not available here`,
-        gt`This environment runs an older Talos. Update it to schedule a one-time task, or pick another schedule.`,
+        gt`This environment runs an older Eir. Update it to schedule a one-time task, or pick another schedule.`,
       );
       return;
     }

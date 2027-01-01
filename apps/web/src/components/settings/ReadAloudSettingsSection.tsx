@@ -687,7 +687,7 @@ export function ReadAloudSettingsSection() {
     (entry) => entry.environmentId === settings.environmentId,
   );
   return (
-    <SettingsSection id="read-aloud-section" title={gt`Read aloud`}>
+    <SettingsSection id="read-aloud-section" title={gt`Listen to the Chief`}>
       <SettingsSearchTarget id="read-aloud">
         <SettingsRow
           title={gt`Speech provider`}
@@ -1023,7 +1023,7 @@ export function ReadAloudSettingsSection() {
                     ? readAloudController.stop()
                     : void readAloudController.start(
                         "read-aloud-preview",
-                        gt`This is Talos. Your agent’s response is ready to read aloud.`,
+                        gt`This is Eir. Your agent’s response is ready to read aloud.`,
                         settings,
                       )
                 }

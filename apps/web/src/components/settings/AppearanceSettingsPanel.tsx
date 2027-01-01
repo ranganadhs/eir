@@ -1,3 +1,4 @@
+import { SidebarSettingsSection } from "./SidebarSettingsSection";
 import type { CSSProperties } from "react";
 import { useState } from "react";
 import { msg, useGT, useMessages, type Msg } from "gt-react";
@@ -555,6 +556,7 @@ export function AppearanceSettingsPanel() {
       </SettingsSection>
 
       <TypographySection />
+      <SidebarSettingsSection />
     </SettingsPageContainer>
   );
 }

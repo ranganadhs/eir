@@ -419,7 +419,7 @@ function ConnectionsSettingsContent({
   // The map is the page's main view where there is room; the list is its equivalent everywhere.
   const roomForMap = useMediaQuery("md");
   const [pickedEnvironmentsView, setPickedEnvironmentsView] = useState<"map" | "list" | null>(null);
-  const environmentsView = roomForMap ? (pickedEnvironmentsView ?? "map") : "list";
+  const environmentsView = roomForMap ? (pickedEnvironmentsView ?? "list") : "list";
   const [removingSavedEnvironmentId, setRemovingSavedEnvironmentId] =
     useState<EnvironmentId | null>(null);
   const [isUpdatingDesktopServerExposure, setIsUpdatingDesktopServerExposure] = useState(false);
@@ -684,7 +684,7 @@ function ConnectionsSettingsContent({
     }
   };
 
-  // Removing a T3 Connect route preserves account registration; use a separate dialog pointing to
+  // Removing an Eir Connect route preserves account registration; use a separate dialog pointing to
   // deregistration.
   const [pendingT3ConnectRemoval, setPendingT3ConnectRemoval] =
     useState<EnvironmentPresentation | null>(null);
@@ -983,7 +983,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
         {desktopWslState.enabled ? (
           <SettingsRow
             title={gt`WSL only`}
-            description={gt`Run only the WSL backend. Talos restarts when this changes.`}
+            description={gt`Run only the WSL backend. Eir restarts when this changes.`}
             className="bg-muted/20 pl-7 sm:pl-8"
             control={
               <Switch
@@ -1047,7 +1047,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
             }
           />
         ) : desktopServerExposureState ? (
-          gt`Only this machine can connect, plus your own devices when T3 Connect is on.`
+          gt`Only this machine can connect, plus your own devices when Eir Connect is on.`
         ) : (
           gt`Loading…`
         )
@@ -1155,10 +1155,8 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
           ) : null}
           <SettingsSection
             {...searchableSetting("connections-environment")}
-            title={
-              accessEnvironment?.label ??
-              (desktopBridge ? gt`This machine` : gt`Primary environment`)
-            }
+            title={gt`How devices connect`}
+            description={accessEnvironment?.label}
             icon={
               <EnvironmentMachineIcon
                 aria-hidden
@@ -1340,8 +1338,8 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                 </AlertDialogTitle>
                 <AlertDialogDescription>
                   {pendingDesktopServerExposureMode === "network-accessible"
-                    ? gt`Let your other devices connect to Talos over the network. Pair devices to give them access. Talos will restart.`
-                    : gt`Devices connected over your local network will disconnect. Existing tunnels, such as T3 Connect or Tailscale HTTPS, keep working. Talos will restart.`}
+                    ? gt`Let your other devices connect to Eir over the network. Pair devices to give them access. Eir will restart.`
+                    : gt`Devices connected over your local network will disconnect. Existing tunnels, such as Eir Connect or Tailscale HTTPS, keep working. Eir will restart.`}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -1399,15 +1397,15 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                 <AlertDialogDescription>
                   {pendingWslChange?.kind === "disable"
                     ? pendingWslChange.wasWslOnly
-                      ? gt`Talos will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL.`
-                      : gt`The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in Talos until you re-enable WSL.`
+                      ? gt`Eir will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL.`
+                      : gt`The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in Eir until you re-enable WSL.`
                     : pendingWslChange?.kind === "distro"
-                      ? gt`Talos will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.`
+                      ? gt`Eir will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.`
                       : pendingWslChange?.kind === "enable"
                         ? gt`Run the WSL backend alongside the Windows one, or stop the Windows backend and use only WSL? You can change this later from Settings.`
                         : pendingWslChange?.nextValue
-                          ? gt`Talos will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again.`
-                          : gt`Talos will restart and bring the Windows backend back up alongside WSL.`}
+                          ? gt`Eir will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again.`
+                          : gt`Eir will restart and bring the Windows backend back up alongside WSL.`}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -1495,7 +1493,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                   <T>Disable Tailscale HTTPS?</T>
                 </AlertDialogTitle>
                 <AlertDialogDescription>
-                  <T>Talos will restart the local backend without Tailscale Serve.</T>
+                  <T>Eir will restart the local backend without Tailscale Serve.</T>
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -1536,7 +1534,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                 </DialogTitle>
                 <DialogDescription>
                   <T>
-                    Talos will restart the local backend with Tailscale Serve enabled and ask
+                    Eir will restart the local backend with Tailscale Serve enabled and ask
                     Tailscale to proxy HTTPS traffic to this backend.
                   </T>
                 </DialogDescription>
@@ -1627,7 +1625,8 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
       ) : null}
       <SettingsSection
         {...searchableSetting("remote-environments")}
-        title={gt`Environments`}
+        title={gt`Computers`}
+        description={gt`Other machines that run Eir.`}
         titleAction={
           roomForMap ? (
             <ToggleGroup
@@ -1696,6 +1695,22 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
           />
         ) : (
           <>
+            {primaryEnvironment === null ? null : (
+              <SettingsRow
+                title={
+                  <span className="flex items-center gap-2">
+                    <EnvironmentMachineIcon
+                      aria-hidden
+                      kind={resolveEnvironmentMachineKind(primaryServerConfig)}
+                      className="size-4 text-muted-foreground"
+                    />
+                    {gt`This machine`}
+                  </span>
+                }
+                description={primaryEnvironment.label}
+                control={<span className="text-sm font-medium">{gt`In use`}</span>}
+              />
+            )}
             {listedEnvironments.map((environment, index) => {
               const showPinnedHeading = hasPinnedListedEnvironments && index === 0;
               const showOtherHeading =

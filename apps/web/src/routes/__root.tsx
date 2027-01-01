@@ -37,6 +37,10 @@ import { SshPasswordPromptDialog } from "../components/desktop/SshPasswordPrompt
 import { SnapShotCoordinator } from "../components/desktop/SnapShotCoordinator";
 import { DesktopAppActivationCoordinator } from "../components/desktop/DesktopAppActivationCoordinator";
 import { DesktopWebLinkCoordinator } from "../components/desktop/DesktopWebLinkCoordinator";
+import { MeetingPopupCoordinator } from "../components/meetingPopup/MeetingPopupCoordinator";
+import { ReminderCoordinator } from "../components/messages/ReminderCoordinator";
+import { SignedOutCoordinator } from "../components/agents/SignedOutCoordinator";
+import { UpstreamReleaseCoordinator } from "../components/workspaces/UpstreamReleaseCoordinator";
 import { RunningThreadKeepAlive } from "../components/desktop/RunningThreadKeepAlive";
 import { ReopenClosedViewShortcut } from "../components/ReopenClosedViewShortcut";
 import { isShellLessPage } from "../components/sidebar/mainAppLocation";
@@ -212,6 +216,10 @@ function RootRouteBranch() {
       <ConnectOnboardingDialog />
       <SshPasswordPromptDialog />
       <SnapShotCoordinator />
+      <MeetingPopupCoordinator />
+      <ReminderCoordinator />
+      <SignedOutCoordinator />
+      <UpstreamReleaseCoordinator />
       <ReopenClosedViewShortcut />
       {/* Each of these draws in the window the user works in when it opens: see DialogWindow. */}
       <ConfirmDialogHost />

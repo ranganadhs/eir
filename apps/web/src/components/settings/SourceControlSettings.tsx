@@ -587,7 +587,6 @@ export function SourceControlSettingsPanel() {
 
   return (
     <SettingsPageContainer>
-      <ProjectDefaultsSettings category="source-control" />
       {environmentId === null && !configPending ? (
         <SettingsSection id={searchableSetting("source-control").id} title={gt`Server environment`}>
           <p className="px-4 py-3 text-sm text-muted-foreground">
@@ -612,32 +611,15 @@ export function SourceControlSettingsPanel() {
         </>
       ) : hasDiscoveryItems ? (
         <>
-          {hasVersionControlSystems ? (
-            <SettingsSection
-              id={searchableSetting("source-control").id}
-              title={
-                <>
-                  {gt`Version Control`}
-                  {environmentSuffix}
-                </>
-              }
-              headerAction={scanButton}
-            >
-              {result.versionControlSystems.map((item) => (
-                <DiscoveryItemRow key={`vcs:${item.kind}`} item={item} />
-              ))}
-            </SettingsSection>
-          ) : null}
-
           {result.sourceControlProviders.length > 0 ? (
             <SettingsSection
               id={hasVersionControlSystems ? undefined : searchableSetting("source-control").id}
               title={
                 hasVersionControlSystems ? (
-                  gt`Source control providers`
+                  gt`Accounts`
                 ) : (
                   <>
-                    {gt`Source control providers`}
+                    {gt`Accounts`}
                     {environmentSuffix}
                   </>
                 )
@@ -665,6 +647,23 @@ export function SourceControlSettingsPanel() {
               ))}
             </SettingsSection>
           ) : null}
+
+          {hasVersionControlSystems ? (
+            <SettingsSection
+              id={searchableSetting("source-control").id}
+              title={
+                <>
+                  {gt`Version Control`}
+                  {environmentSuffix}
+                </>
+              }
+              headerAction={scanButton}
+            >
+              {result.versionControlSystems.map((item) => (
+                <DiscoveryItemRow key={`vcs:${item.kind}`} item={item} />
+              ))}
+            </SettingsSection>
+          ) : null}
         </>
       ) : (
         <EmptySourceControlDiscovery
@@ -673,6 +672,7 @@ export function SourceControlSettingsPanel() {
           onScan={handleScan}
         />
       )}
+      <ProjectDefaultsSettings category="source-control" />
       {environmentId === null ? null : (
         <IssueTrackerSettings key={environmentId} environmentId={environmentId} />
       )}

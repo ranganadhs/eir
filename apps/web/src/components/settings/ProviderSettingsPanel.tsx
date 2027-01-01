@@ -73,7 +73,7 @@ import * as Arr from "effect/Array";
 import * as Duration from "effect/Duration";
 import * as Result from "effect/Result";
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { InfoIcon, PlusIcon } from "lucide-react";
+import { ArrowLeftIcon, InfoIcon } from "lucide-react";
 import { type ComponentProps, useContext, useRef, useState, type ReactNode } from "react";
 import { getMessages, plural, T, useGT, useMessages, Var } from "gt-react";
 
@@ -103,7 +103,6 @@ import { useRelativeTimeState } from "../../hooks/useRelativeTimeState";
 import { ProviderUpdatesAction } from "../ProviderUpdatesAction";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
-import { ScrollArea } from "../ui/scroll-area";
 import {
   Empty,
   EmptyContent,
@@ -119,7 +118,7 @@ import { useManagedPolicy } from "~/state/managedPolicy";
 import { ExpandableText } from "./ExpandableText";
 import { IntervalSecondsField } from "./IntervalSecondsField";
 import { ProviderInstanceDetail } from "./ProviderInstanceDetail";
-import { ProviderInstanceRow } from "./ProviderInstanceRow";
+import { AgentListRow, MoreAgentsRow } from "./AgentListRow";
 import { useSecretSources } from "./SecretSourceInput";
 import { TextGeneratorsSettings } from "./TextGeneratorsSettings";
 import { UsageProviderSettings } from "./UsageProviderSettings";
@@ -129,6 +128,7 @@ import { CodexSetupSection, CodexManagedRuntimeFields } from "./CodexSetupSectio
 import { providerClients } from "./providerDriverMeta";
 import { useSearchableSetting } from "./settingsSearch";
 import { CompactIdleThreadsRow } from "./SettingsPanels";
+import { ShortenOutputSettingRow } from "./ShortenOutputSettingRow";
 import { durationToSeconds, PROVIDER_HEALTH_INTERVAL_STEP_SECONDS } from "./SettingsPanels.logic";
 import {
   PolicyTooltip,
@@ -256,7 +256,7 @@ export function ProviderSettingsPanel({
   projectIds,
 }: {
   readonly environmentId: EnvironmentId;
-  /** The open provider, or undefined for the first one. */
+  /** The open provider, or undefined for the list. */
   readonly instanceId: ProviderInstanceId | undefined;
   readonly projectIds: readonly ProjectId[];
 }) {
@@ -347,7 +347,7 @@ export function EnvironmentProviderSettings({
 }: {
   readonly environmentId: EnvironmentId;
   readonly environmentLabel: string;
-  /** The open provider, or undefined for the first one. */
+  /** The open provider, or undefined for the list. */
   readonly openInstanceId?: ProviderInstanceId | undefined;
   readonly onOpenInstance: (instanceId: ProviderInstanceId | null) => void;
   readonly projectIds?: readonly ProjectId[];
@@ -526,9 +526,7 @@ export function EnvironmentProviderSettings({
 
   const rows = deriveProviderInstanceRows(settings, serverProviders, openInstanceId);
   // A provider that was asked for but is gone is not swapped for another account.
-  const openRow = rows.find(
-    (row) => openInstanceId === undefined || row.instanceId === openInstanceId,
-  );
+  const openRow = rows.find((row) => row.instanceId === openInstanceId);
 
   const updateInstance = useStableCallback(
     async (
@@ -655,7 +653,7 @@ export function EnvironmentProviderSettings({
   const renderRow = (row: ProviderInstanceRowModel) => {
     const enablement = enablementOf(row);
     return (
-      <ProviderInstanceRow
+      <AgentListRow
         key={row.instanceId}
         instance={row.explicitInstance ?? { driver: row.driver }}
         provider={serverProviders.find((candidate) => candidate.instanceId === row.instanceId)}
@@ -665,8 +663,7 @@ export function EnvironmentProviderSettings({
             : undefined
         }
         isUpdateDispatching={updatingProviderInstanceIds.has(row.instanceId)}
-        selected={row.instanceId === openRow?.instanceId}
-        onSelect={() => onOpenInstance(row.instanceId)}
+        onOpen={() => onOpenInstance(row.instanceId)}
       />
     );
   };
@@ -719,12 +716,62 @@ export function EnvironmentProviderSettings({
     </Alert>
   ) : null;
 
+  const addDialog =
+    isAddInstanceDialogOpen && !readOnly ? (
+      <AddProviderInstanceDialog
+        open
+        environmentId={environmentId}
+        environmentLabel={environmentLabel}
+        onOpenChange={(open) => {
+          setIsAddInstanceDialogOpen(open);
+          if (!open && createdInstanceId.current) onOpenInstance(createdInstanceId.current);
+        }}
+        // Opened once the dialog closes, since it may still be signing the new account in.
+        onCreated={(instanceId) => {
+          createdInstanceId.current = instanceId;
+        }}
+        signInAfterAdding={false}
+      />
+    ) : null;
+
+  if (openInstanceId !== undefined) {
+    return (
+      <>
+        {readOnlyNotice}
+        <Button
+          size="sm"
+          variant="ghost-muted"
+          className="self-start"
+          onClick={() => onOpenInstance(null)}
+        >
+          <ArrowLeftIcon />
+          <T>All agents</T>
+        </Button>
+        <SettingsGroup divided={false} className="overflow-hidden">
+          <div data-provider-detail className="min-w-0">
+            {openRow ? (
+              <div key={openRow.instanceId} className="space-y-6 py-4">
+                {renderOpenProvider(openRow)}
+              </div>
+            ) : (
+              <p className="px-3 py-6 text-sm text-muted-foreground sm:px-4">
+                <T>This provider is no longer available on this device.</T>
+              </p>
+            )}
+          </div>
+        </SettingsGroup>
+        {addDialog}
+      </>
+    );
+  }
+
   return (
     <>
       {readOnlyNotice}
       <SettingsSection
         {...searchableSetting("providers")}
-        variant="plain"
+        title={gt`Agents`}
+        description={gt`Sign in on each company’s own page.`}
         headerAction={
           <div className="flex min-w-0 items-center gap-2">
             <ProviderLastChecked
@@ -747,52 +794,13 @@ export function EnvironmentProviderSettings({
               label={gt`Refresh provider status`}
             />
             <ProviderUpdatesAction />
-            {canAddProvider ? (
-              <Button size="xs" variant="outline" onClick={openAddDialog}>
-                <PlusIcon />
-                <T>Add provider</T>
-              </Button>
-            ) : null}
           </div>
         }
       >
-        <SettingsGroup
-          divided={false}
-          className="overflow-hidden @min-[48rem]/providers:grid @min-[48rem]/providers:h-[min(48rem,calc(100dvh-16.5rem))] @min-[48rem]/providers:min-h-[28rem] @min-[48rem]/providers:grid-cols-[15rem_minmax(0,1fr)]"
-        >
-          {rows.length > 0 ? (
-            <div className="min-h-0 border-b border-border/60 @min-[48rem]/providers:border-r @min-[48rem]/providers:border-b-0">
-              <ScrollArea scrollFade chainVerticalScroll hideScrollbars radius="none">
-                <nav
-                  aria-label={gt`Providers`}
-                  className="flex w-max gap-0.5 p-1.5 @min-[48rem]/providers:w-full @min-[48rem]/providers:flex-col"
-                >
-                  {rows.map(renderRow)}
-                </nav>
-              </ScrollArea>
-            </div>
-          ) : null}
-          <div data-provider-detail className="min-w-0 @min-[48rem]/providers:min-h-0">
-            {openRow ? (
-              <ScrollArea
-                key={openRow.instanceId}
-                scrollFade
-                chainVerticalScroll
-                className="@min-[48rem]/providers:h-full"
-              >
-                <div className="space-y-6 py-4">{renderOpenProvider(openRow)}</div>
-              </ScrollArea>
-            ) : (
-              <p className="px-3 py-6 text-sm text-muted-foreground sm:px-4">
-                {rows.length > 0 ? (
-                  gt`This provider is no longer available on this device.`
-                ) : (
-                  <T>No providers yet. Add one to start working with an agent.</T>
-                )}
-              </p>
-            )}
-          </div>
-        </SettingsGroup>
+        <nav aria-label={gt`Providers`} className="divide-y divide-border">
+          {rows.map(renderRow)}
+        </nav>
+        {canAddProvider ? <MoreAgentsRow onOpen={openAddDialog} /> : null}
       </SettingsSection>
 
       <UsageProviderSettings
@@ -901,24 +909,10 @@ export function EnvironmentProviderSettings({
           }
         />
         <CompactIdleThreadsRow />
+        <ShortenOutputSettingRow />
       </SettingsSection>
 
-      {isAddInstanceDialogOpen && !readOnly ? (
-        <AddProviderInstanceDialog
-          open
-          environmentId={environmentId}
-          environmentLabel={environmentLabel}
-          onOpenChange={(open) => {
-            setIsAddInstanceDialogOpen(open);
-            if (!open && createdInstanceId.current) onOpenInstance(createdInstanceId.current);
-          }}
-          // Opened once the dialog closes, since it may still be signing the new account in.
-          onCreated={(instanceId) => {
-            createdInstanceId.current = instanceId;
-          }}
-          signInAfterAdding={false}
-        />
-      ) : null}
+      {addDialog}
     </>
   );
 }
@@ -1016,7 +1010,7 @@ function ProviderInstanceEntry({
         effectiveEnabled: projectOverrideEffectiveEnabled,
         disabled: projectOverrideDisabled,
         denial: projectOverrideDenied
-          ? gt`This environment does not support this setting. Update Talos on it.`
+          ? gt`This environment does not support this setting. Update Eir on it.`
           : undefined,
         onChange: (next: boolean) => actions.writeProjectOverride(instanceId, next),
         onReset: () => actions.writeProjectOverride(instanceId, undefined),
