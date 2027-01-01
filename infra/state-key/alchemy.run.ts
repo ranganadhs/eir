@@ -8,7 +8,7 @@ import * as Effect from "effect/Effect";
 /** The KMS alias the relay and task-cache stacks pass to `AWS.stateEncryption`. */
 export const STATE_KEY_ALIAS = "alias/t3code-alchemy-state";
 
-const REPOSITORY = "ranganadhs/talos";
+const REPOSITORY = "ranganadhs/eir";
 const GITHUB_OIDC_HOST = "token.actions.githubusercontent.com";
 
 /**
@@ -32,7 +32,7 @@ export default Alchemy.Stack(
   Effect.gen(function* () {
     // Losing the key loses every sealed secret, so it can never be planned away.
     const key = yield* AWS.KMS.Key("StateKey", {
-      description: "Encrypts secrets in Talos's Alchemy state (client-side, per-stage data keys)",
+      description: "Encrypts secrets in Eir's Alchemy state (client-side, per-stage data keys)",
       enableKeyRotation: true,
       deletionWindow: "30 days",
     }).pipe(RemovalPolicy.protect());

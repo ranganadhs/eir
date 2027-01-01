@@ -929,10 +929,10 @@ it.layer(layerTest)("ThreadSearch.searchOlderSettled", (it) => {
               {
                 tracker: IssueTrackerKind.make("github"),
                 host: "github.com",
-                scope: "ranganadhs/talos",
+                scope: "ranganadhs/eir",
                 key: "41",
                 projectId: project,
-                url: "https://github.com/ranganadhs/talos/issues/41",
+                url: "https://github.com/ranganadhs/eir/issues/41",
                 source: "manual",
                 linkedAt: DateTime.formatIso(old),
                 displayKey: "#41",

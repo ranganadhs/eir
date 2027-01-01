@@ -62,7 +62,7 @@ type InstallationError =
   | CodexInstallation.CodexInstallationError
   | VendorCliInstallation.VendorCliInstallationError;
 
-/** One instance's installer: T3's managed download, or the vendor's own script. */
+/** One instance's installer: Eir's managed download, or the vendor's own script. */
 interface InstallRoute {
   readonly start: Effect.Effect<ProviderInstallState, InstallationError>;
   readonly cancel: (operationId: string) => Effect.Effect<ProviderInstallState, InstallationError>;
@@ -218,7 +218,7 @@ const make = Effect.fn("makeProviderInstallation")(function* () {
         instanceId,
         operation,
         detail:
-          "This provider runs a custom executable. Clear Command in its settings to manage installation in Talos.",
+          "This provider runs a custom executable. Clear Command in its settings to manage installation in Eir.",
       });
     // The vendor scripts install into these folders, so their verify step must look there too.
     const env = yield* withVendorCliInstallPath(
@@ -357,7 +357,7 @@ const make = Effect.fn("makeProviderInstallation")(function* () {
         instanceId: input.instanceId,
         operation: "remove-install",
         detail:
-          "Talos did not install this CLI, so it cannot remove it. Use the vendor's uninstall steps.",
+          "Eir did not install this CLI, so it cannot remove it. Use the vendor's uninstall steps.",
       });
     }
     const entries = yield* readEntries(input.instanceId, "remove-install");

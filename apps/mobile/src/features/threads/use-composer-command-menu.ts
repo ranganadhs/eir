@@ -182,7 +182,7 @@ export function buildComposerSlashCommandItems(
       type: "slash-command",
       command: "wrapped",
       label: "/wrapped",
-      description: resolve(msg("Open your Talos Wrapped 2026")),
+      description: resolve(msg("Open your Eir Wrapped 2026")),
     });
   }
 

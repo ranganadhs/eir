@@ -90,7 +90,7 @@ export interface NewProviderOption extends Pick<
 
 const CHATGPT_KEY = "chatgpt";
 
-/** Codex on a ChatGPT account, with a runtime Talos installs and signs in itself. */
+/** Codex on a ChatGPT account, with a runtime Eir installs and signs in itself. */
 const CHATGPT_OPTION: NewProviderOption = {
   key: CHATGPT_KEY,
   driverKind: CODEX_DRIVER,
@@ -569,7 +569,7 @@ function missingProviderProgramsNote(
       ? msg`${{ provider }} isn't installed on ${{ environments: labels }}. You can install it there when you sign in.`
       : msg`${{ provider }} isn't installed on ${{ environments: labels }}. You can add it now, and it works there once it is.`;
   }
-  return unchecked ? msg`Talos checks whether ${{ provider }} is installed once you add it.` : null;
+  return unchecked ? msg`Eir checks whether ${{ provider }} is installed once you add it.` : null;
 }
 
 /**
@@ -612,7 +612,7 @@ function describeNewProvider(
 }
 
 export const MULTIPLE_ACCOUNTS_FAQ_URL =
-  "https://github.com/ranganadhs/talos/blob/main/docs/user/faq.md#can-i-add-a-bunch-of-accounts-for-one-provider";
+  "https://github.com/ranganadhs/eir/blob/main/docs/user/faq.md#can-i-add-a-bunch-of-accounts-for-one-provider";
 
 /** Whether an environment already has a signed-in account of a provider that discourages several. */
 export const hasSignedInAccount = (
@@ -918,7 +918,7 @@ export function newProviderNameProblem(
   return resolveProviderInstanceDisplayName({ instanceId, driver, displayName: name }) === name
     ? null
     : resolve(
-        msg`Talos uses the name ${{ name }} for the provider itself. Choose another one for this account.`,
+        msg`Eir uses the name ${{ name }} for the provider itself. Choose another one for this account.`,
       );
 }
 
@@ -1153,7 +1153,7 @@ export function newProviderEnvironmentNote(
 
 /**
  * What the sign-in step shows for an environment the provider was just added to: its account, if
- * Talos can sign it in, and how it is doing, if it can't or an agent failed its checks.
+ * Eir can sign it in, and how it is doing, if it can't or an agent failed its checks.
  */
 export function newProviderSignIn(
   { providers }: Pick<ProvidersEnvironment, "providers">,

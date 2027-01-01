@@ -537,7 +537,7 @@ function makeKiroAcpAdapterFlavor(options: KiroAdapterOptions): AcpAdapterFlavor
     // there would put the agent's own model back.
     ownedModelOptionIds: ["reasoningEffort", KIRO_AGENT_CONFIG_ID],
     // With Autopilot off (Supervised) Kiro asks the user to accept a turn's
-    // changes before it ends. T3's runtime policy answers its per-tool prompts
+    // changes before it ends. Eir's runtime policy answers its per-tool prompts
     // either way, and a runtime-mode change reopens the session to reapply it.
     sessionConfigForPolicy: (policy) => [
       { id: KIRO_AUTOPILOT_CONFIG_ID, value: kiroAutopilotValue(policy) },

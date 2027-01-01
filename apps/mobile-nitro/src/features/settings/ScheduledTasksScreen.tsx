@@ -663,7 +663,7 @@ function ScheduledTaskEditor(props: {
       void showAlert(
         m(msg("Once is not available here")),
         m(
-          msg`This environment runs an older ${{ product: "Talos" }}. Update it to schedule a one-time task, or pick another schedule.`,
+          msg`This environment runs an older ${{ product: "Eir" }}. Update it to schedule a one-time task, or pick another schedule.`,
         ),
       );
       return;

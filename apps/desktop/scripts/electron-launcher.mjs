@@ -13,10 +13,10 @@ const repoRoot = NodePath.resolve(desktopDir, "..", "..");
 const devBundleIdSuffix = NodePath.basename(repoRoot)
   .toLowerCase()
   .replaceAll(/[^a-z0-9]+/g, "");
-const APP_DISPLAY_NAME = isDevelopment ? "Talos (Dev)" : "Talos (Beta)";
+const APP_DISPLAY_NAME = isDevelopment ? "Eir (Dev)" : "Eir (Beta)";
 const APP_BUNDLE_ID = isDevelopment
-  ? `com.ranganadhs.talos.dev.${devBundleIdSuffix || "local"}`
-  : "com.ranganadhs.talos";
+  ? `com.ranganadhs.eir.dev.${devBundleIdSuffix || "local"}`
+  : "com.ranganadhs.eir";
 const APP_PROTOCOL_SCHEMES = isDevelopment ? ["t3code-dev"] : ["t3code"];
 const LAUNCHER_VERSION = 22;
 const developmentMacIconPngPath = NodePath.join(
@@ -268,8 +268,8 @@ function resolveMacBundleInfoPlistStrings(executableName) {
     CFBundleExecutable: executableName,
     CFBundleIconFile: "icon.icns",
     NSScreenCaptureUsageDescription:
-      "Talos captures the active window when you use the snapshot shortcut.",
-    NSDocumentsFolderUsageDescription: "Talos reads project files you open in the desktop app.",
+      "Eir captures the active window when you use the snapshot shortcut.",
+    NSDocumentsFolderUsageDescription: "Eir reads project files you open in the desktop app.",
   };
 }
 

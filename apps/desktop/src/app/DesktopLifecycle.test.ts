@@ -268,16 +268,16 @@ describe("DesktopLifecycle", () => {
         return yield* Deferred.await(relaunched);
       }).pipe(
         Effect.provide(layer),
-        Effect.provideService(HostProcess.ExecutablePath, "/opt/Talos/t3code"),
+        Effect.provideService(HostProcess.ExecutablePath, "/opt/Eir/t3code"),
         Effect.provideService(HostProcess.Arguments, [
-          "/opt/Talos/t3code",
+          "/opt/Eir/t3code",
           "--no-sandbox",
           "T3CODE://pair?token=spent",
           "t3code://new?prompt=hello",
         ]),
       );
 
-      assert.deepEqual(options, { execPath: "/opt/Talos/t3code", args: ["--no-sandbox"] });
+      assert.deepEqual(options, { execPath: "/opt/Eir/t3code", args: ["--no-sandbox"] });
     }),
   );
 

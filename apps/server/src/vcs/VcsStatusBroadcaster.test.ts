@@ -70,7 +70,7 @@ const remoteStatusWithPr: VcsStatusRemoteResult = {
   pr: {
     number: 2978,
     title: "[codex] Rewrite client connection architecture",
-    url: "https://github.com/ranganadhs/talos/pull/2978",
+    url: "https://github.com/ranganadhs/eir/pull/2978",
     baseRef: "main",
     headRef: "upstream-topic",
     state: "open",

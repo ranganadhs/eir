@@ -7,7 +7,7 @@ import * as McpToolAccess from "../../McpToolAccess.ts";
 import { HomeWidgetToolkit } from "./tools.ts";
 
 const PLACEMENT =
-  "Saved. On their phone, the user long-presses the Home Screen, adds the Talos widget, and picks this one by title. It updates when the Talos app syncs.";
+  "Saved. On their phone, the user long-presses the Home Screen, adds the Eir widget, and picks this one by title. It updates when the Eir app syncs.";
 
 const toFailure = (error: HomeWidgetError) =>
   new OrchestratorMcpFailure({ code: "invalid_request", message: error.message });

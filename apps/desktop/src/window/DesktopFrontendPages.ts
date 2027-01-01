@@ -24,7 +24,7 @@ export function pickerHtml(source: string, error?: string) {
     guide: GUIDE,
     title: escapeHtml(m(msg("Custom frontend"))),
     description: escapeHtml(
-      m(msg("Talos will load this frontend at startup. Switch back anytime from View.")),
+      m(msg("Eir will load this frontend at startup. Switch back anytime from View.")),
     ),
     label: escapeHtml(m(msg("Development server URL or build folder"))),
     browse: escapeHtml(m(msg("Browse…"))),
@@ -36,7 +36,7 @@ export function pickerHtml(source: string, error?: string) {
         ),
       ),
     ),
-    liability: escapeHtml(m(msg("Use at your own risk. Talos’ liability is limited."))),
+    liability: escapeHtml(m(msg("Use at your own risk. Eir’ liability is limited."))),
     termsLabel: escapeHtml(m(msg("Terms of Service"))),
     guideLabel: escapeHtml(m(msg("Custom frontend guide"))),
     cancel: escapeHtml(m(msg("Cancel"))),

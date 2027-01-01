@@ -5,11 +5,11 @@ package = JSON.parse(File.read(File.join(__dir__, 'package.json')))
 Pod::Spec.new do |s|
   s.name = 'T3HighlightsNative'
   s.version = package['version']
-  s.summary = 'Native @pierre/highlights syntax highlighter for Talos mobile.'
+  s.summary = 'Native @pierre/highlights syntax highlighter for Eir mobile.'
   s.description = 'Runs the @pierre/highlights lexers, compiled from WebAssembly to C with wasm2c.'
   s.homepage = 'https://t3tools.com'
   s.license = { :type => 'UNLICENSED' }
-  s.author = { 'Talos' => nil }
+  s.author = { 'Eir' => nil }
   s.platforms = { :ios => min_ios_version_supported }
   s.source = { :path => '.' }
   s.source_files = 'cpp/**/*.{c,cpp,h,hpp,inc}', 'Vendor/**/*.{c,h,inc}'

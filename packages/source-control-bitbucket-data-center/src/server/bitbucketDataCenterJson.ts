@@ -390,7 +390,7 @@ export const toCommit = (commit: typeof Commit.Type, baseUrl: string): PullReque
   ],
 });
 
-/** Bitbucket's emoticon shortcuts for the reactions Talos offers. */
+/** Bitbucket's emoticon shortcuts for the reactions Eir offers. */
 export const REACTION_EMOTICON: Readonly<Record<PullRequestReactionContent, string>> = {
   "thumbs-up": "thumbsup",
   "thumbs-down": "thumbsdown",

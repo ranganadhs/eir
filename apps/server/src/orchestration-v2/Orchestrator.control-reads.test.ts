@@ -4730,10 +4730,10 @@ it.effect("starts an agent pull request watch without reading runs Stop cannot h
         commandId: CommandId.make("agent-watch-history"),
         threadId,
         host: "github.com",
-        repository: "ranganadhs/talos",
+        repository: "ranganadhs/eir",
         number: 15,
         watching: true,
-        link: { url: "https://github.com/ranganadhs/talos/pull/15", source: "agent" },
+        link: { url: "https://github.com/ranganadhs/eir/pull/15", source: "agent" },
       }),
     );
     assert.isTrue(Exit.isSuccess(exit), String(exit));

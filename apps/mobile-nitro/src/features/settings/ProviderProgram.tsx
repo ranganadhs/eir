@@ -121,7 +121,7 @@ export function ProviderVersionSection({
   );
 }
 
-/** The program Talos downloads for a provider: its state, replacing it and removing it. */
+/** The program Eir downloads for a provider: its state, replacing it and removing it. */
 export function ProviderProgramSection({
   environment,
   provider,

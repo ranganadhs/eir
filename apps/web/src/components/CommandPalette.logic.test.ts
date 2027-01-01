@@ -353,7 +353,7 @@ describe("buildThreadActionItems", () => {
   });
 });
 
-it.each(["#10839", "https://github.com/ranganadhs/talos/pull/10839"])(
+it.each(["#10839", "https://github.com/ranganadhs/eir/pull/10839"])(
   "finds linked threads from PR query %s",
   (query) => {
     const items = buildThreadActionItems({
@@ -363,9 +363,9 @@ it.each(["#10839", "https://github.com/ranganadhs/talos/pull/10839"])(
           pullRequests: [
             {
               host: "github.com",
-              repository: "ranganadhs/talos",
+              repository: "ranganadhs/eir",
               number: 10839,
-              url: "https://github.com/ranganadhs/talos/pull/10839",
+              url: "https://github.com/ranganadhs/eir/pull/10839",
               source: "manual",
               linkedAt: "2026-09-08T00:00:00Z",
               snapshot: null,

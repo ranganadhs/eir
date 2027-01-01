@@ -1,6 +1,6 @@
 export const CLIENT_NAMES = [
-  "com.ranganadhs.Talos.SnapShot",
-  "com.ranganadhs.Talos.Development.SnapShot",
+  "com.ranganadhs.Eir.SnapShot",
+  "com.ranganadhs.Eir.Development.SnapShot",
 ];
 
 export function isWaylandSession(meta) {
@@ -42,7 +42,7 @@ export class CaptureService {
           break;
         }
       }
-      if (!allowed) throw new Error("Only Talos may request a snapshot.");
+      if (!allowed) throw new Error("Only Eir may request a snapshot.");
       const pid = options ? await this._getProcessId(sender) : undefined;
       this._checkSession();
       const snapshot = await this._takeSnapshot(options?.animate ?? false);

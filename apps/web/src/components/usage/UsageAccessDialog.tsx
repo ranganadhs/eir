@@ -153,7 +153,7 @@ function UsageAccessTitle() {
 }
 
 function UsageAccessIntro() {
-  return <T>Talos reads these from each agent, system-wide. Pick which agents to allow.</T>;
+  return <T>Eir reads these from each agent, system-wide. Pick which agents to allow.</T>;
 }
 
 function UsageAccessActions({ choices }: { readonly choices: UsageAccessChoices }) {

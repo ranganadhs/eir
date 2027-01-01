@@ -121,7 +121,7 @@ const main = Effect.gen(function* () {
             ? {
                 alert_id: `smoke-${now}`,
                 alert_title: title,
-                alert_body: "Talos Android push test",
+                alert_body: "Eir Android push test",
                 alert_path: device.deepLink ?? "/",
               }
             : {}),

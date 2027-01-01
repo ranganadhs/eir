@@ -31,10 +31,10 @@ nonisolated enum T3IntentError: Error, CustomLocalizedStringResourceConvertible 
 
   var localizedStringResource: LocalizedStringResource {
     switch self {
-    case .appUnavailable: "Open Talos and try again."
-    case .timedOut: "Talos didn't answer in time. Check that your environment is connected."
+    case .appUnavailable: "Open Eir and try again."
+    case .timedOut: "Eir didn't answer in time. Check that your environment is connected."
     case .failed(let message?): "\(message)"
-    case .failed(nil): "Talos couldn't do that."
+    case .failed(nil): "Eir couldn't do that."
     }
   }
 }

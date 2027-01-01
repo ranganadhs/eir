@@ -745,7 +745,7 @@ const VCS_REMOTE_STATUS: VcsStatusRemoteResult = {
   pr: {
     number: 48500,
     title: "perf(wire): benchmark bidirectional RX+TX transfer across real handlers",
-    url: "https://github.com/ranganadhs/talos/pull/48500",
+    url: "https://github.com/ranganadhs/eir/pull/48500",
     baseRef: "main",
     headRef: "feat/wire-transfer-benchmarks",
     state: "open",
@@ -2299,7 +2299,7 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
       // Real PullRequestHttp.layer POST /api/pull-requests/diff.
       const prDiffPayload: PullRequestDiffInput = {
         projectId: BENCH_PROJECT_ID,
-        repository: "ranganadhs/talos",
+        repository: "ranganadhs/eir",
         number: 48500,
       };
       const prDiffHttp = yield* measureHttpPost({

@@ -165,7 +165,7 @@ const fixtures = [
   })),
   {
     id: "conventional-commits-title",
-    source: "ranganadhs/talos#40562: Conventional Commits style dropped the prefix from PR titles",
+    source: "ranganadhs/eir#40562: Conventional Commits style dropped the prefix from PR titles",
     launchArgs: undefined,
     titlePrefix: undefined,
     producedBy: undefined,
@@ -192,7 +192,7 @@ const fixtures = [
   {
     id: "empty-body-instructions",
     source:
-      "ranganadhs/talos#48743: custom instructions for an empty description still got Summary and Testing",
+      "ranganadhs/eir#48743: custom instructions for an empty description still got Summary and Testing",
     launchArgs: undefined,
     titlePrefix: undefined,
     producedBy: undefined,

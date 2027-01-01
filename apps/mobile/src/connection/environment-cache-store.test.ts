@@ -570,9 +570,9 @@ describe("mobile SQLite environment cache store", () => {
       );
       const link: ThreadPullRequestLink = {
         host: "github.com",
-        repository: "ranganadhs/talos",
+        repository: "ranganadhs/eir",
         number: 42,
-        url: "https://github.com/ranganadhs/talos/pull/42",
+        url: "https://github.com/ranganadhs/eir/pull/42",
         source: "agent",
         linkedAt: "2026-07-29T12:00:00.000Z",
         snapshot: null,

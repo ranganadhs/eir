@@ -176,8 +176,8 @@ function ActiveSshPasswordPrompt({
               <code>
                 <Var>{target}</Var>
               </code>
-              . Talos passes your response to the local SSH process and keeps it in memory to reuse
-              for this host. Talos does not write it to disk.
+              . Eir passes your response to the local SSH process and keeps it in memory to reuse
+              for this host. Eir does not write it to disk.
             </T>
           </DialogDescription>
         </DialogHeader>

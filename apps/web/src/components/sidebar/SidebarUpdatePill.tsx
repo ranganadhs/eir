@@ -515,7 +515,7 @@ function SidebarUpdateControl() {
       rows={everything.rows}
       notes={
         manualVersion
-          ? [gt`Update Talos to ${{ version: manualVersion }} manually on this machine.`]
+          ? [gt`Update Eir to ${{ version: manualVersion }} manually on this machine.`]
           : []
       }
       releaseNotes={

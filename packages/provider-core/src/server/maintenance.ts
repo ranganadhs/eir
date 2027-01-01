@@ -31,9 +31,9 @@ export interface ProviderMaintenanceCapabilities {
   readonly installPath?: string;
   /** Names the installation the launched command runs, alike across T3 servers and versions. */
   readonly commandPath?: string;
-  /** Displayed for manual updates; never executed by Talos. */
+  /** Displayed for manual updates; never executed by Eir. */
   readonly manualCommand?: string;
-  /** Updates a runtime Talos installed itself, used when there is no `update` command. */
+  /** Updates a runtime Eir installed itself, used when there is no `update` command. */
   readonly managedUpdate?: ProviderMaintenanceManagedAction;
 }
 

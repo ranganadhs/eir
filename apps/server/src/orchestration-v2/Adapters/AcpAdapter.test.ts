@@ -728,7 +728,7 @@ describe("AcpAdapter", () => {
       assert.equal(t2.terminal.status, "completed");
       assert.deepEqual(promptRuntimes, [1, 2], "the next turn runs on a fresh runtime");
       assert.include(promptTexts[1] ?? "", "<runtime_info>");
-      assert.include(promptTexts[1] ?? "", "Talos interaction mode: Default");
+      assert.include(promptTexts[1] ?? "", "Eir interaction mode: Default");
       assert.equal(watchedSessions.length, 2);
       assert.equal(watchedSessions[0], watchedSessions[1]);
 
@@ -817,7 +817,7 @@ describe("AcpAdapter", () => {
       assert.deepEqual(promptTexts.slice(3), ["continue"], "a turn resumes only once");
       assert.deepEqual(turnStarts, [undefined, watchedChecks[0], undefined, watchedChecks[2]]);
 
-      // A blank reply keeps the runtime, and may follow a T3 tool that worked.
+      // A blank reply keeps the runtime, and may follow an Eir tool that worked.
       blankReply = { blankReply: true };
       yield* acp.thread.turn("turn 3");
       const spawned = acp.spawnCount();
@@ -1044,9 +1044,9 @@ describe("AcpAdapter", () => {
 
         const firstDef = yield* runTurn("/src/app.ts crashes on startup.");
         assert.equal(firstDef.textBlockCount, 2);
-        assert.include(firstDef.prompt, "Talos interaction mode: Default");
-        assert.notInclude(firstDef.prompt, "## Talos browser");
-        assert.include(firstDef.prompt, "Talos orchestration");
+        assert.include(firstDef.prompt, "Eir interaction mode: Default");
+        assert.notInclude(firstDef.prompt, "## Eir browser");
+        assert.include(firstDef.prompt, "Eir orchestration");
         assert.include(firstDef.prompt, "<runtime_info>");
         assert.equal(firstDef.configWriteCount, 0);
 
@@ -1057,7 +1057,7 @@ describe("AcpAdapter", () => {
         const firstPlan = yield* runTurn("Plan this change.", {
           runtimePolicy: { interactionMode: "plan" },
         });
-        assert.include(firstPlan.prompt, "Talos interaction mode: Plan");
+        assert.include(firstPlan.prompt, "Eir interaction mode: Plan");
         assert.deepEqual(firstPlan.modeSets, [planModeId]);
         assert.include(
           (yield* runTurn("Continue planning.", { runtimePolicy: { interactionMode: "plan" } }))
@@ -1068,7 +1068,7 @@ describe("AcpAdapter", () => {
         const restored = yield* runTurn("Implement the change.", {
           runtimePolicy: { interactionMode: "default" },
         });
-        assert.include(restored.prompt, "Talos interaction mode: Default");
+        assert.include(restored.prompt, "Eir interaction mode: Default");
         assert.deepEqual(restored.modeSets, [buildModeId]);
 
         const switched = yield* runTurn("Switch models.", {
@@ -1084,9 +1084,9 @@ describe("AcpAdapter", () => {
     request: string,
   ) => {
     const text = blocks[0]?.text ?? "";
-    assert.include(text, "Talos interaction mode: Default");
-    assert.include(text, "## Talos browser");
-    assert.include(text, "Talos orchestration");
+    assert.include(text, "Eir interaction mode: Default");
+    assert.include(text, "## Eir browser");
+    assert.include(text, "Eir orchestration");
     assert.include(text, `<user_request>\n${request}\n</user_request>`);
     assert.include(blocks[1]?.text ?? "", "<runtime_info>");
   };
@@ -2588,7 +2588,7 @@ describe("AcpAdapter", () => {
             ),
           Array.from({ length: noticed }, () => ({
             message:
-              "MCP servers skipped: linear, sentry\n\nThis agent does not accept MCP servers that connect over HTTP, so Talos left them out of this session. Local command servers and signed-in servers routed through the MCP gateway still work.",
+              "MCP servers skipped: linear, sentry\n\nThis agent does not accept MCP servers that connect over HTTP, so Eir left them out of this session. Local command servers and signed-in servers routed through the MCP gateway still work.",
             level: "warning" as const,
           })),
         );
@@ -2798,7 +2798,7 @@ describe("AcpAdapter", () => {
                     sources: [
                       { type: "url", url: "https://t3.codes" },
                       { type: "url", url: "https://t3.codes" },
-                      { type: "url", url: "https://github.com/ranganadhs/talos" },
+                      { type: "url", url: "https://github.com/ranganadhs/eir" },
                     ],
                   },
                   id: "grok-web-search",
@@ -2811,9 +2811,9 @@ describe("AcpAdapter", () => {
                 rawInput: { variant: "WebFetch", url: "https://t3.codes" },
                 rawOutput: {
                   type: "WebFetch",
-                  Content: { url: "https://t3.codes", content: "Talos page" },
+                  Content: { url: "https://t3.codes", content: "Eir page" },
                 },
-                content: [{ type: "content", content: { type: "text", text: "Talos page" } }],
+                content: [{ type: "content", content: { type: "text", text: "Eir page" } }],
               }),
               u.done("antigravity-shell", {
                 title: "run_command",
@@ -2975,7 +2975,7 @@ describe("AcpAdapter", () => {
           "completed",
           "Web search: t3 code",
           ["t3 code"],
-          [{ url: "https://t3.codes" }, { url: "https://github.com/ranganadhs/talos" }],
+          [{ url: "https://t3.codes" }, { url: "https://github.com/ranganadhs/eir" }],
         ],
         [
           "antigravity-web-search",
@@ -3015,7 +3015,7 @@ describe("AcpAdapter", () => {
         (c) => c.type === "web_search" && c.nativeItemRef?.nativeId?.endsWith("grok-web-fetch"),
       );
       assert.deepEqual(fetchItem?.type === "web_search" ? fetchItem.results : null, [
-        { url: "https://t3.codes", snippet: "Talos page" },
+        { url: "https://t3.codes", snippet: "Eir page" },
       ]);
       assert.equal(fetchItem?.title, "Fetch: https://t3.codes");
 

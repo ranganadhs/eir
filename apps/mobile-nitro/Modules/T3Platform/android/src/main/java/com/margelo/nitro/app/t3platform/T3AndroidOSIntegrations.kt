@@ -383,8 +383,8 @@ internal object T3AndroidAppShortcutsStore {
         }
         val iconResId = appContext.resources.getIdentifier(iconResName, "drawable", appContext.packageName)
         val builder = ShortcutInfoCompat.Builder(appContext, item.id)
-          .setShortLabel(item.title.take(25).ifBlank { "Talos" })
-          .setLongLabel(item.title.take(60).ifBlank { "Talos" })
+          .setShortLabel(item.title.take(25).ifBlank { "Eir" })
+          .setLongLabel(item.title.take(60).ifBlank { "Eir" })
           .setIntent(launchIntent)
         if (iconResId != 0) {
           builder.setIcon(IconCompat.createWithResource(appContext, iconResId))

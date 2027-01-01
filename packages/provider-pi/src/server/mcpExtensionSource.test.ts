@@ -101,20 +101,20 @@ describe("Pi orchestration prompt section", () => {
       assert.isTrue(result!.systemPrompt.startsWith(`${event.systemPrompt}\n\n`));
       assert.include(result!.systemPrompt, "orchestrator_capabilities");
       assert.include(result!.systemPrompt, PULL_REQUEST_LINKING_INSTRUCTIONS);
-      assert.include(result!.systemPrompt, "## Talos browser");
+      assert.include(result!.systemPrompt, "## Eir browser");
       const withoutBrowser = await loadMcpBridge();
       assert.notInclude(
         (await withoutBrowser.handlers.get("before_agent_start")!(event, {
           ui: { notify: assert.fail },
         }))!.systemPrompt,
-        "## Talos browser",
+        "## Eir browser",
       );
       const sections = {};
       await hook(
         { systemPrompt: "base", systemPromptOptions: { sections } },
         { ui: { notify: assert.fail } },
       );
-      assert.include(JSON.stringify(sections), "## Talos browser");
+      assert.include(JSON.stringify(sections), "## Eir browser");
     }
   });
 
@@ -750,7 +750,7 @@ describe("Pi background compaction", () => {
         model: big,
         ui: { setStatus: (key: string, text?: string) => statuses.push([key, text]) },
       };
-      // Silent until T3 asks, so a session with background compaction off sees nothing new.
+      // Silent until Eir asks, so a session with background compaction off sees nothing new.
       handlers.get("agent_start")!({}, ctx);
       assert.deepEqual(statuses, []);
       await (

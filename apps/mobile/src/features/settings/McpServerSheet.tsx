@@ -164,7 +164,7 @@ export function McpServerSheet(props: {
           ? gt`Add an MCP server`
           : mode.kind === "edit"
             ? gt`Edit ${{ server: mode.name }}`
-            : gt`Add ${{ server: mode.name }} to Talos`
+            : gt`Add ${{ server: mode.name }} to Eir`
       }
       fullHeight
       open={finished === null}
@@ -210,7 +210,7 @@ export function McpServerSheet(props: {
     >
       <SheetFormScrollView ref={scroll}>
         {mode.kind === "add" ? (
-          <ListSection title={gt`How Talos reaches it`} separated>
+          <ListSection title={gt`How Eir reaches it`} separated>
             <ListChoiceRow
               label={gt`Command`}
               selected={!http}
@@ -239,7 +239,7 @@ export function McpServerSheet(props: {
             }
             footer={[
               mode.kind === "import"
-                ? gt`Every agent gets it from Talos. The agent's own config stays as it is.`
+                ? gt`Every agent gets it from Eir. The agent's own config stays as it is.`
                 : listed.length > 1
                   ? gt`Every agent on the environments you choose gets it.`
                   : m(
@@ -254,7 +254,7 @@ export function McpServerSheet(props: {
                 : []),
               ...(mode.kind === "import" && mode.server.dropped.length > 0
                 ? [
-                    gt`Talos doesn't keep these settings: ${{ settings: mode.server.dropped.join(", ") }}.`,
+                    gt`Eir doesn't keep these settings: ${{ settings: mode.server.dropped.join(", ") }}.`,
                   ]
                 : []),
             ].join("\n")}
@@ -398,10 +398,10 @@ export function McpServerSheet(props: {
               footer={
                 draft.oauth.manual
                   ? [
-                      gt`Use a client you registered with the server, for servers such as Google's that don't let Talos register one.`,
+                      gt`Use a client you registered with the server, for servers such as Google's that don't let Eir register one.`,
                       gt`Set the issuer only if it isn't the server itself, and the token endpoint only if it isn't on the issuer's address.`,
                     ].join("\n")
-                  : gt`Talos registers a client itself when the server signs in with OAuth and allows it.`
+                  : gt`Eir registers a client itself when the server signs in with OAuth and allows it.`
               }
             >
               <ListChoiceRow

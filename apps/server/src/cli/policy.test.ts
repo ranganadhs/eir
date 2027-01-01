@@ -41,14 +41,14 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
           return yield* describeRunningServer(statePath, current);
         });
 
-      assert.include(yield* describeRunningServer(statePath, installed), "No Talos server");
+      assert.include(yield* describeRunningServer(statePath, installed), "No Eir server");
       assert.include(yield* running(installed), "loaded this policy.");
       assert.include(
         yield* running(yield* loaded("Other Corp")),
         "loaded Other Corp's policy from /etc/t3code/policy.json",
       );
-      assert.include(yield* running(null), "loaded no policy. Restart Talos");
-      assert.include(yield* running(installed, null), "Restart Talos to apply");
+      assert.include(yield* running(null), "loaded no policy. Restart Eir");
+      assert.include(yield* running(installed, null), "Restart Eir to apply");
       assert.include(yield* running(null, null), "runs without a policy, as installed");
       assert.include(yield* running(undefined), "does not report which policy it loaded");
     }),

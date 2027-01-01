@@ -50,7 +50,7 @@ export const buildInitialCursorProviderSnapshot = Effect.fn(
         version: null,
         status: "warning",
         auth: { status: "unknown" },
-        message: "Grok Build is disabled in Talos settings.",
+        message: "Grok Build is disabled in Eir settings.",
       },
     });
   }
@@ -219,7 +219,7 @@ export const checkCursorProviderStatus = Effect.fn("checkCursorProviderStatus")(
         version: null,
         status: "warning",
         auth: { status: "unknown" },
-        message: "Grok Build is disabled in Talos settings.",
+        message: "Grok Build is disabled in Eir settings.",
       },
     });
   }
@@ -270,8 +270,8 @@ export const checkCursorProviderStatus = Effect.fn("checkCursorProviderStatus")(
     } else if (failure.planRequired) {
       message =
         authenticationType === "browser"
-          ? "Grok Build needs a paid plan to run in Talos. Upgrade this account or sign in with a different one."
-          : "Grok Build needs a paid plan to run in Talos. Upgrade the account that owns CURSOR_API_KEY or use a key from a paid account.";
+          ? "Grok Build needs a paid plan to run in Eir. Upgrade this account or sign in with a different one."
+          : "Grok Build needs a paid plan to run in Eir. Upgrade the account that owns CURSOR_API_KEY or use a key from a paid account.";
     }
     return buildServerProvider({
       presentation: CURSOR_PRESENTATION,

@@ -13,9 +13,9 @@ const defaultInput = {
   platform: "darwin",
   processArch: "arm64",
   appVersion: "0.0.22",
-  appPath: "/Applications/Talos.app/Contents/Resources/app.asar",
+  appPath: "/Applications/Eir.app/Contents/Resources/app.asar",
   isPackaged: false,
-  resourcesPath: "/Applications/Talos.app/Contents/Resources",
+  resourcesPath: "/Applications/Eir.app/Contents/Resources",
   runningUnderArm64Translation: false,
 } satisfies DesktopEnvironment.MakeDesktopEnvironmentInput;
 
@@ -68,8 +68,8 @@ describe("DesktopEnvironment", () => {
       );
       const production = yield* makeEnvironment();
 
-      assert.equal(development.stateDir, "/Users/alice/.talos/dev");
-      assert.equal(production.stateDir, "/Users/alice/.talos/userdata");
+      assert.equal(development.stateDir, "/Users/alice/.eir/dev");
+      assert.equal(production.stateDir, "/Users/alice/.eir/userdata");
     }),
   );
 });

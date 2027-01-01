@@ -687,7 +687,7 @@ describe("withMessageSenderNote", () => {
     senderThreadId: ThreadId.make("t"),
   } as const;
   it.each([
-    [thread, "Hi", '[Talos: the agent in T3 thread "t" sent this message, not the user.]\n\nHi'],
+    [thread, "Hi", '[Eir: the agent in T3 thread "t" sent this message, not the user.]\n\nHi'],
     [thread, " /git/review staged", " /git/review staged"],
     [thread, "$deploy ship it", "$deploy ship it"],
     [
@@ -701,17 +701,17 @@ describe("withMessageSenderNote", () => {
         },
       },
       "Hi",
-      '[Talos: the agent in T3 thread "r" on linked environment "e" sent this message, not the user.]\n\nHi',
+      '[Eir: the agent in T3 thread "r" on linked environment "e" sent this message, not the user.]\n\nHi',
     ],
     [
       { createdBy: "user", creationSource: "web", scheduledTaskId: ScheduledTaskId.make("s") },
       "Hi",
-      '[Talos: scheduled task "s" sent this prompt, not the user typing in this chat.]\n\nHi',
+      '[Eir: scheduled task "s" sent this prompt, not the user typing in this chat.]\n\nHi',
     ],
     [
       { createdBy: "agent", creationSource: "mcp" },
       "Hi",
-      "[Talos: this message came through Talos's tools, not from the user typing in this chat.]\n\nHi",
+      "[Eir: this message came through Eir's tools, not from the user typing in this chat.]\n\nHi",
     ],
     [{ createdBy: "user", creationSource: "web" }, "Hi", "Hi"],
   ] as const)("labels %j's message %j for the provider", (message, text, expected) => {

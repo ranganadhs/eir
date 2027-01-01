@@ -47,7 +47,7 @@ interface ProviderSetupSectionProps {
   readonly readOnly: boolean;
   // The name the user sees, such as "Antigravity" or "Claude Code".
   readonly displayName: string;
-  // Antigravity can also download a runtime Talos manages, next to a CLI on PATH.
+  // Antigravity can also download a runtime Eir manages, next to a CLI on PATH.
   readonly managedRuntime?: boolean;
 }
 
@@ -105,7 +105,7 @@ export function ProviderSetupSection(
   );
 }
 
-/** The program a provider runs, and what Talos can do about it. */
+/** The program a provider runs, and what Eir can do about it. */
 function useProviderRuntime({
   environmentId,
   instanceId,
@@ -141,7 +141,7 @@ function useProviderRuntime({
     megabytes,
     m,
   );
-  // A provider that is off isn't checked, so only what Talos downloaded itself is known. The
+  // A provider that is off isn't checked, so only what Eir downloaded itself is known. The
   // page's header offers version updates.
   const offer =
     runtime.install !== null &&
@@ -295,7 +295,7 @@ function ProviderInstallationRow(
       : program.customBinary
         ? gt`Check the command below.`
         : provider.setup?.canInstall !== true
-          ? gt`Talos can't install it here. Install it yourself or set its command below.`
+          ? gt`Eir can't install it here. Install it yourself or set its command below.`
           : installerNote === null
             ? null
             : m(installerNote);

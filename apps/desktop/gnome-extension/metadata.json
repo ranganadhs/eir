@@ -1,8 +1,8 @@
 {
   "uuid": "snap-shot@t3.codes",
-  "name": "Talos SnapShots",
-  "description": "Allows Talos to capture the focused window, identify it for optional accessibility text, and animate it into Talos. Disable this extension to revoke access.",
+  "name": "Eir SnapShots",
+  "description": "Allows Eir to capture the focused window, identify it for optional accessibility text, and animate it into Eir. Disable this extension to revoke access.",
   "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
   "version": 3,
-  "url": "https://github.com/ranganadhs/talos"
+  "url": "https://github.com/ranganadhs/eir"
 }

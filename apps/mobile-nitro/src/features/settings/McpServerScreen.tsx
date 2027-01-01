@@ -149,7 +149,7 @@ function McpServerForm({ editor }: { readonly editor: Editor }) {
               ? m(msg("Add an MCP server"))
               : mode.kind === "edit"
                 ? m(msg`Edit ${{ server: mode.name }}`)
-                : m(msg`Add ${{ server: mode.name }} to Talos`),
+                : m(msg`Add ${{ server: mode.name }} to Eir`),
         }}
         confirm={{
           label: mode.kind === "edit" ? m(msg("Save")) : m(msg("Add server")),
@@ -160,7 +160,7 @@ function McpServerForm({ editor }: { readonly editor: Editor }) {
       />
       <SettingsPage lazy scrollTo={scrollTo}>
         {mode.kind === "add" ? (
-          <GroupedSection key="kind" title={m(msg("How Talos reaches it"))} separated>
+          <GroupedSection key="kind" title={m(msg("How Eir reaches it"))} separated>
             <ChoiceRow
               title={m(msg("Command"))}
               selected={!http}
@@ -185,7 +185,7 @@ function McpServerForm({ editor }: { readonly editor: Editor }) {
           }
           footer={[
             mode.kind === "import"
-              ? m(msg("Every agent gets it from Talos. The agent's own config stays as it is."))
+              ? m(msg("Every agent gets it from Eir. The agent's own config stays as it is."))
               : several
                 ? m(msg("Every agent on the environments you choose gets it."))
                 : m(
@@ -203,7 +203,7 @@ function McpServerForm({ editor }: { readonly editor: Editor }) {
             ...(mode.kind === "import" && mode.server.dropped.length > 0
               ? [
                   m(
-                    msg`Talos doesn't keep these settings: ${{ settings: mode.server.dropped.join(", ") }}.`,
+                    msg`Eir doesn't keep these settings: ${{ settings: mode.server.dropped.join(", ") }}.`,
                   ),
                 ]
               : []),
@@ -329,7 +329,7 @@ function McpServerForm({ editor }: { readonly editor: Editor }) {
                 ? [
                     m(
                       msg(
-                        "Use a client you registered with the server, for servers such as Google's that don't let Talos register one.",
+                        "Use a client you registered with the server, for servers such as Google's that don't let Eir register one.",
                       ),
                     ),
                     m(
@@ -340,7 +340,7 @@ function McpServerForm({ editor }: { readonly editor: Editor }) {
                   ].join("\n")
                 : m(
                     msg(
-                      "Talos registers a client itself when the server signs in with OAuth and allows it.",
+                      "Eir registers a client itself when the server signs in with OAuth and allows it.",
                     ),
                   )
             }

@@ -329,7 +329,7 @@ export const makeActivityState = (
 ): RelayAgentActivityState => ({
   environmentId,
   threadId: ThreadId.make(threadId),
-  projectTitle: "Talos",
+  projectTitle: "Eir",
   threadTitle: "Ship feature",
   phase: "running",
   headline: "Running tests",

@@ -34,8 +34,8 @@ function helperHtml(permission: MacPermission, icon: string) {
     title,
     icon: escapeHtml(icon),
     close: escapeHtml(m(msg("Close permission helper"))),
-    heading: escapeHtml(m(msg("↑ Drag Talos into the list above"))),
-    drag: escapeHtml(m(msg("Drag Talos to System Settings, or click to reveal in Finder"))),
+    heading: escapeHtml(m(msg("↑ Drag Eir into the list above"))),
+    drag: escapeHtml(m(msg("Drag Eir to System Settings, or click to reveal in Finder"))),
   });
 }
 
@@ -67,7 +67,7 @@ export class MacPermissionHelper {
     const appIcon = iconPaths
       .map((iconPath) => Electron.nativeImage.createFromPath(iconPath))
       .find((image) => !image.isEmpty());
-    if (!appIcon) throw new Error("The packaged Talos icon is missing.");
+    if (!appIcon) throw new Error("The packaged Eir icon is missing.");
     const icon = appIcon.resize({ width: 64, height: 64 });
     const window = new Electron.BrowserWindow({
       width: 560,

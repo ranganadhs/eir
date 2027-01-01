@@ -31,7 +31,7 @@ export interface EarlyLinuxElectronOptions {
 }
 
 export const resolveLinuxDesktopEntryName = (isDevelopment: boolean): string =>
-  isDevelopment ? "com.ranganadhs.Talos.Development.desktop" : "com.ranganadhs.Talos.desktop";
+  isDevelopment ? "com.ranganadhs.Eir.Development.desktop" : "com.ranganadhs.Eir.desktop";
 
 const trimNonEmpty = (value: string | undefined): string | null => {
   const trimmed = value?.trim();

@@ -23,10 +23,10 @@ export function addHomeWidgetToHomeScreen(
     m(msg("Add to Home Screen")),
     Platform.OS === "android"
       ? m(
-          msg`Touch and hold an empty spot on your Home Screen, tap Widgets, and add Custom Widget from Talos. Then choose “${{ title }}”.`,
+          msg`Touch and hold an empty spot on your Home Screen, tap Widgets, and add Custom Widget from Eir. Then choose “${{ title }}”.`,
         )
       : m(
-          msg`Touch and hold an empty spot on your Home Screen, tap Edit, then Add Widget. Search for Talos and add Custom Widget. Then touch and hold it, tap Edit Widget, and choose “${{ title }}”.`,
+          msg`Touch and hold an empty spot on your Home Screen, tap Edit, then Add Widget. Search for Eir and add Custom Widget. Then touch and hold it, tap Edit Widget, and choose “${{ title }}”.`,
         ),
     [{ title: m(msg("OK")), style: "cancel" }],
   );

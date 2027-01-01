@@ -1,9 +1,9 @@
 Pod::Spec.new do |s|
   s.name           = 'T3NativeControls'
   s.version        = '1.0.0'
-  s.summary        = 'Native UIKit controls for Talos mobile.'
+  s.summary        = 'Native UIKit controls for Eir mobile.'
   s.description    = 'UIKit-backed controls that match native iOS navigation chrome.'
-  s.author         = 'Talos'
+  s.author         = 'Eir'
   s.homepage       = 'https://t3tools.com'
   s.platforms      = {
     :ios => '18.0',

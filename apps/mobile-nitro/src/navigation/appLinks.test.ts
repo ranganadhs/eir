@@ -159,11 +159,11 @@ describe("parseAppLink", () => {
   it("extracts prompt-prefill query params for /new and /threads/:env/:id", () => {
     expect(
       parseAppLink(
-        "https://app.t3.codes/new?prompt=Fix+the+bug&repo=ranganadhs/talos&provider=codex&model=gpt-5",
+        "https://app.t3.codes/new?prompt=Fix+the+bug&repo=ranganadhs/eir&provider=codex&model=gpt-5",
       ),
     ).toEqual({
       kind: "new-chat",
-      promptSearch: "prompt=Fix+the+bug&repo=ranganadhs%2Ftalos&provider=codex&model=gpt-5",
+      promptSearch: "prompt=Fix+the+bug&repo=ranganadhs%2Feir&provider=codex&model=gpt-5",
     });
     expect(parseAppLink("t3code://threads/env-1/thread-1?prompt=Follow+up")).toEqual({
       kind: "thread",

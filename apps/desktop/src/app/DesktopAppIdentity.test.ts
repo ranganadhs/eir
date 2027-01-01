@@ -21,9 +21,9 @@ const defaultEnvironmentInput = {
   platform: "darwin",
   processArch: "arm64",
   appVersion: "1.2.3",
-  appPath: "/Applications/Talos.app/Contents/Resources/app.asar",
+  appPath: "/Applications/Eir.app/Contents/Resources/app.asar",
   isPackaged: true,
-  resourcesPath: "/Applications/Talos.app/Contents/Resources",
+  resourcesPath: "/Applications/Eir.app/Contents/Resources",
   runningUnderArm64Translation: false,
 } satisfies DesktopEnvironment.MakeDesktopEnvironmentInput;
 
@@ -130,7 +130,7 @@ const withIdentity = <A, E, R>(
               input.legacyPathProbeError
                 ? Effect.fail(input.legacyPathProbeError)
                 : Effect.succeed(
-                    input.legacyPathExists === true && /Talos \((Alpha|Dev)\)/.test(path),
+                    input.legacyPathExists === true && /Eir \((Alpha|Dev)\)/.test(path),
                   ),
             readFileString: () =>
               Effect.succeed(input.packageJson ?? '{"t3codeCommitHash":"abcdef1234567890"}'),
@@ -151,7 +151,7 @@ describe("DesktopAppIdentity", () => {
         const identity = yield* DesktopAppIdentity.DesktopAppIdentity;
         const userDataPath = yield* identity.resolveUserDataPath;
 
-        assert.equal(userDataPath, "/Users/alice/Library/Application Support/talos");
+        assert.equal(userDataPath, "/Users/alice/Library/Application Support/eir");
       }),
       { legacyPathExists: true },
     ),
@@ -173,9 +173,9 @@ describe("DesktopAppIdentity", () => {
 
           const runtimeName = calls.setName[0];
           assert.isDefined(runtimeName);
-          assert.equal(runtimeName, "Talos");
+          assert.equal(runtimeName, "Eir");
           assert.match(runtimeName.replaceAll(" ", ""), /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/);
-          assert.equal(calls.setAboutPanelOptions[0]?.applicationName, "Talos");
+          assert.equal(calls.setAboutPanelOptions[0]?.applicationName, "Eir");
         }),
         { calls, environment },
       );

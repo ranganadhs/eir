@@ -328,7 +328,7 @@ export class ExternalLauncherNoDesktopSessionError extends Schema.TaggedError<Ex
   },
 ) {
   override get message(): string {
-    return "File Explorer cannot open because the Talos server runs outside the Windows desktop session";
+    return "File Explorer cannot open because the Eir server runs outside the Windows desktop session";
   }
 }
 

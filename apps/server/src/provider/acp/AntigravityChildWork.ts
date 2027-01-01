@@ -2153,7 +2153,7 @@ export const readAntigravityChildrenAtWork = Effect.fn("readAntigravityChildrenA
 
 /**
  * `invoke_subagent` children and swarm workers of the session still alive, keyed by their launching
- * tool call id. Children outlive T3's process and the run that launched them; agy resumes them after
+ * tool call id. Children outlive Eir's process and the run that launched them; agy resumes them after
  * a restart and wakes them on `send_message` or a board post, so a later run adopts them from these
  * records. `parked` marks a launch whose workers all wait on `swarm_wait`.
  */

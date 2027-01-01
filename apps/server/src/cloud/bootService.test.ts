@@ -311,7 +311,7 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
                         platform === "win32"
                           ? "t3code-task.xml"
                           : platform === "darwin"
-                            ? "com.ranganadhs.talos.service.plist"
+                            ? "com.ranganadhs.eir.service.plist"
                             : "t3code.service",
                     }
                   : {}),
@@ -828,7 +828,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
     }),
   );
 
-  it.effect("restart and install leave a service that serves another T3 home alone", () =>
+  it.effect("restart and install leave a service that serves another Eir home alone", () =>
     Effect.gen(function* () {
       const { service, fs, baseDir, commands, makeService } = yield* makeHarness();
       const plan = yield* service.install();
@@ -1015,7 +1015,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
 
       expect(
         plan.unitPath.endsWith(
-          path.join("Library", "LaunchAgents", "com.ranganadhs.talos.service.plist"),
+          path.join("Library", "LaunchAgents", "com.ranganadhs.eir.service.plist"),
         ),
       ).toBe(true);
       expect(yield* fs.readFileString(plan.unitPath)).toContain(
@@ -1054,7 +1054,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
       expect((yield* service.status).installed).toBe(false);
       expect(commands.some((command) => command.startsWith("systemctl "))).toBe(false);
       // launchd can take 90s to bootout; the runner's 60s default could let bootstrap race it.
-      expect(timeouts.get("launchctl bootout --wait gui/501/com.ranganadhs.talos.service")).toEqual(
+      expect(timeouts.get("launchctl bootout --wait gui/501/com.ranganadhs.eir.service")).toEqual(
         Duration.seconds(120),
       );
     }),
@@ -1386,7 +1386,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
     }),
   );
 
-  it.effect("puts the runtime an update installs on PATH through a symlinked T3 home", () =>
+  it.effect("puts the runtime an update installs on PATH through a symlinked Eir home", () =>
     Effect.gen(function* () {
       const { makeService, fs, home, baseDir, runtime } = yield* makeHarness("darwin");
       const path = yield* Path.Path;
@@ -1492,7 +1492,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
     Effect.gen(function* () {
       const { service, control } = yield* makeHarness("darwin");
       yield* service.install();
-      control.failCommand = "launchctl bootout --wait gui/501/com.ranganadhs.talos.service";
+      control.failCommand = "launchctl bootout --wait gui/501/com.ranganadhs.eir.service";
 
       yield* service.install();
       expect((yield* service.status).current).toBe(true);

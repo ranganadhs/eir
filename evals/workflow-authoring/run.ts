@@ -57,7 +57,7 @@ const decodeResponse = Schema.decodeUnknownSync(
 );
 
 const instructions = [
-  "You write workflow definitions files for Talos. This is everything you know about them:",
+  "You write workflow definitions files for Eir. This is everything you know about them:",
   "",
   "<skill>",
   skill,

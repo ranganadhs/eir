@@ -10283,40 +10283,40 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
         yield* initRepoWithCommit(cwd);
         const driver = yield* GitVcsDriver.GitVcsDriver;
 
-        yield* git(cwd, ["remote", "add", "origin", "https://github.com/ranganadhs/talos.git"]);
+        yield* git(cwd, ["remote", "add", "origin", "https://github.com/ranganadhs/eir.git"]);
 
         const reusedForSsh = yield* driver.ensureRemote({
           cwd,
           preferredName: "ranganadhs",
-          url: "git@github.com:ranganadhs/talos.git",
+          url: "git@github.com:ranganadhs/eir.git",
         });
         assert.equal(reusedForSsh, "origin");
 
         const reusedForSshScheme = yield* driver.ensureRemote({
           cwd,
           preferredName: "ranganadhs",
-          url: "ssh://git@github.com/ranganadhs/talos",
+          url: "ssh://git@github.com/ranganadhs/eir",
         });
         assert.equal(reusedForSshScheme, "origin");
 
         const reusedForBareSshScheme = yield* driver.ensureRemote({
           cwd,
           preferredName: "ranganadhs",
-          url: "ssh://github.com/ranganadhs/talos",
+          url: "ssh://github.com/ranganadhs/eir",
         });
         assert.equal(reusedForBareSshScheme, "origin");
 
         const reusedForSshPort = yield* driver.ensureRemote({
           cwd,
           preferredName: "ranganadhs",
-          url: "ssh://git@github.com:22/ranganadhs/talos",
+          url: "ssh://git@github.com:22/ranganadhs/eir",
         });
         assert.equal(reusedForSshPort, "origin");
 
         const reusedForSshWithPort = yield* driver.ensureRemote({
           cwd,
           preferredName: "ranganadhs",
-          url: "ssh://git@github.com:22/ranganadhs/talos.git",
+          url: "ssh://git@github.com:22/ranganadhs/eir.git",
         });
         assert.equal(reusedForSshWithPort, "origin");
 

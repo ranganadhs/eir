@@ -1,8 +1,8 @@
 Pod::Spec.new do |s|
   s.name = 'T3VoiceTranscription'
   s.version = '1.0.0'
-  s.summary = 'Local recording conversion for Talos dictation.'
-  s.author = 'Talos'
+  s.summary = 'Local recording conversion for Eir dictation.'
+  s.author = 'Eir'
   s.homepage = 'https://t3tools.com'
   s.platform = :ios, '18.0'
   s.source = { :path => '.' }

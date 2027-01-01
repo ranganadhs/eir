@@ -1,13 +1,13 @@
-# Use Talos as your default browser
+# Use Eir as your default browser
 
-On macOS, you can set the Talos desktop app as your default web browser so links from other apps and local HTML files open directly in Talos.
+On macOS, you can set the Eir desktop app as your default web browser so links from other apps and local HTML files open directly in Eir.
 
 ## Enable
 
-Choose **Talos** in **System Settings → Desktop & Dock → Default web browser** (switch back there anytime).
+Choose **Eir** in **System Settings → Desktop & Dock → Default web browser** (switch back there anytime).
 
 ## How links open
 
-- If the active thread has its browser panel open, the link opens as a new tab there; otherwise Talos opens a new no-project thread with the browser panel maximized so you can ask an agent about the page right away.
-- Pull request links for connected projects open in the PR view (when **Open pull requests in Talos** is enabled).
+- If the active thread has its browser panel open, the link opens as a new tab there; otherwise Eir opens a new no-project thread with the browser panel maximized so you can ask an agent about the page right away.
+- Pull request links for connected projects open in the PR view (when **Open pull requests in Eir** is enabled).
 - [Prompt links](./prompt-links.md) to `app.t3.codes` open as a draft.

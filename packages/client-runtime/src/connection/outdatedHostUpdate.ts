@@ -114,7 +114,7 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
       return yield* new OutdatedHostUpdateError({
         environmentId,
         ...translatableMessage(
-          msg`Update Talos on ${{ host: descriptor.label }} manually; it cannot update itself.`,
+          msg`Update Eir on ${{ host: descriptor.label }} manually; it cannot update itself.`,
         ),
       });
     }
@@ -236,7 +236,7 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
       return yield* new OutdatedHostUpdateError({
         environmentId,
         ...translatableMessage(
-          msg`${{ host: descriptor.label }} did not come back on a compatible Talos version.`,
+          msg`${{ host: descriptor.label }} did not come back on a compatible Eir version.`,
         ),
       });
     }

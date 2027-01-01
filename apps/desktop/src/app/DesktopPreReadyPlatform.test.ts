@@ -94,7 +94,7 @@ describe("DesktopPreReadyPlatform", () => {
     let iconInstalled = false;
     let handler: string | undefined;
     const iconSource = "/tmp/.mount_T3/resources/app.asar/apps/desktop/prod-resources/icon.png";
-    const iconPath = "/xdg/icons/com.ranganadhs.Talos.desktop.png";
+    const iconPath = "/xdg/icons/com.ranganadhs.Eir.desktop.png";
     const iconBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
     readFileSyncMock.mockImplementation((path: string) => {
       if (path === iconSource) return iconBytes;
@@ -104,9 +104,8 @@ describe("DesktopPreReadyPlatform", () => {
       desktopName = name;
     });
     writeFileSyncMock.mockImplementation((path: string, contents: string | Buffer) => {
-      if (path === "/xdg/applications/com.ranganadhs.Talos.desktop")
-        desktopEntry = String(contents);
-      if (path === "/xdg/com.ranganadhs.Talos/open-url") handler = String(contents);
+      if (path === "/xdg/applications/com.ranganadhs.Eir.desktop") desktopEntry = String(contents);
+      if (path === "/xdg/com.ranganadhs.Eir/open-url") handler = String(contents);
       if (path === iconPath) iconInstalled = Buffer.compare(Buffer.from(contents), iconBytes) === 0;
     });
 
@@ -131,15 +130,15 @@ describe("DesktopPreReadyPlatform", () => {
           ),
         );
         const identity = yield* Effect.promise(() => portalIdentity);
-        assert.equal(identity.desktopName, "com.ranganadhs.Talos.desktop");
-        assert.include(identity.desktopEntry ?? "", "Exec=/xdg/com.ranganadhs.Talos/open-url %U");
+        assert.equal(identity.desktopName, "com.ranganadhs.Eir.desktop");
+        assert.include(identity.desktopEntry ?? "", "Exec=/xdg/com.ranganadhs.Eir/open-url %U");
         assert.include(identity.handler ?? "", "app='/Applications/current.AppImage'");
         assert.include(identity.handler ?? "", "T3CODE_HOME='/home/alice/.t3-desktop'");
-        assert.include(identity.desktopEntry ?? "", "Name=Talos");
+        assert.include(identity.desktopEntry ?? "", "Name=Eir");
         assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/t3code;");
         assert.include(
           identity.desktopEntry ?? "",
-          "Icon=/xdg/icons/com.ranganadhs.Talos.desktop.png",
+          "Icon=/xdg/icons/com.ranganadhs.Eir.desktop.png",
         );
         assert.equal(
           copyFileSyncMock.mock.calls.length,
@@ -156,8 +155,8 @@ describe("DesktopPreReadyPlatform", () => {
     ({ relaunchedByUpdater, restored }) => {
       vi.stubEnv("VITE_DEV_SERVER_URL", "");
       getSwitchValueMock.mockReturnValue("");
-      const entryPath = "/xdg/applications/com.ranganadhs.Talos.desktop";
-      const files = new Map([[entryPath, "Exec=/Applications/Talos-0.1.8-x86_64.AppImage %U\n"]]);
+      const entryPath = "/xdg/applications/com.ranganadhs.Eir.desktop";
+      const files = new Map([[entryPath, "Exec=/Applications/Eir-0.1.8-x86_64.AppImage %U\n"]]);
       readFileSyncMock.mockImplementation((path: string) => files.get(path) ?? "{}");
       writeFileSyncMock.mockImplementation((path: string, contents: string | Buffer) => {
         files.set(path, String(contents));
@@ -171,7 +170,7 @@ describe("DesktopPreReadyPlatform", () => {
               Layer.provide(
                 DesktopConfig.layerTest({
                   XDG_DATA_HOME: "/xdg",
-                  APPIMAGE: "/Applications/Talos-x86_64.AppImage",
+                  APPIMAGE: "/Applications/Eir-x86_64.AppImage",
                   APPIMAGE_SILENT_INSTALL: relaunchedByUpdater,
                 }),
               ),
@@ -179,13 +178,11 @@ describe("DesktopPreReadyPlatform", () => {
           );
           assert.deepEqual(
             symlinkSyncMock.mock.calls,
-            restored
-              ? [["Talos-x86_64.AppImage", "/Applications/Talos-0.1.8-x86_64.AppImage"]]
-              : [],
+            restored ? [["Eir-x86_64.AppImage", "/Applications/Eir-0.1.8-x86_64.AppImage"]] : [],
           );
           assert.include(
-            files.get("/xdg/com.ranganadhs.Talos/open-url"),
-            "app='/Applications/Talos-x86_64.AppImage'",
+            files.get("/xdg/com.ranganadhs.Eir/open-url"),
+            "app='/Applications/Eir-x86_64.AppImage'",
           );
         }),
       ).pipe(Effect.ensuring(Effect.sync(() => vi.unstubAllEnvs())));
@@ -196,7 +193,7 @@ describe("DesktopPreReadyPlatform", () => {
     vi.stubEnv("VITE_DEV_SERVER_URL", "");
     getSwitchValueMock.mockReturnValue("");
     const execPath = process.execPath;
-    process.execPath = "/opt/Talos (Beta)/t3code";
+    process.execPath = "/opt/Eir (Beta)/t3code";
     readlinkSyncMock.mockReturnValue(process.execPath);
 
     return Effect.scoped(
@@ -208,7 +205,7 @@ describe("DesktopPreReadyPlatform", () => {
           ),
         );
         const entry = writeFileSyncMock.mock.calls.find(([path]) => path.endsWith(".desktop"))?.[1];
-        assert.include(String(entry), "Exec=/xdg/com.ranganadhs.Talos/t3code %U");
+        assert.include(String(entry), "Exec=/xdg/com.ranganadhs.Eir/t3code %U");
       }),
     ).pipe(
       Effect.ensuring(
