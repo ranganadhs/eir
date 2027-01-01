@@ -43,10 +43,10 @@ const STORAGE_KEY = "t3code:theme";
 const MEDIA_QUERY = "(prefers-color-scheme: dark)";
 const DEFAULT_THEME_SNAPSHOT: ThemeSnapshot = {
   theme: INITIAL_THEME_ID,
-  resolvedTheme: "dark",
+  resolvedTheme: "light",
   systemDark: false,
   followSystem: false,
-  appearanceMode: "dark",
+  appearanceMode: "light",
   themeHalves: null,
 };
 

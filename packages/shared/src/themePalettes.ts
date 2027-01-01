@@ -1,4 +1,9 @@
+import { PANEL_PRINT_THEME } from "./panelPrintTheme.ts";
+
+export { PANEL_PRINT_THEME };
+
 export const BUILT_IN_THEME_IDS = [
+  "panel-print",
   "graphite",
   "t3-chat",
   "grove",
@@ -10,7 +15,7 @@ export const BUILT_IN_THEME_IDS = [
 export const MOBILE_DEFAULT_THEME_ID = "t3-code";
 
 /** The theme of a client whose user has not picked one. */
-export const INITIAL_THEME_ID = "graphite" satisfies BuiltInThemeId;
+export const INITIAL_THEME_ID = "panel-print" satisfies BuiltInThemeId;
 
 export const MOBILE_THEME_IDS = [MOBILE_DEFAULT_THEME_ID, ...BUILT_IN_THEME_IDS] as const;
 
@@ -850,6 +855,7 @@ export const IRIS_THEME: ThemeDefinition = {
 };
 
 export const BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [
+  PANEL_PRINT_THEME,
   GRAPHITE_THEME,
   T3_CHAT_THEME,
   GROVE_THEME,

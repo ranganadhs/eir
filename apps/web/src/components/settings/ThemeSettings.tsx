@@ -26,6 +26,7 @@ import {
   T3_CHAT_THEME,
   EMBER_THEME,
   GRAPHITE_THEME,
+  PANEL_PRINT_THEME,
   GROVE_THEME,
   IRIS_THEME,
   OCEAN_THEME,
@@ -58,6 +59,7 @@ import { ThemeWireframe } from "./ThemeWireframe";
 import { T, useGT, plural, part } from "gt-react";
 
 const MAINTAINER_THEMES: ReadonlyArray<ThemeDefinition> = [
+  PANEL_PRINT_THEME,
   GRAPHITE_THEME,
   T3_CHAT_THEME,
   GROVE_THEME,

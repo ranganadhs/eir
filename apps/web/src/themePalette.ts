@@ -48,6 +48,7 @@ import {
   GROVE_THEME,
   IRIS_THEME,
   OCEAN_THEME,
+  PANEL_PRINT_THEME,
   T3_CHAT_THEME,
   RESERVED_THEME_IDS,
   APP_THEME_VARIABLES,
@@ -76,6 +77,7 @@ import { applyThemeCss } from "./themeCss";
 import { themeServerEnvironmentThemesAtom } from "./state/server";
 
 export {
+  PANEL_PRINT_THEME,
   EMBER_THEME,
   GRAPHITE_THEME,
   GROVE_THEME,

@@ -14,7 +14,7 @@
       (() => {
         const LIGHT_BACKGROUND = "#ffffff";
         const DARK_BACKGROUND = "#000000";
-        const INITIAL_THEME_ID = "graphite";
+        const INITIAL_THEME_ID = "panel-print";
         const CUSTOM_THEMES_STORAGE_KEY = "t3code:themes:v1";
         const ENVIRONMENT_THEMES_STORAGE_KEY = "t3code:environment-themes:v1";
         const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "t3code:theme-follow-system";
@@ -53,6 +53,14 @@
         // Keep this small boot-time copy in sync with the built-in palettes so
         // the selected theme is visible before the app has mounted.
         const BUILT_IN_THEME_PALETTES = {
+          "panel-print": {
+            light: {
+              background: "oklch(0.966350 0.021591 83.264)",
+              foreground: "oklch(0.187946 0.007611 346.170)",
+              accent: "oklch(0.597988 0.226451 25.589)",
+              chrome: "oklch(0.966350 0.021591 83.264)",
+            },
+          },
           graphite: {
             light: {
               background: "#fbfbfc",
@@ -148,6 +156,7 @@
           "system",
           "light",
           "dark",
+          "panel-print",
           "graphite",
           "t3-chat",
           "grove",
@@ -268,7 +277,7 @@
           const isThemed = themeModes !== null;
           const baseAppearance = customTheme
             ? customTheme.appearance
-            : themeId === INITIAL_THEME_ID
+            : themeId === "graphite"
               ? "dark"
               : "light";
           const systemMode = prefersDark ? "dark" : "light";
@@ -394,8 +403,7 @@
         } catch {
           document.documentElement.dataset.themeId = INITIAL_THEME_ID;
           delete document.documentElement.dataset.themeSelected;
-          document.documentElement.classList.add("dark");
-          const fallbackColor = BUILT_IN_THEME_PALETTES[INITIAL_THEME_ID].dark.chrome;
+          const fallbackColor = BUILT_IN_THEME_PALETTES[INITIAL_THEME_ID].light.chrome;
           document.documentElement.style.backgroundColor = fallbackColor;
           setThemeColor(fallbackColor);
         }
