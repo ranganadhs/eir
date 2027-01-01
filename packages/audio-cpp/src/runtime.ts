@@ -1,4 +1,4 @@
-/** A release of github.com/pingdotgg/audio.cpp, whose `T3 release` workflow builds these libraries. */
+/** A build of audio.cpp, copied into the `voice-assets` release of this repository. */
 export const AUDIO_CPP_VERSION = "t3-2026.12.19-signed";
 
 export type AudioCppRuntime = {
@@ -25,7 +25,7 @@ const runtime = (
   const filename = `audio-${AUDIO_CPP_VERSION}-lib-${name}`;
   return {
     filename,
-    url: `https://github.com/pingdotgg/audio.cpp/releases/download/${AUDIO_CPP_VERSION}/${filename}`,
+    url: `https://github.com/ranganadhs/eir/releases/download/voice-assets/${filename}`,
     size,
     sha256,
     library,
@@ -86,7 +86,7 @@ const RUNTIMES: Readonly<Record<string, AudioCppRuntime>> = {
 /** eSpeak-ng's phoneme tables and dictionaries, for Kokoro, Piper, Kitten TTS, and Inflect. */
 export const AUDIO_CPP_ESPEAK_DATA = {
   filename: `audio-${AUDIO_CPP_VERSION}-espeak-ng-data.bin`,
-  url: `https://github.com/pingdotgg/audio.cpp/releases/download/${AUDIO_CPP_VERSION}/audio-${AUDIO_CPP_VERSION}-espeak-ng-data.bin`,
+  url: `https://github.com/ranganadhs/eir/releases/download/voice-assets/audio-${AUDIO_CPP_VERSION}-espeak-ng-data.bin`,
   size: 18_383_744,
   sha256: "8cefee629855d41581b709e660a88692aa989403dbc8b94fb6a6d9ae1d5dafa8",
 };
