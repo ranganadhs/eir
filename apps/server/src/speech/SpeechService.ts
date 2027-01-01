@@ -268,7 +268,7 @@ const make = Effect.gen(function* () {
   let closing = false;
   // oxlint-disable-next-line effecttsgo/abort-controller-in-effect -- Cached native workers must also stop on service shutdown.
   let lifetime = new AbortController();
-  let unloadTimeout: SpeechModelUnloadTimeout = "min_15";
+  let unloadTimeout: SpeechModelUnloadTimeout = "never";
 
   // Deadlines are absolute: the consumer fiber registers its sleep a few scheduler
   // hops after the request, so a relative delay would drift.

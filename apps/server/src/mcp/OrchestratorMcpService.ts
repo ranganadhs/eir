@@ -91,6 +91,7 @@ import {
 import {
   resolveProjectProviderInstanceEnabled,
   type ServerSettings as ServerSettingsValues,
+  timeLimitMs,
 } from "@t3tools/contracts/settings";
 import { expandAssistantCitationsForProvider } from "@t3tools/shared/assistantCitations";
 import {
@@ -198,7 +199,6 @@ import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as PeerForwarding from "../peer/PeerForwarding.ts";
 import * as RemoteDelegation from "../peer/RemoteDelegation.ts";
 
-const DEFAULT_SECRET_REQUEST_TIMEOUT_MS = 10 * 60 * 1_000;
 const MAX_SECRET_REQUEST_TIMEOUT_MS = 60 * 60 * 1_000;
 const TASK_WAKE_EVENTS = [
   { thread: "parent", eventType: "subagent.updated" },
@@ -3257,6 +3257,14 @@ const make = Effect.gen(function* () {
         ),
       );
 
+      // An agent's own limit wins; unreadable settings mean no limit.
+      const waitLimitMs =
+        input.timeoutMs !== undefined
+          ? Math.min(input.timeoutMs, MAX_SECRET_REQUEST_TIMEOUT_MS)
+          : yield* serverSettings.getSettings.pipe(
+              Effect.map((settings) => timeLimitMs(settings.secretRequestTimeout)),
+              Effect.orElseSucceed(() => null),
+            );
       const answered = yield* Effect.acquireUseRelease(
         record("pending"),
         () =>
@@ -3304,15 +3312,10 @@ const make = Effect.gen(function* () {
               }
               yield* Effect.sleep(Duration.millis(SECRET_REQUEST_POLL_INTERVAL_MS));
             }
-          }).pipe(
-            Effect.timeoutOption(
-              Duration.millis(
-                Math.min(
-                  input.timeoutMs ?? DEFAULT_SECRET_REQUEST_TIMEOUT_MS,
-                  MAX_SECRET_REQUEST_TIMEOUT_MS,
-                ),
-              ),
-            ),
+          }).pipe((waiting) =>
+            waitLimitMs === null
+              ? Effect.asSome(waiting)
+              : Effect.timeoutOption(waiting, Duration.millis(waitLimitMs)),
           ),
         (_, exit) => (Exit.isSuccess(exit) && Option.isSome(exit.value) ? Effect.void : closeCard),
       );

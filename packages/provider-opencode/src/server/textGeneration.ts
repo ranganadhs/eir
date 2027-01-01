@@ -24,6 +24,9 @@ const OpenCodeTextGenerationOperation = Schema.Literals([
   "generateThreadTitle",
   "generateReviewGuide",
   "generateTranscriptionPostProcessing",
+  "generateLearning",
+  "generateMeetingAdvice",
+  "generateMailTriage",
 ]);
 
 const openCodeTextGenerationErrorContext = {
@@ -228,7 +231,7 @@ export const makeOpenCodeTextGeneration = Effect.fn("makeOpenCodeTextGeneration"
           try: (signal) =>
             client.session.create(
               {
-                title: `Talos ${input.operation}`,
+                title: `Eir ${input.operation}`,
                 // OpenCode Zen refuses free-model requests that carry no tools, so keep read.
                 permission: [
                   { permission: "*", pattern: "*", action: "deny" },
@@ -387,7 +390,7 @@ export const makeOpenCodeTextGeneration = Effect.fn("makeOpenCodeTextGeneration"
         : serverOwner.withServer(runAgainstServer);
     const rawOutput = yield* serverOutput.pipe(
       Effect.timeoutOrElse({
-        duration: GENERATION_TIMEOUT,
+        duration: input.timeoutMs ?? GENERATION_TIMEOUT,
         orElse: () =>
           Effect.fail(
             new TextGenerationError({

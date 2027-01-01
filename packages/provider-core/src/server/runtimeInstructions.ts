@@ -6,7 +6,7 @@ import type { ProviderAdapterRuntimePolicy } from "./ProviderAdapter.ts";
 export const AGENT_FEEDBACK_INSTRUCTIONS = {
   off: "",
   "on-request": "Use `t3_feedback` only when the user asks you to send T3 feedback.",
-  auto: "`t3_feedback` reports are wanted and cheap. Send one, then continue, when a T3 tool or `t3` command fails or gives a wrong result, the user corrects how you use Talos, or a T3 capability you looked for is missing. Once per problem; also when the user asks. Only about Talos, never the user's code or other tools.",
+  auto: "`t3_feedback` reports are wanted and cheap. Send one, then continue, when a T3 tool or `eir` command fails or gives a wrong result, the user corrects how you use Eir, or a T3 capability you looked for is missing. Once per problem; also when the user asks. Only about Eir, never the user's code or other tools.",
 } satisfies Record<AgentFeedbackMode, string>;
 
 /** Session-invariant; harnesses with a native system-prompt append can carry it once per session. */
@@ -15,6 +15,31 @@ Link each PR you create, take over, or push to: link_pull_request, or link_pull_
 If available, call link_issue for each issue you take on or file, even via CLI; skip issues you only read.
 </pull_request_linking>`;
 
+const savingTokensInstructions = (lines: ReadonlyArray<string>) =>
+  ["<saving_tokens>", ...lines, "</saving_tokens>"].join("\n");
+const SAVING_TOKENS_LINES = [
+  "Count, search, convert and bulk-edit with a small script, and read only its result.",
+  "Output ending in `[Eir shortened this output …]` names the file with all of it: open that when something is missing.",
+];
+
+const CLEAN_COMMAND_LINE =
+  "Run long builds, tests and installs as `eir clean -- <command>`: same exit code, shorter output. Not in a pipe, and not when the user wants the full output.";
+const DEFERRED_TOOLS_LINE =
+  "Only some Eir tools are listed. For any other (`preview_*`, `html_render`, `t3_thread_*`, `pull_request_*`, `schedule_task` and more), get its schema with `tool_search` and run it with `tool_call({ name, arguments })`.";
+
+/** The same whether shortening is on or off, so changing the setting keeps the cached prompt. */
+export const SAVING_TOKENS_INSTRUCTIONS = savingTokensInstructions([
+  ...SAVING_TOKENS_LINES,
+  CLEAN_COMMAND_LINE,
+]);
+const SAVING_TOKENS_INSTRUCTIONS_WITH_DEFERRED_TOOLS = savingTokensInstructions([
+  ...SAVING_TOKENS_LINES,
+  CLEAN_COMMAND_LINE,
+  DEFERRED_TOOLS_LINE,
+]);
+/** For harnesses whose shell output Eir shortens through a hook. */
+export const SAVING_TOKENS_INSTRUCTIONS_WITH_HOOK = savingTokensInstructions(SAVING_TOKENS_LINES);
+
 /** Omit model and effort when the harness can change them without resending this text. */
 export function buildRuntimeInstructions(runtime: {
   readonly harness: string;
@@ -22,8 +47,12 @@ export function buildRuntimeInstructions(runtime: {
   readonly model?: string | undefined;
   readonly modelName?: string | undefined;
   readonly reasoningEffort?: string | undefined;
-  /** False when the session's system prompt already carries the linking instructions. */
+  /** False when the session's system prompt already carries the linking and saving instructions. */
   readonly pullRequestLinking?: boolean;
+  /** Eir shortens this harness's shell output itself, so its agent need not ask for it. */
+  readonly shortensShellOutput?: boolean;
+  /** The session registered Eir's tools with `DEFERRED_T3_TOOLS_HEADERS`. */
+  readonly deferredTools?: boolean;
   /** Adds the folder list of a multi-folder thread. */
   readonly runtimePolicy?: Pick<ProviderAdapterRuntimePolicy, "cwd" | "workspace"> | undefined;
 }): string {
@@ -35,7 +64,7 @@ export function buildRuntimeInstructions(runtime: {
     modelName && modelName !== model ? `${modelName} (model slug: ${model})` : model;
   const modelInfo = model && !isUnnamedSetting(model) ? `, as ${modelLabel}` : "";
   const effortInfo = effort && !isUnnamedSetting(effort) ? ` with ${effort} reasoning effort` : "";
-  const runtimeInfo = `<runtime_info>In case you're asked: you are running in Talos through the ${harness} harness${modelInfo}${effortInfo}. No need to mention this otherwise. You can embed images, video, and audio using Markdown image syntax with absolute file paths. Link every other file you cite or produce by its absolute path, as in [http.ts:42](/abs/path/http.ts:42), so the user can open it in Talos's files viewer.</runtime_info>`;
+  const runtimeInfo = `<runtime_info>In case you're asked: you are running in Eir through the ${harness} harness${modelInfo}${effortInfo}. No need to mention this otherwise. You can embed images, video, and audio using Markdown image syntax with absolute file paths. Link every other file you cite or produce by its absolute path, as in [http.ts:42](/abs/path/http.ts:42), so the user can open it in Eir's files viewer.</runtime_info>`;
   const feedbackLine = AGENT_FEEDBACK_INSTRUCTIONS[runtime.agentFeedback ?? "off"];
   const feedback = feedbackLine ? `\n${feedbackLine}` : "";
   const workspace =
@@ -43,7 +72,15 @@ export function buildRuntimeInstructions(runtime: {
   const linked =
     runtime.pullRequestLinking === false
       ? runtimeInfo
-      : `${runtimeInfo}\n\n${PULL_REQUEST_LINKING_INSTRUCTIONS}`;
+      : [
+          runtimeInfo,
+          PULL_REQUEST_LINKING_INSTRUCTIONS,
+          runtime.shortensShellOutput === true
+            ? SAVING_TOKENS_INSTRUCTIONS_WITH_HOOK
+            : runtime.deferredTools === true
+              ? SAVING_TOKENS_INSTRUCTIONS_WITH_DEFERRED_TOOLS
+              : SAVING_TOKENS_INSTRUCTIONS,
+        ].join("\n\n");
   return [linked + feedback, ...(workspace === "" ? [] : [workspace])].join("\n\n");
 }
 

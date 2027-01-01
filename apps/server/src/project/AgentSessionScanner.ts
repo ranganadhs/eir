@@ -1016,6 +1016,8 @@ function isT3ManagedWorktree(
   const normalized = normalizeForWorktreeMatch(candidatePath, caseFold);
   return (
     normalized.startsWith(normalizeForWorktreeMatch(worktreesDir, caseFold)) ||
+    normalized.includes("/.eir/worktrees/") ||
+    // Sessions the separate T3 app ran in its own worktrees are not imported.
     normalized.includes("/.t3/worktrees/")
   );
 }

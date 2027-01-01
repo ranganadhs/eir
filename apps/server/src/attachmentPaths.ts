@@ -6,7 +6,13 @@ const TEXT_VERSIONS = new Map([
   [".docx", 37],
   [".pptx", 30],
   [".xlsx", 9],
+  // Read by markitdown (tokenSaving/Markitdown.ts) once it is set up.
+  [".msg", 2],
+  [".pdf", 2],
+  [".xls", 2],
 ]);
+
+const OFFICE_EXTENSIONS = new Set([".docx", ".pptx", ".xlsx"]);
 
 // Agents read these formats themselves. Extracts from earlier releases still go with their attachment.
 const RETIRED_TEXT_VERSIONS = new Map([
@@ -17,6 +23,11 @@ const RETIRED_TEXT_VERSIONS = new Map([
   [".odt", 25],
   [".rtf", 21],
 ]);
+
+/** Formats Eir reads itself (provider/officeText.ts). */
+export function hasOfficeText(extension: string) {
+  return OFFICE_EXTENSIONS.has(extension);
+}
 
 export function hasVersionedText(extension: string) {
   return TEXT_VERSIONS.has(extension);

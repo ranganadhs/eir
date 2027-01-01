@@ -142,7 +142,7 @@ export const reconcileService = Effect.fn("cli.service.reconcile")(function* (op
     return { changed: false, status } satisfies ServiceReconcileResult;
   }
   if (status.supported && !status.installed) {
-    // A new service listens on this machine only, until `t3 up` opens the local network.
+    // A new service listens on this machine only, until `eir up` opens the local network.
     const { entries } = yield* readServiceEnv(baseDir);
     if (entries.T3CODE_LAN === undefined && entries.T3CODE_HOST === undefined) {
       yield* writeServiceEnv(baseDir, { T3CODE_LAN: "false" });
@@ -170,9 +170,9 @@ export function formatServiceChange(
   result: Extract<ServiceReconcileResult, { readonly changed: true }>,
 ): string {
   if (result.plan.handedOff === true) {
-    return `Service update to t3@${packageJson.version} queued. This session will disconnect.\nLog: ${result.plan.logPath}`;
+    return `Service update to eir@${packageJson.version} queued. This session will disconnect.\nLog: ${result.plan.logPath}`;
   }
-  return `Service ${result.previouslyInstalled ? "updated" : "installed"} · t3@${packageJson.version}\nLog: ${result.plan.logPath}`;
+  return `Service ${result.previouslyInstalled ? "updated" : "installed"} · eir@${packageJson.version}\nLog: ${result.plan.logPath}`;
 }
 
 const MEMORY_CONTROLLER_DISABLED =
@@ -186,8 +186,8 @@ function formatProtection(
     !protection.memoryControllerAvailable
       ? `  Memory protection: unavailable, ${MEMORY_CONTROLLER_DISABLED}`
       : protection.unprotected === undefined
-        ? `  Memory protection: on${protection.setByProtect ? " (t3 service protect)" : ""}`
-        : `  Memory protection: off, ${protection.unprotected} grants none. Run \`t3 service protect\`.`,
+        ? `  Memory protection: on${protection.setByProtect ? " (eir service protect)" : ""}`
+        : `  Memory protection: off, ${protection.unprotected} grants none. Run \`eir service protect\`.`,
     ...(protection.oomScoreAdj === undefined ? [] : [`  OOM score: ${protection.oomScoreAdj}`]),
   ];
 }
@@ -199,15 +199,15 @@ function formatServiceStatus(
   protection?: ServiceProtection.ServiceProtectionState,
 ): string {
   if (!status.supported) {
-    return "Talos service\n  Status: unavailable on this machine\n  Supported on: Linux with systemd, macOS with launchd, Windows with Task Scheduler";
+    return "Eir service\n  Status: unavailable on this machine\n  Supported on: Linux with systemd, macOS with launchd, Windows with Task Scheduler";
   }
   if (!status.installed) {
-    return `Talos service\n  Status: not installed\n  Next: Run \`${commands.install}\`.`;
+    return `Eir service\n  Status: not installed\n  Next: Run \`${commands.install}\`.`;
   }
   if (status.otherBaseDir !== undefined) {
     return [
-      "Talos service",
-      "  Status: installed for another T3 home",
+      "Eir service",
+      "  Status: installed for another Eir home",
       `  Base dir: ${status.otherBaseDir}`,
       `  Next: Pass \`${BootService.formatBootServiceBaseDirOption(status.otherBaseDir)}\` to manage it.`,
     ].join("\n");
@@ -222,8 +222,8 @@ function formatServiceStatus(
     compareExactServiceVersions(status.installedVersion, cliVersion) > 0
   ) {
     return [
-      "Talos service",
-      `  Status: installed · t3@${installedVersion} (newer than this t3@${cliVersion} CLI)`,
+      "Eir service",
+      `  Status: installed · eir@${installedVersion} (newer than this eir@${cliVersion} CLI)`,
       `  Unit: ${status.unitPath}`,
       `  Logs: ${status.logPath}`,
       ...formatProtection(protection),
@@ -232,8 +232,8 @@ function formatServiceStatus(
     ].join("\n");
   }
   return [
-    "Talos service",
-    `  Status: ${status.current ? `installed · t3@${installedVersion}` : "needs an update or repair"}`,
+    "Eir service",
+    `  Status: ${status.current ? `installed · eir@${installedVersion}` : "needs an update or repair"}`,
     `  Unit: ${status.unitPath}`,
     `  Logs: ${status.logPath}`,
     ...formatProtection(protection),
@@ -261,7 +261,7 @@ const serviceReconcileFlags = {
 
 const serviceInstallCommand = Command.make("install", serviceReconcileFlags).pipe(
   Command.withDescription(
-    "Install Talos as a background service for this user. `t3 up` also chooses how your other devices reach it.",
+    "Install Eir as a background service for this user. `eir up` also chooses how your other devices reach it.",
   ),
   Command.withHandler((flags) =>
     runServiceCommand(
@@ -274,7 +274,7 @@ const serviceInstallCommand = Command.make("install", serviceReconcileFlags).pip
         }).pipe(Effect.ensuring(Effect.sync(progress.finish)));
         if (!result.changed) {
           yield* Console.log(
-            `Talos service is already installed with t3@${packageJson.version} (${yield* resolveEntryPath}).`,
+            `Eir service is already installed with eir@${packageJson.version} (${yield* resolveEntryPath}).`,
           );
           return;
         }
@@ -289,19 +289,19 @@ const serviceInstallCommand = Command.make("install", serviceReconcileFlags).pip
 );
 
 const serviceUpdateCommand = Command.make("update", serviceReconcileFlags).pipe(
-  Command.withDescription("Deprecated. Run `t3 update` to move to a newer release."),
+  Command.withDescription("Deprecated. Run `eir update` to move to a newer release."),
   Command.unlisted,
   Command.withHandler((flags) =>
     runServiceCommand(
       flags,
       Effect.gen(function* () {
         yield* Console.log(
-          "`t3 service update` is deprecated: run `t3 update` to move to a newer release, or `t3 service install` to repair the service. Repairing now.",
+          "`eir service update` is deprecated: run `eir update` to move to a newer release, or `eir service install` to repair the service. Repairing now.",
         );
         const result = yield* reconcileService({ allowDowngrade: flags.allowDowngrade });
         if (!result.changed) {
           yield* Console.log(
-            `Talos service is already using t3@${packageJson.version} (${yield* resolveEntryPath}).`,
+            `Eir service is already using eir@${packageJson.version} (${yield* resolveEntryPath}).`,
           );
           return;
         }
@@ -313,7 +313,7 @@ const serviceUpdateCommand = Command.make("update", serviceReconcileFlags).pipe(
 
 const serviceRestartCommand = Command.make("restart", projectLocationFlags).pipe(
   Command.withDescription(
-    "Restart the background service. Picks up a version installed by `t3 update` that was not restarted at the time.",
+    "Restart the background service. Picks up a version installed by `eir update` that was not restarted at the time.",
   ),
   Command.withHandler((flags) =>
     runServiceCommand(
@@ -323,17 +323,17 @@ const serviceRestartCommand = Command.make("restart", projectLocationFlags).pipe
         const status = yield* service.status;
         const outcome = yield* service.restart;
         const onVersion =
-          status.installedVersion === undefined ? "" : ` on t3@${status.installedVersion}`;
+          status.installedVersion === undefined ? "" : ` on eir@${status.installedVersion}`;
         yield* Console.log(
           outcome === "restarted"
-            ? `Restarted the Talos service${onVersion}.`
+            ? `Restarted the Eir service${onVersion}.`
             : outcome === "queued"
-              ? `Queued a restart of the Talos service${onVersion}. This session runs inside the service and disconnects when it goes down.\nLogs: ${status.logPath}`
+              ? `Queued a restart of the Eir service${onVersion}. This session runs inside the service and disconnects when it goes down.\nLogs: ${status.logPath}`
               : status.otherBaseDir !== undefined
-                ? `The Talos service serves ${status.otherBaseDir}, so it was not restarted. Pass \`${BootService.formatBootServiceBaseDirOption(status.otherBaseDir)}\` to restart it.`
+                ? `The Eir service serves ${status.otherBaseDir}, so it was not restarted. Pass \`${BootService.formatBootServiceBaseDirOption(status.otherBaseDir)}\` to restart it.`
                 : status.installed
-                  ? `A Talos service definition was found, but its T3 home could not be determined, so it was not restarted. Check ${status.unitPath}.`
-                  : "Talos service is not installed.",
+                  ? `An Eir service definition was found, but its Eir home could not be determined, so it was not restarted. Check ${status.unitPath}.`
+                  : "Eir service is not installed.",
         );
       }),
     ),
@@ -341,7 +341,7 @@ const serviceRestartCommand = Command.make("restart", projectLocationFlags).pipe
 );
 
 const serviceUninstallCommand = Command.make("uninstall", projectLocationFlags).pipe(
-  Command.withDescription("Stop and remove the Talos background service."),
+  Command.withDescription("Stop and remove the Eir background service."),
   Command.withHandler((flags) =>
     runServiceCommand(
       flags,
@@ -354,21 +354,19 @@ const serviceUninstallCommand = Command.make("uninstall", projectLocationFlags).
         );
         if (otherBaseDir !== undefined) {
           yield* Console.log(
-            `The Talos service serves ${otherBaseDir}, so it was not removed. Pass \`${BootService.formatBootServiceBaseDirOption(otherBaseDir)}\` to remove it.`,
+            `The Eir service serves ${otherBaseDir}, so it was not removed. Pass \`${BootService.formatBootServiceBaseDirOption(otherBaseDir)}\` to remove it.`,
           );
           return;
         }
         const removed = yield* service.uninstall;
-        yield* Console.log(
-          removed ? "Removed the Talos service." : "Talos service is not installed.",
-        );
+        yield* Console.log(removed ? "Removed the Eir service." : "Eir service is not installed.");
       }),
     ),
   ),
 );
 
 const serviceStatusCommand = Command.make("status", projectLocationFlags).pipe(
-  Command.withDescription("Show whether the Talos background service is installed."),
+  Command.withDescription("Show whether the Eir background service is installed."),
   Command.withHandler((flags) =>
     runServiceCommand(
       flags,
@@ -415,7 +413,7 @@ const serviceProtectCommand = Command.make("protect", {
   ),
 }).pipe(
   Command.withDescription(
-    "Protect the Talos server from agents under memory pressure (Linux with systemd). Asks for sudo.",
+    "Protect the Eir server from agents under memory pressure (Linux with systemd). Asks for sudo.",
   ),
   Command.withHandler((flags) =>
     Effect.gen(function* () {
@@ -424,7 +422,7 @@ const serviceProtectCommand = Command.make("protect", {
       // Before resolving config, which creates T3 directories that root would then own.
       if ((yield* HostProcess.UserId) === 0) {
         return yield* Console.log(
-          "Run `t3 service protect` as the user that runs Talos, without sudo. It asks for sudo when it needs root.",
+          "Run `eir service protect` as the user that runs Eir, without sudo. It asks for sudo when it needs root.",
         );
       }
       return yield* runServiceCommand(
@@ -448,7 +446,7 @@ const serviceProtectCommand = Command.make("protect", {
               }),
             );
             if (installed === undefined) {
-              return yield* Console.log("Talos service protection is not set up.");
+              return yield* Console.log("Eir service protection is not set up.");
             }
             yield* Console.log(
               [
@@ -459,19 +457,19 @@ const serviceProtectCommand = Command.make("protect", {
                 ),
               ].join("\n"),
             );
-            if (!(yield* confirm(flags.yes, "Remove Talos service protection?"))) return;
+            if (!(yield* confirm(flags.yes, "Remove Eir service protection?"))) return;
             yield* ServiceProtection.removeProtection(installed);
             return yield* Console.log(
-              `Removed Talos service protection. The server's OOM score returns to normal after \`${restart}\`.`,
+              `Removed Eir service protection. The server's OOM score returns to normal after \`${restart}\`.`,
             );
           }
 
           yield* Console.log(
             [
-              "Keeps Talos running when agents fill this machine's memory:",
-              "  - reserves memory for the Talos server, so the kernel takes memory from agents first",
+              "Keeps Eir running when agents fill this machine's memory:",
+              "  - reserves memory for the Eir server, so the kernel takes memory from agents first",
               "  - makes the out-of-memory killer pick agents before the server",
-              "It adds systemd drop-in files and changes nothing else. Undo with `t3 service protect --undo`.",
+              "It adds systemd drop-in files and changes nothing else. Undo with `eir service protect --undo`.",
             ].join("\n"),
           );
           const names = remote.map((unit) => unit.replace(/\.service$/, "")).join(" and ");
@@ -502,8 +500,8 @@ const serviceProtectCommand = Command.make("protect", {
           yield* ServiceProtection.applyProtection(plan);
           yield* Console.log(
             memoryController
-              ? `Protected Talos. Memory protection applies now; the server takes its OOM score after \`${restart}\`. Undo with \`t3 service protect --undo\`.`
-              : `Protected Talos's OOM score; the server takes it after \`${restart}\`. Memory protection applies once the kernel's memory controller is enabled. Undo with \`t3 service protect --undo\`.`,
+              ? `Protected Eir. Memory protection applies now; the server takes its OOM score after \`${restart}\`. Undo with \`eir service protect --undo\`.`
+              : `Protected Eir's OOM score; the server takes it after \`${restart}\`. Memory protection applies once the kernel's memory controller is enabled. Undo with \`eir service protect --undo\`.`,
           );
         }).pipe(Effect.provide(ProcessRunner.layer)),
       );
@@ -512,7 +510,7 @@ const serviceProtectCommand = Command.make("protect", {
 );
 
 export const serviceCommand = Command.make("service").pipe(
-  Command.withDescription("Manage the Talos background service."),
+  Command.withDescription("Manage the Eir background service."),
   Command.withSubcommands([
     serviceInstallCommand,
     serviceRestartCommand,

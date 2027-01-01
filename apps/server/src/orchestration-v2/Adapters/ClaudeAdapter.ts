@@ -245,6 +245,8 @@ import { NativeTelemetryClient } from "../../resourceTelemetry/NativeTelemetryCl
 import * as PortScanner from "../../preview/PortScanner.ts";
 import * as ProcessRunner from "../../processRunner.ts";
 import * as ServerSettings from "../../serverSettings.ts";
+import { claudeBashOutputHook } from "../../tokenSaving/claudeHook.ts";
+import { TokenSavingService } from "../../tokenSaving/TokenSavingService.ts";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import { spawnAndCollect } from "@t3tools/provider-core/server/snapshotProbe";
 import { signalProcessGroup } from "@t3tools/provider-core/server/processGroup";
@@ -279,7 +281,10 @@ import {
   T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
   t3CodeOrchestrationInstructions,
 } from "@t3tools/provider-core/server/orchestrationInstructions";
-import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
+import {
+  buildRuntimeInstructions,
+  buildWorkspaceInstructions,
+} from "@t3tools/provider-core/server/runtimeInstructions";
 import {
   extractStreamedToolField,
   mcpToolPresentation,
@@ -2887,7 +2892,7 @@ export function claudeQueryEnvironment(
 }
 
 // Claude Code's auto tool search sends every MCP schema in full while they fit under a share of the
-// context window, which T3's tools do on 1M models. auto:0 already means on and auto:100 off.
+// context window, which Eir's tools do on 1M models. auto:0 already means on and auto:100 off.
 function claudeToolSearchOverride(value: string | undefined): "true" | undefined {
   if (value === undefined) return undefined;
   if (value === "auto") return "true";
@@ -2992,7 +2997,7 @@ To wait for background work (not dev servers), call \`t3_background_wait\` befor
 // Claude Code words every `Query.backgroundTasks` move as the user's, and only T3 calls it.
 const CLAUDE_BACKGROUND_MOVE_INSTRUCTIONS = `
 
-"Manually backgrounded by user" means Talos moved it to deliver a message, not the user.`;
+"Manually backgrounded by user" means Eir moved it to deliver a message, not the user.`;
 
 // Claude 5.1+ returns text written before a tool call as a progress update, which the API
 // returns only as a summary.
@@ -3033,9 +3038,9 @@ export function makeClaudeQueryOptions(input: {
   readonly environment?: NodeJS.ProcessEnv;
   readonly mcpServers?: ClaudeQueryOptions["mcpServers"];
   readonly agentFeedback?: AgentFeedbackMode;
-  /** The thread's T3 MCP session holds the `preview` capability. */
+  /** The thread's Eir MCP session holds the `preview` capability. */
   readonly browserToolsAvailable?: boolean;
-  /** The thread's T3 MCP session holds the `device` capability. */
+  /** The thread's Eir MCP session holds the `device` capability. */
   readonly deviceToolsAvailable?: boolean;
   readonly homeWidgetsAvailable?: boolean;
   readonly tools?: ClaudeAgentSdkQueryTools;
@@ -3046,6 +3051,8 @@ export function makeClaudeQueryOptions(input: {
   readonly onUserDialog?: ClaudeQueryOptions["onUserDialog"];
   readonly onElicitation?: ClaudeQueryOptions["onElicitation"];
   readonly onStop?: HookCallback;
+  /** Shortens what Claude reads of a long Bash output. */
+  readonly onBashOutput?: HookCallback;
   readonly supportedDialogKinds?: ClaudeQueryOptions["supportedDialogKinds"];
   readonly allowDangerouslySkipPermissions?: boolean;
   readonly appendSystemPromptFileText?: string;
@@ -3152,6 +3159,10 @@ export function makeClaudeQueryOptions(input: {
     input.claudeInChrome === true && browserInstructions && input.environment !== undefined
       ? { ...input.environment, CLAUDE_CODE_ENABLE_CFC: "1" }
       : input.environment;
+  const workspaceInstructions = buildWorkspaceInstructions({
+    cwd: input.cwd,
+    workspace: input.workspace,
+  });
   const agentFeedback = input.mcpServers === undefined ? "off" : (input.agentFeedback ?? "off");
   const options: ClaudeAgentSdkQueryOptions = {
     model: compiledSelection.apiModelId,
@@ -3209,7 +3220,7 @@ export function makeClaudeQueryOptions(input: {
         buildRuntimeInstructions({
           harness: "Claude Code",
           agentFeedback,
-          runtimePolicy: { cwd: input.cwd, workspace: input.workspace },
+          shortensShellOutput: true,
         }) +
           CLAUDE_BACKGROUND_MOVE_INSTRUCTIONS +
           (input.mcpServers?.[CLAUDE_T3_MCP_SERVER] === undefined
@@ -3224,9 +3235,14 @@ export function makeClaudeQueryOptions(input: {
                 ? `\n${T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH}\n`
                 : "")),
         ...launchAppendSystemPrompt,
+        // Last: the folders differ per worktree, and all text before them stays cached.
+        ...(workspaceInstructions === "" ? [] : [workspaceInstructions]),
       ].join("\n\n"),
     },
-    ...(deviceInstructions || browserInstructions || input.onStop !== undefined
+    ...(deviceInstructions ||
+    browserInstructions ||
+    input.onStop !== undefined ||
+    input.onBashOutput !== undefined
       ? {
           hooks: {
             ...(deviceInstructions || browserInstructions
@@ -3248,6 +3264,9 @@ export function makeClaudeQueryOptions(input: {
                 }
               : {}),
             ...(input.onStop === undefined ? {} : { Stop: [{ hooks: [input.onStop] }] }),
+            ...(input.onBashOutput === undefined
+              ? {}
+              : { PostToolUse: [{ matcher: "Bash", hooks: [input.onBashOutput] }] }),
           },
         }
       : {}),
@@ -3327,19 +3346,21 @@ export const CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS: ReadonlyArray<string> = [
   "mcp__t3-code__t3_mcp_servers_read",
   "mcp__t3-code__t3_theme_read",
   "mcp__t3-code__t3_widget_list",
+  "mcp__t3-code__t3_job_list",
+  "mcp__t3-code__t3_meeting_task_list",
   "mcp__t3-code__html_preview",
   "mcp__t3-code__html_render",
   "mcp__t3-code__send_to_user",
   "mcp__t3-code__t3_submit_output",
 ];
 
-// The name this adapter registers T3's MCP server under, and so the one Claude gives for it.
+// The name this adapter registers Eir's MCP server under, and so the one Claude gives for it.
 const CLAUDE_T3_MCP_SERVER = "t3-code";
 
 // request_secret can wait an hour; exceed Claude's default 60 s timeout.
 export const CLAUDE_T3_MCP_TOOL_TIMEOUT_MS = 65 * 60 * 1_000;
 
-// allowedTools pre-approves calls; tools controls availability. Pre-approve T3 tools for headless modes,
+// allowedTools pre-approves calls; tools controls availability. Pre-approve Eir tools for headless modes,
 // limited to annotated read-only tools in read-only sandboxes.
 
 export function claudeMcpQueryOverrides(input: {
@@ -5602,7 +5623,7 @@ export function permissionResultFromDecision(input: {
   readonly toolUseID: string;
   readonly suggestions?: Parameters<CanUseTool>[2]["suggestions"];
   readonly feedback?: string;
-  /** Under an administrator's ceiling, Talos's mode is the only one; Claude cannot switch it. */
+  /** Under an administrator's ceiling, Eir's mode is the only one; Claude cannot switch it. */
   readonly managedCeiling?: boolean;
 }): PermissionResult {
   if (input.decision === "accept" || input.decision === "acceptForSession") {
@@ -6530,7 +6551,7 @@ interface ClaudeLiveQueryContext {
   transcriptPath: string | undefined;
 }
 
-// Once T3 stops the process or its output ends, it takes no further input.
+// Once Eir stops the process or its output ends, it takes no further input.
 const hasClaudeQueryEnded = (query: ClaudeLiveQueryContext): boolean =>
   query.stopping || query.streamEnded;
 
@@ -6794,7 +6815,7 @@ function claudeTaskString(value: unknown, key: string): string | undefined {
 }
 
 // A Claude Code mod can hold a tool call until the user acts in its terminal
-// pane. T3 cannot provide the requested pane interaction.
+// pane. Eir cannot provide the requested pane interaction.
 // Passive panes never request focus and keep working.
 function claudeFocusRequestedPanePlugin(message: SDKMessage): string | null {
   if (message.type !== "system" || claudeTaskField(message, "subtype") !== "ui_panes") return null;
@@ -7059,10 +7080,11 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             : session.gatewaySignInRequired(server),
         ),
       );
-  // `onElicitation` shows Talos's own requests and passes on the person's answer to each.
+  // `onElicitation` shows Eir's own requests and passes on the person's answer to each.
   yield* mcpSessions.showsApprovalRequests(adapterOptions.instanceId);
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
+  const tokenSaving = yield* Effect.serviceOption(TokenSavingService);
   const { attachmentsDir, fileSystem, path, random, idAllocator, queryRunner } = adapterOptions;
   const loadModelCatalog = (
     adapterOptions.modelCatalog ?? Effect.succeed(BUNDLED_CLAUDE_MODEL_CATALOG)
@@ -12023,7 +12045,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             liveQuery !== null &&
             !liveQuery.stopping &&
             liveQuery.lastTurn === input.context;
-          // Agents do not outlive a stalled turn, whose process T3 is closing, or a replayed failure
+          // Agents do not outlive a stalled turn, whose process Eir is closing, or a replayed failure
           // from a process that has since exited.
           const resultSource = input.result && bufferedWakeSources.get(input.result);
           const agentsContinue =
@@ -13741,7 +13763,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               failure: makeProviderFailure({
                 class: "provider_error",
                 code: "claude_mod_ui_unsupported",
-                message: `The Claude Code mod "${focusedPlugin}" is waiting for input in its terminal pane, which Talos cannot show. Disable the mod for sessions run from Talos, or run the task in the Claude Code terminal.`,
+                message: `The Claude Code mod "${focusedPlugin}" is waiting for input in its terminal pane, which Eir cannot show. Disable the mod for sessions run from Eir, or run the task in the Claude Code terminal.`,
               }),
             });
             // Closing ends the CLI process and abandons the held tool call
@@ -16085,7 +16107,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               requestedSchema: request.requestedSchema,
             });
           // Only forms that advertise a session choice can reuse or store a session grant;
-          // Talos's own requests never do either.
+          // Eir's own requests never do either.
           if (sessionGrantOffered && (yield* Ref.get(mcpElicitationSessionGrants)).has(grantKey)) {
             return acceptance;
           }
@@ -16104,7 +16126,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             nativeRequestId,
             requestKind: "mcp-elicitation",
             prompt: request.message,
-            // Talos asking is the app itself, so there is no other app to name.
+            // Eir asking is the app itself, so there is no other app to name.
             ...(ownRequest === undefined
               ? { appName: request.displayName ?? request.title ?? request.serverName }
               : { pushHooks: ownRequest.pushHooks }),
@@ -16182,7 +16204,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               runtimeRequest: { ...artifacts.request, status: "cancelled", resolvedAt: now },
             });
           }
-          // The person's answer in the app is what Talos's own request goes by, so it is
+          // The person's answer in the app is what Eir's own request goes by, so it is
           // left with the request before the CLI carries a reply back.
           if (ownRequest !== undefined) {
             yield* mcpSessions.answerApprovalRequests(
@@ -16912,6 +16934,15 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             onUserDialog,
             onElicitation,
             onStop,
+            ...(Option.isNone(tokenSaving)
+              ? {}
+              : {
+                  onBashOutput: claudeBashOutputHook(
+                    tokenSaving.value,
+                    turnInput.threadId,
+                    runPromise,
+                  ),
+                }),
             supportedDialogKinds: ["resume_return"],
             ...(appendSystemPromptFileText === undefined ? {} : { appendSystemPromptFileText }),
             ...(toolSearchOverride === undefined ? {} : { toolSearchOverride }),
@@ -17602,7 +17633,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 }
                 const nativeItemId = `bypass-policy-downgrade:${context.providerTurnId}`;
                 const notice =
-                  "T3 could not confirm Claude bypass permissions here, so Full access is running with approval checks.";
+                  "Eir could not confirm Claude bypass permissions here, so Full access is running with approval checks.";
                 yield* emitProviderEvent({
                   type: "turn_item.updated",
                   driver: CLAUDE_PROVIDER,

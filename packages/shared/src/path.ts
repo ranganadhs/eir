@@ -273,3 +273,14 @@ export function resolveWorkspaceFilePath(path: string, workspaceRoot: string): s
   const base = workspaceRoot.replace(isWindows ? /[/\\]+$/ : /\/+$/, "");
   return isWindows ? `${base}\\${path.replaceAll("/", "\\")}` : `${base}/${path}`;
 }
+
+/**
+ * `~/Users/asha/code` is a full path typed after the `~/` a folder box suggests. Taken literally it
+ * names the home path nested inside home, so it is read as `~/code`.
+ */
+export function collapseRepeatedHome(folder: string, home: string): string {
+  const typed = folder.replace(/^~\/+/, "/");
+  if (typed === folder) return folder;
+  if (typed === home) return "~";
+  return typed.startsWith(`${home}/`) ? `~${typed.slice(home.length)}` : folder;
+}

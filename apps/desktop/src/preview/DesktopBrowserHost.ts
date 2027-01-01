@@ -3,6 +3,7 @@
 import {
   DesktopBrowserCommand,
   DesktopBrowserEvent,
+  type DesktopBrowserCommand as DesktopBrowserCommandType,
   type DesktopBrowserEvent as DesktopBrowserEventType,
 } from "@t3tools/contracts/desktopBrowser";
 import type { PreviewAutomationLoadError } from "@t3tools/contracts/previewAutomation";
@@ -13,6 +14,7 @@ import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as PubSub from "effect/PubSub";
+import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
@@ -235,11 +237,20 @@ interface AttachedTab {
   stopWaiting: (() => void) | null;
 }
 
+export type GoogleCommand = Extract<
+  DesktopBrowserCommandType,
+  { readonly type: "googleRead" | "googleAlert" }
+>;
+
 export class DesktopBrowserHost extends Context.Service<
   DesktopBrowserHost,
   {
     readonly events: Stream.Stream<Uint8Array>;
+    /** Sends the server something that is not about a preview tab. */
+    readonly publish: (event: DesktopBrowserEventType) => void;
     readonly handleCommandLine: (line: string) => Effect.Effect<void>;
+    /** The server's requests about the Google windows. One reader. */
+    readonly googleCommands: Stream.Stream<GoogleCommand>;
     readonly attach: (key: DesktopBrowserTabKey, debuggee: DesktopBrowserTabDebugger) => void;
     readonly detach: (key: DesktopBrowserTabKey) => void;
     readonly loadFailed: (key: DesktopBrowserTabKey, failure: PreviewAutomationLoadError) => void;
@@ -278,6 +289,7 @@ export class DesktopBrowserHost extends Context.Service<
 
 export const make = Effect.gen(function* () {
   const outbox = yield* PubSub.unbounded<DesktopBrowserEventType>();
+  const google = yield* Queue.sliding<GoogleCommand>(20);
   const pointers = yield* PubSub.sliding<{
     readonly key: DesktopBrowserTabKey;
     readonly phase: "move" | "click";
@@ -1119,6 +1131,10 @@ export const make = Effect.gen(function* () {
         else endAgentTurn(command.value.threadId);
         return;
       }
+      if (command.value.type === "googleRead" || command.value.type === "googleAlert") {
+        runFork(Queue.offer(google, command.value));
+        return;
+      }
       const tab = tabs.get(keyOf(command.value));
       if (!tab) return;
       if (command.value.type === "pointer") {
@@ -1173,6 +1189,7 @@ export const make = Effect.gen(function* () {
   });
 
   return DesktopBrowserHost.of({
+    publish: emit,
     pointers: Stream.fromPubSub(pointers),
     painting: Stream.fromPubSub(painting),
     viewerSizes: Stream.fromPubSub(viewerSizes),
@@ -1193,6 +1210,7 @@ export const make = Effect.gen(function* () {
       ),
     ),
     handleCommandLine,
+    googleCommands: Stream.fromQueue(google),
     attach,
     detach,
     loadFailed,

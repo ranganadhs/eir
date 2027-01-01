@@ -142,7 +142,10 @@ describe("MuseAdapter", () => {
               transport: "streamableHttp",
               mode: "optional",
               url: "http://127.0.0.1:43210/mcp",
-              headers: { Authorization: "Bearer thread-scoped-test-token" },
+              headers: {
+                Authorization: "Bearer thread-scoped-test-token",
+                "t3-tool-exposure": "deferred-proxy",
+              },
             },
           },
         });
@@ -165,7 +168,7 @@ describe("MuseAdapter", () => {
         });
         const turnInputJson = JSON.stringify((yield* fake.takeCall("turn/start")).params.input);
         assert.match(turnInputJson, /t3_feedback/);
-        assert.equal(turnInputJson.includes("## Talos browser"), browser);
+        assert.equal(turnInputJson.includes("## Eir browser"), browser);
       }
     }).pipe(Effect.scoped, Effect.provide(MUSE_TEST_LAYER)),
   );

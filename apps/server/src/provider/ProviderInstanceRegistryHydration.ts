@@ -18,12 +18,14 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
 
 import * as ManagedProviders from "../policy/managedProviders.ts";
 import * as Settings from "../serverSettings.ts";
 import * as SecretResolver from "../secrets/SecretResolver.ts";
+import { TokenSavingService } from "../tokenSaving/TokenSavingService.ts";
 import { BUILT_IN_DRIVERS, type BuiltInDriversEnv } from "./builtInDrivers.ts";
 import * as ProviderInstanceRegistry from "./ProviderInstanceRegistry.ts";
 import * as ProviderInstanceRegistryMutator from "./ProviderInstanceRegistryMutator.ts";
@@ -195,10 +197,14 @@ export const layer: Layer.Layer<
         : deriveProviderInstanceConfigMap(initialSettings);
 
     // Drivers launch from the host environment, minus launch overrides a policy ignores.
-    const hostEnvironment = ManagedProviders.providerHostEnvironment(
+    const policyEnvironment = ManagedProviders.providerHostEnvironment(
       serverSettings.managedPolicy,
       yield* HostProcess.Environment,
     );
+    const tokenSaving = yield* Effect.serviceOption(TokenSavingService);
+    const hostEnvironment = Option.isNone(tokenSaving)
+      ? policyEnvironment
+      : tokenSaving.value.agentEnvironment(policyEnvironment);
     // Instances of drivers the policy leaves out stay listed, as unavailable, so their threads
     // explain why instead of losing their provider.
     const layerMutable = ProviderInstanceRegistry.layer({

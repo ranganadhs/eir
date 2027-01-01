@@ -1,4 +1,4 @@
-// Talos signs agents' MCP servers in itself and keeps the tokens in its secret store.
+// Eir signs agents' MCP servers in itself and keeps the tokens in its secret store.
 // Only the MCP gateway reads them, to add them to the upstream request; they never reach
 // provider config, logs, transcripts or tool output.
 import type { ResolvedMcpServer } from "@t3tools/contracts/agentTools";
@@ -486,7 +486,7 @@ const make = Effect.gen(function* () {
     redirectUri: string,
   ) {
     const body = yield* encodeRegistration({
-      client_name: "Talos",
+      client_name: "Eir",
       redirect_uris: [redirectUri],
       grant_types: ["authorization_code", "refresh_token"],
       response_types: ["code"],
@@ -497,7 +497,7 @@ const make = Effect.gen(function* () {
     ).pipe(Effect.mapError(() => fail(server, `Couldn't reach ${server.name}'s sign-in server.`)));
     const clientId = stringOf(response.body?.client_id);
     if (clientId === undefined) {
-      return yield* fail(server, `${server.name} didn't register Talos as a client.`);
+      return yield* fail(server, `${server.name} didn't register Eir as a client.`);
     }
     return { clientId, issuedClientSecret: stringOf(response.body?.client_secret) };
   });
@@ -547,7 +547,8 @@ const make = Effect.gen(function* () {
     params.set("code_challenge", challenge);
     params.set("code_challenge_method", "S256");
     params.set("resource", url);
-    if (discovery.scopes.length > 0) params.set("scope", discovery.scopes.join(" "));
+    const scopes = configuredOAuth(server)?.scopes ?? discovery.scopes;
+    if (scopes.length > 0) params.set("scope", scopes.join(" "));
     // Google issues a refresh token only when asked for offline access.
     if (authorization.hostname.endsWith("google.com")) {
       params.set("access_type", "offline");

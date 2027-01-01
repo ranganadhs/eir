@@ -9,6 +9,7 @@ import {
   type ProviderMaintenanceCapabilities,
 } from "@t3tools/provider-core/server/maintenanceResolver";
 import type { ProviderMaintenanceManagedAction } from "@t3tools/provider-core/server/maintenance";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -68,7 +69,10 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
     instanceId,
     enabled,
     config,
-    environment: yield* mergeProviderInstanceEnvironment(input.environment),
+    environment: yield* mergeProviderInstanceEnvironment(
+      input.environment,
+      yield* HostProcess.Environment,
+    ),
   });
   const continuationIdentity = codexContinuationIdentity(runtime.homeLayout);
   const stamp = withInstanceIdentity({
@@ -202,7 +206,7 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
       unavailable: {
         reason: "unsupported" as const,
         message:
-          "Talos cannot show limits for ChatGPT connections. View your usage in ChatGPT, or use a Codex CLI subscription login to see limits here.",
+          "Eir cannot show limits for ChatGPT connections. View your usage in ChatGPT, or use a Codex CLI subscription login to see limits here.",
       },
       externalUsage: { label: "ChatGPT usage", url: "https://chatgpt.com/#settings/Usage" },
     };
@@ -396,6 +400,12 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
         "generateTranscriptionPostProcessing",
         nativeGeneration.generateTranscriptionPostProcessing(value),
       ),
+    generateLearning: (value) =>
+      protect("generateLearning", nativeGeneration.generateLearning(value)),
+    generateMailTriage: (value) =>
+      protect("generateMailTriage", nativeGeneration.generateMailTriage(value)),
+    generateMeetingAdvice: (value) =>
+      protect("generateMeetingAdvice", nativeGeneration.generateMeetingAdvice(value)),
   };
   return {
     instanceId,

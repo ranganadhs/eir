@@ -34,6 +34,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from "playwrig
 import { beforeEach, expect, vi } from "vite-plus/test";
 
 import * as ServerConfig from "../config.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as Broker from "../mcp/PreviewAutomationBroker.ts";
 import * as DesktopChannel from "./DesktopBrowserChannel.ts";
@@ -432,6 +433,9 @@ const dependencies = Layer.mergeAll(
   PreviewBrowser.layer.pipe(Layer.provide(FetchHttpClient.layer)),
   Layer.succeed(DesktopChannel.DesktopBrowserChannel, {
     available: true,
+    googleNotifications: Stream.empty,
+    readGoogleThread: () => Effect.succeed({ ok: false as const, problem: "" }),
+    googleAlert: () => Effect.void,
     awaitAttached: (key) => Effect.sync(() => desktopRenders(key.tabId)),
     detached: Stream.callback<{ threadId: string; tabId: string }>((queue) =>
       Effect.acquireRelease(
@@ -484,6 +488,8 @@ const dependencies = Layer.mergeAll(
   }),
   PreviewAgentActivity.layer,
   fakeContextsLayer,
+  // Closing idle agent tabs is off unless someone chooses a limit.
+  ServerSettings.layerTest({ agentBrowserTabIdleTimeout: "min_30" }),
 ).pipe(
   Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "t3-server-browser-" })),
   Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
@@ -762,7 +768,7 @@ it.effect(
           input: {},
         });
 
-        expect(headlessTab.profileWarning).toContain("no Talos window");
+        expect(headlessTab.profileWarning).toContain("no Eir window");
         expect(desktopTab.profileWarning).toBeUndefined();
 
         const events = yield* (yield* Manager.PreviewManager).subscribeEvents;
@@ -775,7 +781,7 @@ it.effect(
           operation: "status",
           input: {},
         });
-        expect(popup.profileWarning).toContain("no Talos window");
+        expect(popup.profileWarning).toContain("no Eir window");
       }),
     ).pipe(Effect.provide(layer)),
 );

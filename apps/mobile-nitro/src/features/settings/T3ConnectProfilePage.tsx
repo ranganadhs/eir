@@ -173,9 +173,7 @@ function HostRequestRows() {
               </Text>
               {muted(
                 "reported",
-                m(
-                  msg`Reported: ${{ platform }} ${{ arch }}, ${{ product: "Talos" }} ${{ version }}`,
-                ),
+                m(msg`Reported: ${{ platform }} ${{ arch }}, ${{ product: "Eir" }} ${{ version }}`),
               )}
               {observed ? muted("observed", m(msg`Seen from ${{ observed }}`)) : null}
               {requested ? muted("age", requested) : null}
@@ -296,7 +294,7 @@ Trace ID: ${{ traceId }}`)
     const confirmed = await confirmAlert({
       title: mNow(msg("Deregister server?")),
       message: mNow(
-        msg`“${{ environment: environment.label }}” will be removed from this account. ${{ product: "T3 Connect" }} access will be revoked, any managed tunnel will be removed, and a host space will become available. Local connections on your devices are not changed.`,
+        msg`“${{ environment: environment.label }}” will be removed from this account. ${{ product: "Eir Connect" }} access will be revoked, any managed tunnel will be removed, and a host space will become available. Local connections on your devices are not changed.`,
       ),
       confirmTitle: mNow(msg("Deregister")),
       destructive: true,
@@ -321,7 +319,7 @@ Trace ID: ${{ traceId }}`)
     rows.push(
       <ClerkRow
         key="error"
-        title={m(msg`Could not load ${{ product: "T3 Connect" }} environments`)}
+        title={m(msg`Could not load ${{ product: "Eir Connect" }} environments`)}
         subtitle={environmentsState.error}
       />,
     );
@@ -350,7 +348,7 @@ Trace ID: ${{ traceId }}`)
         key="empty"
         title={m(msg("No servers registered"))}
         subtitle={m(
-          msg`Link a server from its local Settings to reach it through ${{ product: "T3 Connect" }}.`,
+          msg`Link a server from its local Settings to reach it through ${{ product: "Eir Connect" }}.`,
         )}
       />,
     );
@@ -468,7 +466,7 @@ function ClerkRow(props: {
 
 let connectPage: ViewController | undefined;
 
-/** Opens apps/mobile's T3 Account sheet. The T3 Connect page's React root is made once and reused. */
+/** Opens apps/mobile's Eir Account sheet. The Eir Connect page's React root is made once and reused. */
 export function openAccount(): void {
   if (connectPage === undefined) {
     connectPage = new ViewController();

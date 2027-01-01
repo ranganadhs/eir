@@ -6,6 +6,7 @@ import {
   normalizeProjectPathForDispatch,
   resolvePastedPath,
   resolveWorkspaceFilePath,
+  collapseRepeatedHome,
 } from "./path.ts";
 
 describe("path helpers", () => {
@@ -93,5 +94,22 @@ describe("workspaceRelativeFilePath", () => {
     ["\\\\SERVER\\Share\\Repo\\src\\main.ts", "\\\\server\\share\\repo", "src/main.ts"],
   ])("relates %s to %s", (path, workspaceRoot, relativePath) => {
     expect(workspaceRelativeFilePath(path, workspaceRoot)).toBe(relativePath);
+  });
+});
+
+describe("collapseRepeatedHome", () => {
+  it("drops a ~ typed in front of the full home path", () => {
+    expect(collapseRepeatedHome("~/Users/asha/Projects", "/Users/asha")).toBe("~/Projects");
+    expect(collapseRepeatedHome("~/Users/asha", "/Users/asha")).toBe("~");
+    expect(collapseRepeatedHome("~//home/asha/code/", "/home/asha")).toBe("~/code/");
+  });
+
+  it("leaves real folders alone", () => {
+    expect(collapseRepeatedHome("~/Projects", "/Users/asha")).toBe("~/Projects");
+    expect(collapseRepeatedHome("~/Users/ashamed", "/Users/asha")).toBe("~/Users/ashamed");
+    expect(collapseRepeatedHome("/Users/asha/Projects", "/Users/asha")).toBe(
+      "/Users/asha/Projects",
+    );
+    expect(collapseRepeatedHome("", "/Users/asha")).toBe("");
   });
 });

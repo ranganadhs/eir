@@ -70,6 +70,11 @@ import {
   rewriteCursorSkillMentions,
 } from "./skills.ts";
 import { cursorWorkspaceMcpServers } from "./workspaceMcpServers.ts";
+import {
+  DEFERRED_T3_TOOLS_HEADERS,
+  defersT3Tools,
+  unwrapT3ToolCall,
+} from "@t3tools/provider-core/server/deferredTools";
 import { t3OrchestrationPrompt } from "@t3tools/provider-core/server/orchestrationInstructions";
 import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
@@ -130,6 +135,7 @@ const T3_MCP_SERVER = "t3-code";
 
 export function cursorMcpServers(
   session: McpProviderSession.McpProviderSessionConfig | undefined,
+  deferredTools = false,
 ): Record<string, McpServerConfig> | undefined {
   if (session === undefined) {
     return undefined;
@@ -158,6 +164,7 @@ export function cursorMcpServers(
       url: session.endpoint,
       headers: {
         Authorization: session.authorizationHeader,
+        ...(deferredTools ? DEFERRED_T3_TOOLS_HEADERS : {}),
       },
     },
   };
@@ -265,7 +272,7 @@ export function makeCursorAgentOptions(input: {
   const policy = cursorRuntimeAgentPolicy(input.runtimePolicy, input.platform);
   return {
     model: cursorSdkModelSelection(input.modelSelection, input.models, input.sdkModels),
-    name: `Talos ${input.threadId}`,
+    name: `Eir ${input.threadId}`,
     mode: input.runtimePolicy.interactionMode === "plan" ? "plan" : "agent",
     ...(input.apiKey === undefined ? {} : { apiKey: input.apiKey }),
     local: {
@@ -302,7 +309,7 @@ function cursorBlockedMcpServersNotice(servers: ReadonlyArray<string>): string {
   return [
     ...(servers.includes(T3_MCP_SERVER)
       ? [
-          "Your Grok Build team's MCP policy blocks Talos's MCP server, so Grok Build runs in this thread without Talos tools such as delegation, thread tools, and device control. A Grok Build team admin can allow the t3-code server.",
+          "Your Grok Build team's MCP policy blocks Eir's MCP server, so Grok Build runs in this thread without Eir tools such as delegation, thread tools, and device control. A Grok Build team admin can allow the t3-code server.",
         ]
       : []),
     ...(others.length === 0
@@ -323,7 +330,7 @@ class CursorSandboxUnavailableError extends Schema.TaggedError<CursorSandboxUnav
   override get message(): string {
     return this.platform === "win32"
       ? "Grok Build has no command sandbox on Windows, and this thread's access mode needs one. Switch the thread to Supervised, Auto, or Full access."
-      : 'Grok Build could not start its command sandbox on this host. On Ubuntu 23.10 and later, AppArmor blocks it until you add a profile: follow "Sandbox blocked on Ubuntu" in https://github.com/ranganadhs/talos/blob/main/docs/user/providers-grok.md, then restart Talos. Full access runs without the sandbox.';
+      : 'Grok Build could not start its command sandbox on this host. On Ubuntu 23.10 and later, AppArmor blocks it until you add a profile: follow "Sandbox blocked on Ubuntu" in https://github.com/ranganadhs/eir/blob/main/docs/user/providers-grok.md, then restart Eir. Full access runs without the sandbox.';
   }
 }
 
@@ -432,6 +439,15 @@ function cursorToolOutputText(toolCall: ToolCall): string {
     (toolCall.result?.status === "error" ? cursorErrorReason(output) : undefined) ??
     stableJson(output)
   );
+}
+
+function unwrapCursorToolCall(toolCall: ToolCall): ToolCall {
+  if (toolCall.type !== "mcp" || toolCall.args.providerIdentifier !== T3_MCP_SERVER)
+    return toolCall;
+  const call = unwrapT3ToolCall(toolCall.args.toolName ?? "", toolCall.args.args);
+  return call === undefined
+    ? toolCall
+    : { ...toolCall, args: { ...toolCall.args, toolName: call.toolName, args: call.input } };
 }
 
 function cursorToolName(toolCall: ToolCall): string {
@@ -1007,7 +1023,7 @@ interface ActiveCursorTurn {
   stepAnswered: boolean;
   /** Steps completed since the agent finished its answer, that answer included. */
   answerPasses: number;
-  /** T3 is cancelling the run because it kept repeating a finished answer. */
+  /** Eir is cancelling the run because it kept repeating a finished answer. */
   repeatStopped: boolean;
   readonly session: CursorAgentSdk.CursorAgentSdkSession;
   /** What Cursor billed for this run, summed over its turn-ended updates. */
@@ -1690,7 +1706,7 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
           readonly unfinishedStatus?: "interrupted" | "failed" | "cancelled";
         }) {
           const { active } = input;
-          const toolCall = active.toolCall;
+          const toolCall = unwrapCursorToolCall(active.toolCall);
           const now = yield* DateTime.now;
           const failed = input.completed && cursorToolFailed(toolCall);
           const status = !input.completed
@@ -3170,6 +3186,7 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
           const runtimeInstructions = buildRuntimeInstructions({
             agentFeedback: mcpServers === undefined ? "off" : (turnInput.agentFeedback ?? "off"),
             harness: "Cursor",
+            deferredTools: mcpServers !== undefined && defersT3Tools(turnInput.runtimePolicy),
             model: turnInput.modelSelection.model,
             reasoningEffort: cursorSdkReasoningEffort(
               cursorSdkModelSelection(turnInput.modelSelection, adapterOptions.getModels?.() ?? []),
@@ -3265,7 +3282,7 @@ export const makeCursorAdapter = Effect.fn("makeCursorAdapter")(function* (
             const sendWithout = Effect.fnUntraced(function* (blocked: ReadonlySet<string>) {
               const mcpServers = blocked.has(T3_MCP_SERVER)
                 ? undefined
-                : cursorMcpServers(mcpSession);
+                : cursorMcpServers(mcpSession, defersT3Tools(turnInput.runtimePolicy));
               const hasDeviceTools =
                 mcpServers !== undefined && mcpSession?.capabilities?.has("device") === true;
               const hasBrowserTools =

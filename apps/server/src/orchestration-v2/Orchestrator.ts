@@ -1,5 +1,6 @@
 import { graphemeSegmenter } from "@t3tools/shared/graphemes";
 
+import { isLeadThreadId } from "@t3tools/contracts/lead";
 import {
   type GuestShareId,
   type ProjectId,
@@ -980,7 +981,7 @@ const WORKSPACE_PREPARATION_INPUT = "Preparing workspace";
 /** How long automatic settlement waits for a queued turn to start. */
 export const QUEUED_TURN_START_GRACE_MS = 2 * 60 * 1_000;
 const RUNTIME_REQUEST_DELIVERY_FAILED_MESSAGE =
-  "Talos could not confirm that your answer reached the agent. If the run stays stuck, stop it and try again.";
+  "Eir could not confirm that your answer reached the agent. If the run stays stuck, stop it and try again.";
 
 function withoutPreparationResult(
   item: Extract<OrchestrationV2TurnItem, { readonly type: "command_execution" }>,
@@ -9162,6 +9163,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       !hasTitleSetBeforeFirstMessage(projection.thread, command.titleSeed);
     if (
       !isNativeMaintenanceCommand(command) &&
+      !isLeadThreadId(command.threadId) &&
       (seedsUntitledThread ||
         (command.createdBy === "user" &&
           // A draft opened by `/compact` is titled after it, so only a chosen title stays here.

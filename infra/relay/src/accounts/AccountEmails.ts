@@ -24,15 +24,15 @@ export interface AccountEmailMessage {
   readonly html: string;
 }
 
-const deletionNoticeText = `Your Talos account has been deleted.
+const deletionNoticeText = `Your Eir account has been deleted.
 
 Our systems: we've deleted your T3 Connect account, linked environments and tunnels, and registered phones and notification settings. Usage data and logs linked to your account, and our backups, are deleted within 30 days.
 
-Your devices: uninstalling Talos doesn't remove its data from your computer. To remove your threads, projects and settings, uninstall the app and delete the .t3 folder in your home folder. On a phone, deleting the app removes its data.
+Your devices: uninstalling Eir doesn't remove its data from your computer. To remove your threads, projects and settings, uninstall the app and delete the .eir folder in your home folder. On a phone, deleting the app removes its data.
 
 Didn't delete your account, or have a question? Reply to this email or write to ${ACCOUNT_EMAIL_REPLY_TO}.
 
-Talos, Inc. · https://t3.codes`;
+Eir, Inc. · https://t3.codes`;
 
 // Hosted by the marketing site; email clients don't render SVG or inline images reliably.
 const BRAND_ICON_URL = "https://t3.codes/apple-touch-icon.png";
@@ -46,7 +46,7 @@ const deletionNoticeHtml = `<!doctype html>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
     <meta name="supported-color-schemes" content="dark" />
-    <title>Your Talos account has been deleted</title>
+    <title>Your Eir account has been deleted</title>
   </head>
   <body style="margin:0;padding:0;background:#000000;font-family:${SANS};color:#f1f3f7;-webkit-font-smoothing:antialiased;">
     <div style="display:none;max-height:0;overflow:hidden;">Your T3 Connect account is deleted. Usage data, logs and backups follow within 30 days.</div>
@@ -78,7 +78,7 @@ const deletionNoticeHtml = `<!doctype html>
                   <tr>
                     <td style="padding:22px 24px;">
                       <p style="margin:0 0 6px;font-size:13px;font-weight:600;color:#6e9bfb;">Your devices</p>
-                      <p style="margin:0;font-size:15px;line-height:1.6;color:#f1f3f7;">Uninstalling Talos doesn't remove its data from your computer. To remove your threads, projects and settings, uninstall the app <strong style="font-weight:650;">and</strong> delete the <span style="white-space:nowrap;font-weight:650;">.t3</span> folder in your home folder.</p>
+                      <p style="margin:0;font-size:15px;line-height:1.6;color:#f1f3f7;">Uninstalling Eir doesn't remove its data from your computer. To remove your threads, projects and settings, uninstall the app <strong style="font-weight:650;">and</strong> delete the <span style="white-space:nowrap;font-weight:650;">.eir</span> folder in your home folder.</p>
                       <p style="margin:10px 0 0;font-size:15px;line-height:1.6;color:#a3a3a3;">On a phone, deleting the app removes its data.</p>
                     </td>
                   </tr>
@@ -95,14 +95,14 @@ const deletionNoticeHtml = `<!doctype html>
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #1d1d20;">
                   <tr>
                     <td style="padding:20px 0 0;font-size:13px;line-height:1.6;color:#8e8e93;">
-                      <a href="https://t3.codes" style="color:#8e8e93;text-decoration:none;"><img src="${BRAND_ICON_URL}" width="16" height="16" alt="" style="display:inline-block;width:16px;height:16px;border:0;border-radius:4px;vertical-align:-3px;margin-right:8px;" />Talos Inc</a>
+                      <a href="https://t3.codes" style="color:#8e8e93;text-decoration:none;"><img src="${BRAND_ICON_URL}" width="16" height="16" alt="" style="display:inline-block;width:16px;height:16px;border:0;border-radius:4px;vertical-align:-3px;margin-right:8px;" />Eir Inc</a>
                     </td>
                     <td align="right" style="padding:20px 0 0;font-size:13px;line-height:1.6;white-space:nowrap;">
                       <a href="https://t3.codes/privacy-policy" style="color:#8e8e93;text-decoration:none;">Privacy</a><span style="color:#3f3f46;">&nbsp;&nbsp;&middot;&nbsp;&nbsp;</span><a href="https://t3.codes/terms-of-service" style="color:#8e8e93;text-decoration:none;">Terms</a>
                     </td>
                   </tr>
                   <tr>
-                    <td colspan="2" style="padding:6px 0 0;font-size:12px;line-height:1.6;color:#636368;">Sent because a Talos account using this address was deleted.</td>
+                    <td colspan="2" style="padding:6px 0 0;font-size:12px;line-height:1.6;color:#636368;">Sent because an Eir account using this address was deleted.</td>
                   </tr>
                 </table>
               </td>
@@ -116,10 +116,10 @@ const deletionNoticeHtml = `<!doctype html>
 
 export const deletionNotice = (input: { readonly from: string; readonly to: string }) =>
   ({
-    from: { email: input.from, name: "Talos" },
+    from: { email: input.from, name: "Eir" },
     to: input.to,
     replyTo: ACCOUNT_EMAIL_REPLY_TO,
-    subject: "Your Talos account has been deleted",
+    subject: "Your Eir account has been deleted",
     text: deletionNoticeText,
     html: deletionNoticeHtml,
   }) satisfies AccountEmailMessage;

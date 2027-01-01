@@ -37,6 +37,10 @@ import * as Stream from "effect/Stream";
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+import {
+  DEFERRED_T3_TOOLS_HEADERS,
+  defersT3Tools,
+} from "@t3tools/provider-core/server/deferredTools";
 import { T3_CODE_BROWSER_TOOL_INSTRUCTIONS } from "@t3tools/provider-core/server/orchestrationInstructions";
 import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
 import { museModelCapabilities, resolveMuseReasoningEffort } from "./modelCatalog.ts";
@@ -1894,12 +1898,15 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
           const config = mcpSession
             ? {
                 mcpServers: {
-                  // Muse's required default fails runs if T3 tools are unreachable; make them optional.
+                  // Muse's required default fails runs if Eir tools are unreachable; make them optional.
                   "t3-code": {
                     transport: "streamableHttp",
                     mode: "optional",
                     url: mcpSession.endpoint,
-                    headers: { Authorization: mcpSession.authorizationHeader },
+                    headers: {
+                      Authorization: mcpSession.authorizationHeader,
+                      ...(defersT3Tools(input.runtimePolicy) ? DEFERRED_T3_TOOLS_HEADERS : {}),
+                    },
                   },
                 },
               }
@@ -2157,6 +2164,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
                       buildRuntimeInstructions({
                         agentFeedback: hasT3Mcp ? (turnInput.agentFeedback ?? "off") : "off",
                         harness: "Muse Code",
+                        deferredTools: hasT3Mcp && defersT3Tools(input.runtimePolicy),
                         model: session.model ?? undefined,
                         reasoningEffort: effort,
                         runtimePolicy: turnInput.runtimePolicy,
@@ -2464,7 +2472,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
               driver: MUSE_PROVIDER,
               providerThreadId: args.providerThread.id,
               checkpointId: args.target.checkpointId,
-              cause: "Muse Code does not support conversation rollback in Talos.",
+              cause: "Muse Code does not support conversation rollback in Eir.",
             }),
           ),
         forkThread: (args) =>
@@ -2472,7 +2480,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
             new ProviderAdapter.ProviderAdapterForkThreadError({
               driver: MUSE_PROVIDER,
               providerThreadId: args.sourceProviderThread.id,
-              cause: "Muse Code does not support native forks in Talos.",
+              cause: "Muse Code does not support native forks in Eir.",
             }),
           ),
       };

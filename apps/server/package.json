@@ -4,11 +4,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ranganadhs/talos",
+    "url": "https://github.com/ranganadhs/eir",
     "directory": "apps/server"
   },
   "bin": {
-    "t3": "./dist/bin.mjs"
+    "eir": "./dist/bin.mjs"
   },
   "files": [
     "dist"

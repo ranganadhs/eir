@@ -2060,10 +2060,74 @@ it.effect.each([
             capabilities,
             ...(canResumeAfterRestart === undefined ? {} : { canResumeAfterRestart }),
             ...(runtimeIdleTimeoutMs === undefined ? {} : { runtimeIdleTimeoutMs }),
+            serverSettingsLayer: ServerSettings.layerTest({ agentIdleTimeout: "min_2" }),
           }),
         ),
       );
     }),
+);
+
+it.effect("keeps an idle session until a time limit is chosen", () =>
+  Effect.gen(function* () {
+    // One instance, so the test changes the settings the manager reads.
+    const sharedSettings = ServerSettings.layerTest();
+    const state = yield* Ref.make(emptyState);
+    yield* Effect.gen(function* () {
+      const eventSink = yield* EventSink.EventSinkV2;
+      const idAllocator = yield* IdAllocator.IdAllocatorV2;
+      const manager = yield* ProviderSessionManager.ProviderSessionManagerV2;
+      const settings = yield* ServerSettings.ServerSettingsService;
+      const threadId = ThreadId.make("thread-no-idle-limit");
+      const providerSessionId = yield* idAllocator.allocate.providerSession({
+        providerInstanceId: modelSelection.instanceId,
+        threadId,
+      });
+      yield* eventSink.write({
+        events: [
+          yield* makeThreadCreatedEvent({ idAllocator, threadId, now: yield* DateTime.now }),
+        ],
+      });
+      yield* manager.open({ threadId, providerSessionId, modelSelection, runtimePolicy });
+      yield* TestClock.adjust("48 hours");
+      assert.isTrue(yield* manager.isLive(providerSessionId));
+      // The choice also reaches a session that is already idle.
+      yield* settings.updateSettings({ agentIdleTimeout: "min_2" });
+      yield* TestClock.adjust("2 minutes");
+      assert.isFalse(yield* manager.isLive(providerSessionId));
+    }).pipe(
+      Effect.provide(
+        Layer.provideMerge(
+          layerTest({ state, serverSettingsLayer: sharedSettings }),
+          sharedSettings,
+        ),
+      ),
+    );
+  }),
+);
+
+it.effect("ending the last thread of a shared session stops its process without a limit", () =>
+  Effect.gen(function* () {
+    const state = yield* Ref.make(emptyState);
+    yield* Effect.gen(function* () {
+      const eventSink = yield* EventSink.EventSinkV2;
+      const idAllocator = yield* IdAllocator.IdAllocatorV2;
+      const manager = yield* ProviderSessionManager.ProviderSessionManagerV2;
+      const threadId = ThreadId.make("thread-no-idle-limit-detach");
+      const providerSessionId = yield* idAllocator.allocate.providerSession({
+        providerInstanceId: modelSelection.instanceId,
+        threadId,
+      });
+      yield* eventSink.write({
+        events: [
+          yield* makeThreadCreatedEvent({ idAllocator, threadId, now: yield* DateTime.now }),
+        ],
+      });
+      yield* manager.open({ threadId, providerSessionId, modelSelection, runtimePolicy });
+      yield* manager.detach({ providerSessionId, threadId });
+      yield* TestClock.adjust("2 minutes");
+      assert.isFalse(yield* manager.isLive(providerSessionId));
+    }).pipe(Effect.provide(layerTest({ state })));
+  }),
 );
 
 it.effect.each(["completed", "stalled"] as const)(
@@ -2122,6 +2186,7 @@ it.effect.each(["completed", "stalled"] as const)(
             state,
             capabilities: ExclusiveCapabilities,
             maxIdlePinMs: 4 * 60_000,
+            serverSettingsLayer: ServerSettings.layerTest({ agentIdleTimeout: "min_2" }),
             prepareCompaction: () =>
               Deferred.succeed(started, undefined).pipe(
                 Effect.andThen(Deferred.await(finish)),
@@ -2444,9 +2509,9 @@ it.effect("a pull request watch started by the current run counts as a pending w
                 pullRequests: [
                   {
                     host: "github.com",
-                    repository: "ranganadhs/talos",
+                    repository: "ranganadhs/eir",
                     number: 1,
-                    url: "https://github.com/ranganadhs/talos/pull/1",
+                    url: "https://github.com/ranganadhs/eir/pull/1",
                     source: "agent",
                     linkedAt: later,
                     snapshot: null,

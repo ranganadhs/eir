@@ -1638,7 +1638,7 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
     version: input.enabled === false ? null : "test",
     status: input.enabled === false ? "disabled" : "ready",
     auth: { status: input.enabled === false ? "unknown" : "authenticated" },
-    ...(input.enabled === false ? { message: "Provider is disabled in Talos settings." } : {}),
+    ...(input.enabled === false ? { message: "Provider is disabled in Eir settings." } : {}),
     checkedAt: "2026-09-13T00:00:00.000Z",
     models:
       input.model === undefined
@@ -1986,7 +1986,7 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
     }),
   );
 
-  it.effect("keeps a secret request pending for its ten-minute default", () =>
+  it.effect("ends a secret request after the chosen limit", () =>
     Effect.gen(function* () {
       const pending = yield* Deferred.make<void>();
       const returned = yield* Deferred.make<void>();
@@ -2012,6 +2012,52 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
       }).pipe(
         Effect.provide(
           layerOrchestratorMcp({
+            settings: { secretRequestTimeout: "min_10" },
+            wrapThreads: (real) =>
+              ThreadManagementService.ThreadManagementService.of({
+                ...real,
+                getThreadRecords: () => Effect.succeed(parentProjection([])),
+                dispatch: (command) => {
+                  if (command.type !== "secret_request.record") {
+                    return Effect.die("Unexpected command");
+                  }
+                  return Ref.update(statuses, (values) => [...values, command.secretStatus]).pipe(
+                    Effect.andThen(Deferred.succeed(pending, undefined)),
+                    Effect.as(emptyDispatchResult),
+                  );
+                },
+              }),
+          }),
+        ),
+      );
+    }),
+  );
+
+  it.effect("keeps a secret request open without a limit, and stopping it closes the card", () =>
+    Effect.gen(function* () {
+      const pending = yield* Deferred.make<void>();
+      const returned = yield* Deferred.make<void>();
+      const statuses = yield* Ref.make<ReadonlyArray<string>>([]);
+      yield* Effect.gen(function* () {
+        const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+        const waiting = yield* service
+          .requestSecret(scope, {
+            label: "Token",
+            reason: "Connect the account.",
+          })
+          .pipe(
+            Effect.tap(() => Deferred.succeed(returned, undefined)),
+            Effect.forkChild,
+          );
+        yield* Deferred.await(pending);
+        yield* TestClock.adjust("24 hours");
+        assert.isFalse(yield* Deferred.isDone(returned));
+        yield* Fiber.interrupt(waiting);
+        assert.deepEqual(yield* Ref.get(statuses), ["pending", "cancelled"]);
+      }).pipe(
+        Effect.provide(
+          layerOrchestratorMcp({
+            settings: {},
             wrapThreads: (real) =>
               ThreadManagementService.ThreadManagementService.of({
                 ...real,

@@ -1,6 +1,7 @@
 import type { ProjectIconColor } from "@t3tools/contracts/project";
 import {
   BUILT_IN_THEMES,
+  INITIAL_THEME_ID,
   T3_CHAT_THEME,
   T3_CODE_LIGHT_THEME_COLORS,
   T3_CODE_DARK_THEME_COLORS,
@@ -12,6 +13,7 @@ import {
   type ThemeColors,
 } from "@t3tools/shared/themePalettes";
 import {
+  STANDARD_THEME_LABEL,
   STANDARD_THEME_PREVIEW_COLORS,
   type ThemePreviewColors,
 } from "@t3tools/shared/themePreview";
@@ -48,7 +50,7 @@ export const MOBILE_THEME_OPTIONS: ReadonlyArray<{
   readonly id: MobileThemeId;
   readonly label: string;
 }> = [
-  { id: DEFAULT_MOBILE_THEME_ID, label: "Talos" },
+  { id: DEFAULT_MOBILE_THEME_ID, label: STANDARD_THEME_LABEL },
   { id: "material-you", label: "Material You" },
   ...BUILT_IN_THEMES.map((theme) => ({ id: theme.id as MobileThemeId, label: theme.label })),
 ];
@@ -71,7 +73,10 @@ export function resolveMobileThemeIds(preferences: {
   readonly lightThemeId?: unknown;
   readonly darkThemeId?: unknown;
 }): MobileThemeIds {
-  const legacyThemeId = normalizeMobileThemeId(preferences.themeId);
+  const legacyThemeId =
+    preferences.themeId === undefined
+      ? INITIAL_THEME_ID
+      : normalizeMobileThemeId(preferences.themeId);
   return {
     light:
       preferences.lightThemeId === undefined

@@ -27,6 +27,11 @@ import {
   generatedThreadTitle,
   investigationUnsupported,
   timeoutResponse,
+  MEETING_ADVICE_TIMEOUT_MS,
+  LEARNING_TIMEOUT_MS,
+  LearningOutput,
+  MailTriageOutput,
+  MeetingAdviceOutput,
   TranscriptionPostProcessingOutput,
 } from "@t3tools/provider-core/server/textGenerationOperations";
 import {
@@ -104,10 +109,10 @@ function museFailureDetail(cause: unknown): string {
   if (error?.quota !== undefined || isMuseUsageLimitFailure(error?.message))
     return "Muse Code usage limit reached. Try again after it resets.";
   if (error?.kind === "authRequired")
-    return "Muse Code is not signed in. Run `muse login` on this T3 server host.";
+    return "Muse Code is not signed in. Run `muse login` on this Eir server host.";
   if (error?.kind === "modelError")
     return "Muse Code's model request failed. Try again or choose another Muse model.";
-  return "Muse Code text generation failed. Check Muse login and availability on this T3 server host.";
+  return "Muse Code text generation failed. Check Muse login and availability on this Eir server host.";
 }
 
 async function generateMuseText(
@@ -150,7 +155,7 @@ async function generateMuseText(
       await host.connection.command("userInput/cancel", {
         sessionId,
         userInputId: request.userInputId,
-        reason: "Talos text generation cannot request user input.",
+        reason: "Eir text generation cannot request user input.",
       });
     }
   };
@@ -199,7 +204,7 @@ async function generateMuseText(
   });
   host.connection.onProtocolError(rejectCompletion);
   host.connection.onServerRequest(async () => {
-    const error = new Error("Talos text generation cannot approve interactive requests.");
+    const error = new Error("Eir text generation cannot approve interactive requests.");
     rejectCompletion(error);
     throw error;
   });
@@ -252,6 +257,7 @@ export const makeMuseTextGeneration = Effect.fn("makeMuseTextGeneration")(functi
     prompt: string;
     outputSchema: S;
     modelSelection: ModelSelection;
+    timeoutMs?: number | undefined;
   }): Effect.fn.Return<S["Type"], TextGenerationError, S["DecodingServices"]> {
     const { operation } = input;
     if (!settings.enabled) {
@@ -315,7 +321,7 @@ export const makeMuseTextGeneration = Effect.fn("makeMuseTextGeneration")(functi
             cause,
           }),
       ),
-      Effect.timeoutOption(180_000),
+      Effect.timeoutOption(input.timeoutMs ?? 180_000),
       Effect.flatMap(
         Option.match({
           onNone: () =>
@@ -398,6 +404,39 @@ export const makeMuseTextGeneration = Effect.fn("makeMuseTextGeneration")(functi
         modelSelection: input.modelSelection,
       });
     });
+  const generateLearning: ProviderTextGeneration["generateLearning"] = Effect.fn(
+    "MuseTextGeneration.generateLearning",
+  )(function* (input) {
+    return yield* runMuseJson({
+      operation: "generateLearning",
+      prompt: input.prompt,
+      outputSchema: LearningOutput,
+      timeoutMs: LEARNING_TIMEOUT_MS,
+      modelSelection: input.modelSelection,
+    });
+  });
+  const generateMailTriage: ProviderTextGeneration["generateMailTriage"] = Effect.fn(
+    "MuseTextGeneration.generateMailTriage",
+  )(function* (input) {
+    return yield* runMuseJson({
+      operation: "generateMailTriage",
+      prompt: input.prompt,
+      outputSchema: MailTriageOutput,
+      timeoutMs: MEETING_ADVICE_TIMEOUT_MS,
+      modelSelection: input.modelSelection,
+    });
+  });
+  const generateMeetingAdvice: ProviderTextGeneration["generateMeetingAdvice"] = Effect.fn(
+    "MuseTextGeneration.generateMeetingAdvice",
+  )(function* (input) {
+    return yield* runMuseJson({
+      operation: "generateMeetingAdvice",
+      prompt: input.prompt,
+      outputSchema: MeetingAdviceOutput,
+      timeoutMs: MEETING_ADVICE_TIMEOUT_MS,
+      modelSelection: input.modelSelection,
+    });
+  });
   const generateReviewGuide: ProviderTextGeneration["generateReviewGuide"] = () =>
     Effect.fail(investigationUnsupported("generateReviewGuide", "Muse Code"));
   return {
@@ -407,5 +446,8 @@ export const makeMuseTextGeneration = Effect.fn("makeMuseTextGeneration")(functi
     generateThreadTitle,
     generateReviewGuide,
     generateTranscriptionPostProcessing,
+    generateLearning,
+    generateMailTriage,
+    generateMeetingAdvice,
   } satisfies ProviderTextGeneration;
 });

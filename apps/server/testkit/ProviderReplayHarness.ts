@@ -316,6 +316,9 @@ export function layerWithRegistry<Error>(
         {
           // Replays were recorded without prompt suggestions, which ask the provider for more.
           promptSuggestionsEnabled: false,
+          // The scenarios rely on these limits, which are off unless someone sets them.
+          agentIdleTimeout: "min_30",
+          stuckRetryTimeout: "min_15",
           responseStreamingMode: options.responseStreamingMode ?? "turn",
           ...(options.continueThreadsAfterServerUpdate === undefined
             ? {}

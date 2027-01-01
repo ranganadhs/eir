@@ -1167,8 +1167,8 @@ export function summarizeT3ToolCalls(
             msg`${plural(
               { count },
               {
-                one: part`Wrote ${{ count }} T3 feedback report`,
-                other: part`Wrote ${{ count }} T3 feedback reports`,
+                one: part`Wrote ${{ count }} Eir feedback report`,
+                other: part`Wrote ${{ count }} Eir feedback reports`,
               },
             )}`,
           )
@@ -1176,8 +1176,8 @@ export function summarizeT3ToolCalls(
             msg`${plural(
               { count },
               {
-                one: part`Tried to write ${{ count }} T3 feedback report`,
-                other: part`Tried to write ${{ count }} T3 feedback reports`,
+                one: part`Tried to write ${{ count }} Eir feedback report`,
+                other: part`Tried to write ${{ count }} Eir feedback reports`,
               },
             )}`,
           );
@@ -1190,8 +1190,8 @@ export function summarizeT3ToolCalls(
             msg`${plural(
               { count },
               {
-                one: part`Searched T3 tools ${{ count }} time`,
-                other: part`Searched T3 tools ${{ count }} times`,
+                one: part`Searched Eir tools ${{ count }} time`,
+                other: part`Searched Eir tools ${{ count }} times`,
               },
             )}`,
           )
@@ -1199,8 +1199,8 @@ export function summarizeT3ToolCalls(
             msg`${plural(
               { count },
               {
-                one: part`Tried to search T3 tools ${{ count }} time`,
-                other: part`Tried to search T3 tools ${{ count }} times`,
+                one: part`Tried to search Eir tools ${{ count }} time`,
+                other: part`Tried to search Eir tools ${{ count }} times`,
               },
             )}`,
           );
@@ -1592,6 +1592,121 @@ export function summarizeT3ToolCalls(
               {
                 one: part`Tried to check themes ${{ count }} time`,
                 other: part`Tried to check themes ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
+    case "job-list": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Listed jobs ${{ count }} time`,
+                other: part`Listed jobs ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to list jobs ${{ count }} time`,
+                other: part`Tried to list jobs ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
+    case "job-add": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Added tasks to the job queue ${{ count }} time`,
+                other: part`Added tasks to the job queue ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to add tasks to the job queue ${{ count }} time`,
+                other: part`Tried to add tasks to the job queue ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
+    case "job-update": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Updated queued tasks ${{ count }} time`,
+                other: part`Updated queued tasks ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to update queued tasks ${{ count }} time`,
+                other: part`Tried to update queued tasks ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
+    case "meeting-task-list": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Listed meeting tasks ${{ count }} time`,
+                other: part`Listed meeting tasks ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to list meeting tasks ${{ count }} time`,
+                other: part`Tried to list meeting tasks ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
+    case "meeting-task-move": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Moved meeting tasks ${{ count }} time`,
+                other: part`Moved meeting tasks ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to move meeting tasks ${{ count }} time`,
+                other: part`Tried to move meeting tasks ${{ count }} times`,
               },
             )}`,
           );

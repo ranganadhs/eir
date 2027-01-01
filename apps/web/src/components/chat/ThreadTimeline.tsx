@@ -26,6 +26,7 @@ export function ThreadTimeline({
   activeThreadKey,
   syncing,
   detailLoading,
+  since = null,
   ...timelineProps
 }: Omit<ComponentProps<typeof MessagesTimeline>, "timelineEntries"> & {
   /** Null until the thread's detail may load; see resolveThreadDetailRef. */
@@ -37,6 +38,8 @@ export function ThreadTimeline({
   activeThreadKey: string | null;
   syncing: boolean;
   detailLoading: boolean;
+  /** Earlier entries are kept, only not listed. */
+  since?: string | null;
 }) {
   const visibleTurnItems = useTimelineVisibleTurnItems(threadDetailRef);
   const nodes = useThreadNodes(threadDetailRef);
@@ -66,7 +69,15 @@ export function ThreadTimeline({
   }, [activeThreadKey, detailLoading, entries]);
   return (
     <FileLinkOpenerContext value={openFileLinkFromChat}>
-      <MessagesTimeline {...timelineProps} syncing={syncing} timelineEntries={displayedEntries} />
+      <MessagesTimeline
+        {...timelineProps}
+        syncing={syncing}
+        timelineEntries={
+          since === null
+            ? displayedEntries
+            : displayedEntries.filter((entry) => entry.createdAt >= since)
+        }
+      />
     </FileLinkOpenerContext>
   );
 }

@@ -105,7 +105,7 @@ function T3Reflection() {
   );
 }
 
-/** The account's other T3 Connect machines, and adding them without leaving Wrapped. */
+/** The account's other Eir Connect machines, and adding them without leaving Wrapped. */
 function useConnectableMachines(live: ReturnType<typeof useWrapped>) {
   const m = useMessages();
   const signedIn = useAtomValue(cloudAccountAtom) !== null;
@@ -163,7 +163,7 @@ export function WrappedScreen() {
     ready: null,
     loading: m(msg("reading…")),
     offline: m(msg("offline")),
-    outdated: m(msg("update Talos there")),
+    outdated: m(msg("update Eir there")),
     denied: m(msg("no access to its history")),
     failed: m(msg("could not be read")),
   };
@@ -228,7 +228,7 @@ export function WrappedScreen() {
               }}
             >
               <Text fontSize={46} fontWeight="bold" color={START.ink} layout={{ maxWidth: 300 }}>
-                {isTooFew ? m(msg("Not enough prompts.")) : m(msg("Your year in Talos."))}
+                {isTooFew ? m(msg("Not enough prompts.")) : m(msg("Your year in Eir."))}
               </Text>
               <View layout={{ height: 18 }} />
               <T3Reflection />

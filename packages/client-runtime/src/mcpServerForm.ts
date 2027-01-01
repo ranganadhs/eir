@@ -72,6 +72,8 @@ export interface McpOAuthDraft {
   /** A copied client had a secret, which stays where it was saved, so it's asked for again. */
   readonly secretRequired?: boolean;
   readonly issuer: string;
+  /** Kept as saved; the form has no field for them. */
+  readonly scopes?: ReadonlyArray<string> | undefined;
   readonly tokenEndpoint: string;
 }
 
@@ -171,6 +173,7 @@ function oauthDraftOf(
     secretSaved: oauth?.clientSecret?.valueRedacted === true,
     issuer: oauth?.issuer ?? "",
     tokenEndpoint: oauth?.tokenEndpoint ?? "",
+    ...(oauth?.scopes === undefined ? {} : { scopes: oauth.scopes }),
   };
 }
 
@@ -199,7 +202,7 @@ export function draftProblemCopy(problem: McpServerDraftProblem): string {
   switch (problem.field) {
     case "name":
       return problem.reason === "taken"
-        ? msg("Talos already has a server with this name.")
+        ? msg("Eir already has a server with this name.")
         : msg("Use lowercase letters, digits, - and _, starting with a letter.");
     case "command":
       return msg("Enter the command that starts the server.");
@@ -336,6 +339,7 @@ function oauthOf(oauth: McpOAuthDraft): Extract<McpServerTransport, { type: "htt
     ...(oauth.tokenEndpoint.trim().length === 0
       ? {}
       : { tokenEndpoint: oauth.tokenEndpoint.trim() }),
+    ...(oauth.scopes === undefined ? {} : { scopes: oauth.scopes }),
     ...(clientSecret === undefined ? {} : { clientSecret }),
   };
 }

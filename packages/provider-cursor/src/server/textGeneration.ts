@@ -192,7 +192,7 @@ export const makeCursorTextGeneration = Effect.fn("makeCursorTextGeneration")(fu
     if (!cursorSettings.enabled) {
       return yield* new TextGenerationError({
         operation,
-        detail: "Grok Build is disabled in Talos settings.",
+        detail: "Grok Build is disabled in Eir settings.",
       });
     }
 
@@ -299,7 +299,7 @@ export const makeCursorTextGeneration = Effect.fn("makeCursorTextGeneration")(fu
       );
       return yield* request.pipe(
         Effect.timeoutOrElse({
-          duration: CURSOR_TIMEOUT_MS,
+          duration: input.timeoutMs ?? CURSOR_TIMEOUT_MS,
           orElse: () =>
             Effect.fail(
               new TextGenerationError({

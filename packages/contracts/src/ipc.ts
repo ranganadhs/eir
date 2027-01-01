@@ -1,9 +1,16 @@
 import * as Schema from "effect/Schema";
+import type {
+  DesktopGoogleState,
+  GoogleBrowserApp,
+  GoogleOutgoing,
+  GoogleSendResult,
+} from "./desktopGoogle.ts";
 import type { DatabaseMigrationProgress } from "./server.ts";
 import type { PreviewCaptureFailureEncoded } from "./previewCapture.ts";
 
 import { SnapShotSource } from "./chatAttachment.ts";
-import { EnvironmentId, PortSchema, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { EnvironmentId, IsoDateTime, PortSchema, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { UpcomingMeeting } from "./meetings.ts";
 import { BrowserProfileId } from "./browserProfile.ts";
 import type {
   BrowserImportResult,
@@ -354,9 +361,9 @@ export const DesktopCliCommandStateSchema = Schema.Struct({
   installedPath: Schema.NullOr(Schema.String),
   onPath: Schema.Boolean,
   shadowedBy: Schema.optionalKey(Schema.String),
-  /** For an installed `t3` that is off PATH: the shell startup file that adds it, and whether it has. */
+  /** For an installed `eir` that is off PATH: the shell startup file that adds it, and whether it has. */
   pathSetup: Schema.optionalKey(Schema.Struct({ file: Schema.String, added: Schema.Boolean })),
-  /** The app's bundled `t3` launcher, which runs without Node or a PATH entry. */
+  /** The app's bundled `eir` launcher, which runs without Node or a PATH entry. */
   launcherPath: Schema.NullOr(Schema.String),
   /** In WSL-only mode the command is installed in this distro, where the app's server runs. */
   wslDistro: Schema.optionalKey(Schema.String),
@@ -1149,7 +1156,39 @@ export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
 export const SystemSettingsPaneSchema = Schema.Literals(["full-disk-access"]);
 export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
 
+export const DesktopMeetingRemindersSchema = Schema.Struct({
+  upcoming: Schema.Array(UpcomingMeeting),
+  /** Meetings with tasks waiting for a decision. */
+  found: Schema.Array(
+    Schema.Struct({
+      meetingId: Schema.String,
+      title: Schema.String,
+      count: Schema.Int,
+      startedAt: IsoDateTime,
+      readAt: Schema.NullOr(IsoDateTime),
+    }),
+  ),
+});
+
 export interface DesktopBridge {
+  /** Google's own sites in hidden windows. Their notifications reach the local server. */
+  google?: {
+    getState: () => Promise<DesktopGoogleState>;
+    signIn: () => Promise<DesktopGoogleState>;
+    signOut: () => Promise<DesktopGoogleState>;
+    setApps: (apps: ReadonlyArray<GoogleBrowserApp>) => Promise<DesktopGoogleState>;
+    /** The one way a mail leaves a Google window; call it only from the user's click. */
+    send: (mail: GoogleOutgoing) => Promise<GoogleSendResult>;
+    show: (app: GoogleBrowserApp) => Promise<void>;
+    onState: (listener: (state: DesktopGoogleState) => void) => () => void;
+  };
+  /** The meeting pop-up and the tasks-found window, which the main process owns. */
+  meetingReminders?: {
+    update: (input: typeof DesktopMeetingRemindersSchema.Type) => Promise<void>;
+    /** The meeting "See tasks" asked for, handed out once. */
+    takeOpenRequest: () => Promise<string | null>;
+    onOpenRequest: (listener: () => void) => () => void;
+  };
   isCustomFrontend?: () => boolean;
   restoreBundledFrontend?: () => Promise<void>;
   chooseCustomFrontend?: () => Promise<void>;
@@ -1197,7 +1236,7 @@ export interface DesktopBridge {
   getLocalEnvironmentBootstraps: () => readonly DesktopEnvironmentBootstrap[];
   getLocalEnvironmentEnabled: () => boolean;
   setLocalEnvironmentEnabled: (enabled: boolean) => Promise<void>;
-  /** The environment ID recorded in this app's T3 home, such as its own machine's background service. */
+  /** The environment ID recorded in this app's Eir home, such as its own machine's background service. */
   getHostEnvironmentId?: () => Promise<string | null>;
   /** `rejectedToken` is one the local server refused: it is replaced, never returned again. */
   getLocalEnvironmentBearerToken: (rejectedToken?: string) => Promise<string>;

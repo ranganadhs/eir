@@ -19,12 +19,22 @@ import { Route as ApproveAgentRouteImport } from './routes/approve-agent'
 import { Route as ChatRouteImport } from './routes/_chat'
 import { Route as ChatIndexRouteImport } from './routes/_chat.index'
 import { Route as ProjectsProjectKeyRouteImport } from './routes/projects.$projectKey'
+import { Route as ChatWorkspacesRouteImport } from './routes/_chat.workspaces'
 import { Route as ChatWorkflowsRouteImport } from './routes/_chat.workflows'
 import { Route as ChatUsageRouteImport } from './routes/_chat.usage'
+import { Route as ChatSettledRouteImport } from './routes/_chat.settled'
 import { Route as ChatSettingsRouteImport } from './routes/_chat.settings'
+import { Route as ChatSchedulesRouteImport } from './routes/_chat.schedules'
 import { Route as ChatPullRequestsRouteImport } from './routes/_chat.pull-requests'
 import { Route as ChatNewRouteImport } from './routes/_chat.new'
+import { Route as ChatMessagesRouteImport } from './routes/_chat.messages'
+import { Route as ChatMemoryRouteImport } from './routes/_chat.memory'
+import { Route as ChatMeetingsRouteImport } from './routes/_chat.meetings'
+import { Route as ChatLearningRouteImport } from './routes/_chat.learning'
+import { Route as ChatLeadRouteImport } from './routes/_chat.lead'
+import { Route as ChatJobsRouteImport } from './routes/_chat.jobs'
 import { Route as ChatIssuesRouteImport } from './routes/_chat.issues'
+import { Route as ChatBoardRouteImport } from './routes/_chat.board'
 import { Route as ThreadsEnvironmentIdThreadIdRouteImport } from './routes/threads.$environmentId.$threadId'
 import { Route as ChatSettingsWorktreesRouteImport } from './routes/_chat.settings.worktrees'
 import { Route as ChatSettingsVoiceRouteImport } from './routes/_chat.settings.voice'
@@ -37,11 +47,17 @@ import { Route as ChatSettingsSecretsRouteImport } from './routes/_chat.settings
 import { Route as ChatSettingsScheduledTasksRouteImport } from './routes/_chat.settings.scheduled-tasks'
 import { Route as ChatSettingsProvidersRouteImport } from './routes/_chat.settings.providers'
 import { Route as ChatSettingsProjectsRouteImport } from './routes/_chat.settings.projects'
+import { Route as ChatSettingsProfileRouteImport } from './routes/_chat.settings.profile'
 import { Route as ChatSettingsOpenSourceLicensesRouteImport } from './routes/_chat.settings.open-source-licenses'
+import { Route as ChatSettingsNotificationsRouteImport } from './routes/_chat.settings.notifications'
+import { Route as ChatSettingsMessagesRouteImport } from './routes/_chat.settings.messages'
 import { Route as ChatSettingsMaintenanceRouteImport } from './routes/_chat.settings.maintenance'
+import { Route as ChatSettingsLearningRouteImport } from './routes/_chat.settings.learning'
+import { Route as ChatSettingsLeadRouteImport } from './routes/_chat.settings.lead'
 import { Route as ChatSettingsLabsRouteImport } from './routes/_chat.settings.labs'
 import { Route as ChatSettingsKeybindingsRouteImport } from './routes/_chat.settings.keybindings'
 import { Route as ChatSettingsIntegrationsRouteImport } from './routes/_chat.settings.integrations'
+import { Route as ChatSettingsGoogleRouteImport } from './routes/_chat.settings.google'
 import { Route as ChatSettingsGeneralRouteImport } from './routes/_chat.settings.general'
 import { Route as ChatSettingsDiffsRouteImport } from './routes/_chat.settings.diffs'
 import { Route as ChatSettingsDiagnosticsRouteImport } from './routes/_chat.settings.diagnostics'
@@ -107,6 +123,11 @@ const ProjectsProjectKeyRoute = ProjectsProjectKeyRouteImport.update({
   path: '/projects/$projectKey',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ChatWorkspacesRoute = ChatWorkspacesRouteImport.update({
+  id: '/workspaces',
+  path: '/workspaces',
+  getParentRoute: () => ChatRoute,
+} as any)
 const ChatWorkflowsRoute = ChatWorkflowsRouteImport.update({
   id: '/workflows',
   path: '/workflows',
@@ -117,9 +138,19 @@ const ChatUsageRoute = ChatUsageRouteImport.update({
   path: '/usage',
   getParentRoute: () => ChatRoute,
 } as any)
+const ChatSettledRoute = ChatSettledRouteImport.update({
+  id: '/settled',
+  path: '/settled',
+  getParentRoute: () => ChatRoute,
+} as any)
 const ChatSettingsRoute = ChatSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => ChatRoute,
+} as any)
+const ChatSchedulesRoute = ChatSchedulesRouteImport.update({
+  id: '/schedules',
+  path: '/schedules',
   getParentRoute: () => ChatRoute,
 } as any)
 const ChatPullRequestsRoute = ChatPullRequestsRouteImport.update({
@@ -132,9 +163,44 @@ const ChatNewRoute = ChatNewRouteImport.update({
   path: '/new',
   getParentRoute: () => ChatRoute,
 } as any)
+const ChatMessagesRoute = ChatMessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => ChatRoute,
+} as any)
+const ChatMemoryRoute = ChatMemoryRouteImport.update({
+  id: '/memory',
+  path: '/memory',
+  getParentRoute: () => ChatRoute,
+} as any)
+const ChatMeetingsRoute = ChatMeetingsRouteImport.update({
+  id: '/meetings',
+  path: '/meetings',
+  getParentRoute: () => ChatRoute,
+} as any)
+const ChatLearningRoute = ChatLearningRouteImport.update({
+  id: '/learning',
+  path: '/learning',
+  getParentRoute: () => ChatRoute,
+} as any)
+const ChatLeadRoute = ChatLeadRouteImport.update({
+  id: '/lead',
+  path: '/lead',
+  getParentRoute: () => ChatRoute,
+} as any)
+const ChatJobsRoute = ChatJobsRouteImport.update({
+  id: '/jobs',
+  path: '/jobs',
+  getParentRoute: () => ChatRoute,
+} as any)
 const ChatIssuesRoute = ChatIssuesRouteImport.update({
   id: '/issues',
   path: '/issues',
+  getParentRoute: () => ChatRoute,
+} as any)
+const ChatBoardRoute = ChatBoardRouteImport.update({
+  id: '/board',
+  path: '/board',
   getParentRoute: () => ChatRoute,
 } as any)
 const ThreadsEnvironmentIdThreadIdRoute =
@@ -200,15 +266,41 @@ const ChatSettingsProjectsRoute = ChatSettingsProjectsRouteImport.update({
   path: '/projects',
   getParentRoute: () => ChatSettingsRoute,
 } as any)
+const ChatSettingsProfileRoute = ChatSettingsProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => ChatSettingsRoute,
+} as any)
 const ChatSettingsOpenSourceLicensesRoute =
   ChatSettingsOpenSourceLicensesRouteImport.update({
     id: '/open-source-licenses',
     path: '/open-source-licenses',
     getParentRoute: () => ChatSettingsRoute,
   } as any)
+const ChatSettingsNotificationsRoute =
+  ChatSettingsNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => ChatSettingsRoute,
+  } as any)
+const ChatSettingsMessagesRoute = ChatSettingsMessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => ChatSettingsRoute,
+} as any)
 const ChatSettingsMaintenanceRoute = ChatSettingsMaintenanceRouteImport.update({
   id: '/maintenance',
   path: '/maintenance',
+  getParentRoute: () => ChatSettingsRoute,
+} as any)
+const ChatSettingsLearningRoute = ChatSettingsLearningRouteImport.update({
+  id: '/learning',
+  path: '/learning',
+  getParentRoute: () => ChatSettingsRoute,
+} as any)
+const ChatSettingsLeadRoute = ChatSettingsLeadRouteImport.update({
+  id: '/lead',
+  path: '/lead',
   getParentRoute: () => ChatSettingsRoute,
 } as any)
 const ChatSettingsLabsRoute = ChatSettingsLabsRouteImport.update({
@@ -227,6 +319,11 @@ const ChatSettingsIntegrationsRoute =
     path: '/integrations',
     getParentRoute: () => ChatSettingsRoute,
   } as any)
+const ChatSettingsGoogleRoute = ChatSettingsGoogleRouteImport.update({
+  id: '/google',
+  path: '/google',
+  getParentRoute: () => ChatSettingsRoute,
+} as any)
 const ChatSettingsGeneralRoute = ChatSettingsGeneralRouteImport.update({
   id: '/general',
   path: '/general',
@@ -316,12 +413,22 @@ export interface FileRoutesByFullPath {
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
   '/wrapped': typeof WrappedRoute
+  '/board': typeof ChatBoardRoute
   '/issues': typeof ChatIssuesRoute
+  '/jobs': typeof ChatJobsRoute
+  '/lead': typeof ChatLeadRoute
+  '/learning': typeof ChatLearningRoute
+  '/meetings': typeof ChatMeetingsRoute
+  '/memory': typeof ChatMemoryRoute
+  '/messages': typeof ChatMessagesRoute
   '/new': typeof ChatNewRoute
   '/pull-requests': typeof ChatPullRequestsRoute
+  '/schedules': typeof ChatSchedulesRoute
   '/settings': typeof ChatSettingsRouteWithChildren
+  '/settled': typeof ChatSettledRoute
   '/usage': typeof ChatUsageRoute
   '/workflows': typeof ChatWorkflowsRoute
+  '/workspaces': typeof ChatWorkspacesRoute
   '/projects/$projectKey': typeof ProjectsProjectKeyRoute
   '/$environmentId/$threadId': typeof ChatEnvironmentIdThreadIdRoute
   '/draft/$draftId': typeof ChatDraftDraftIdRoute
@@ -337,11 +444,17 @@ export interface FileRoutesByFullPath {
   '/settings/diagnostics': typeof ChatSettingsDiagnosticsRoute
   '/settings/diffs': typeof ChatSettingsDiffsRoute
   '/settings/general': typeof ChatSettingsGeneralRoute
+  '/settings/google': typeof ChatSettingsGoogleRoute
   '/settings/integrations': typeof ChatSettingsIntegrationsRoute
   '/settings/keybindings': typeof ChatSettingsKeybindingsRoute
   '/settings/labs': typeof ChatSettingsLabsRoute
+  '/settings/lead': typeof ChatSettingsLeadRoute
+  '/settings/learning': typeof ChatSettingsLearningRoute
   '/settings/maintenance': typeof ChatSettingsMaintenanceRoute
+  '/settings/messages': typeof ChatSettingsMessagesRoute
+  '/settings/notifications': typeof ChatSettingsNotificationsRoute
   '/settings/open-source-licenses': typeof ChatSettingsOpenSourceLicensesRoute
+  '/settings/profile': typeof ChatSettingsProfileRoute
   '/settings/projects': typeof ChatSettingsProjectsRoute
   '/settings/providers': typeof ChatSettingsProvidersRoute
   '/settings/scheduled-tasks': typeof ChatSettingsScheduledTasksRoute
@@ -364,12 +477,22 @@ export interface FileRoutesByTo {
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
   '/wrapped': typeof WrappedRoute
+  '/board': typeof ChatBoardRoute
   '/issues': typeof ChatIssuesRoute
+  '/jobs': typeof ChatJobsRoute
+  '/lead': typeof ChatLeadRoute
+  '/learning': typeof ChatLearningRoute
+  '/meetings': typeof ChatMeetingsRoute
+  '/memory': typeof ChatMemoryRoute
+  '/messages': typeof ChatMessagesRoute
   '/new': typeof ChatNewRoute
   '/pull-requests': typeof ChatPullRequestsRoute
+  '/schedules': typeof ChatSchedulesRoute
   '/settings': typeof ChatSettingsRouteWithChildren
+  '/settled': typeof ChatSettledRoute
   '/usage': typeof ChatUsageRoute
   '/workflows': typeof ChatWorkflowsRoute
+  '/workspaces': typeof ChatWorkspacesRoute
   '/projects/$projectKey': typeof ProjectsProjectKeyRoute
   '/': typeof ChatIndexRoute
   '/$environmentId/$threadId': typeof ChatEnvironmentIdThreadIdRoute
@@ -386,11 +509,17 @@ export interface FileRoutesByTo {
   '/settings/diagnostics': typeof ChatSettingsDiagnosticsRoute
   '/settings/diffs': typeof ChatSettingsDiffsRoute
   '/settings/general': typeof ChatSettingsGeneralRoute
+  '/settings/google': typeof ChatSettingsGoogleRoute
   '/settings/integrations': typeof ChatSettingsIntegrationsRoute
   '/settings/keybindings': typeof ChatSettingsKeybindingsRoute
   '/settings/labs': typeof ChatSettingsLabsRoute
+  '/settings/lead': typeof ChatSettingsLeadRoute
+  '/settings/learning': typeof ChatSettingsLearningRoute
   '/settings/maintenance': typeof ChatSettingsMaintenanceRoute
+  '/settings/messages': typeof ChatSettingsMessagesRoute
+  '/settings/notifications': typeof ChatSettingsNotificationsRoute
   '/settings/open-source-licenses': typeof ChatSettingsOpenSourceLicensesRoute
+  '/settings/profile': typeof ChatSettingsProfileRoute
   '/settings/projects': typeof ChatSettingsProjectsRoute
   '/settings/providers': typeof ChatSettingsProvidersRoute
   '/settings/scheduled-tasks': typeof ChatSettingsScheduledTasksRoute
@@ -415,12 +544,22 @@ export interface FileRoutesById {
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
   '/wrapped': typeof WrappedRoute
+  '/_chat/board': typeof ChatBoardRoute
   '/_chat/issues': typeof ChatIssuesRoute
+  '/_chat/jobs': typeof ChatJobsRoute
+  '/_chat/lead': typeof ChatLeadRoute
+  '/_chat/learning': typeof ChatLearningRoute
+  '/_chat/meetings': typeof ChatMeetingsRoute
+  '/_chat/memory': typeof ChatMemoryRoute
+  '/_chat/messages': typeof ChatMessagesRoute
   '/_chat/new': typeof ChatNewRoute
   '/_chat/pull-requests': typeof ChatPullRequestsRoute
+  '/_chat/schedules': typeof ChatSchedulesRoute
   '/_chat/settings': typeof ChatSettingsRouteWithChildren
+  '/_chat/settled': typeof ChatSettledRoute
   '/_chat/usage': typeof ChatUsageRoute
   '/_chat/workflows': typeof ChatWorkflowsRoute
+  '/_chat/workspaces': typeof ChatWorkspacesRoute
   '/projects/$projectKey': typeof ProjectsProjectKeyRoute
   '/_chat/': typeof ChatIndexRoute
   '/_chat/$environmentId/$threadId': typeof ChatEnvironmentIdThreadIdRoute
@@ -437,11 +576,17 @@ export interface FileRoutesById {
   '/_chat/settings/diagnostics': typeof ChatSettingsDiagnosticsRoute
   '/_chat/settings/diffs': typeof ChatSettingsDiffsRoute
   '/_chat/settings/general': typeof ChatSettingsGeneralRoute
+  '/_chat/settings/google': typeof ChatSettingsGoogleRoute
   '/_chat/settings/integrations': typeof ChatSettingsIntegrationsRoute
   '/_chat/settings/keybindings': typeof ChatSettingsKeybindingsRoute
   '/_chat/settings/labs': typeof ChatSettingsLabsRoute
+  '/_chat/settings/lead': typeof ChatSettingsLeadRoute
+  '/_chat/settings/learning': typeof ChatSettingsLearningRoute
   '/_chat/settings/maintenance': typeof ChatSettingsMaintenanceRoute
+  '/_chat/settings/messages': typeof ChatSettingsMessagesRoute
+  '/_chat/settings/notifications': typeof ChatSettingsNotificationsRoute
   '/_chat/settings/open-source-licenses': typeof ChatSettingsOpenSourceLicensesRoute
+  '/_chat/settings/profile': typeof ChatSettingsProfileRoute
   '/_chat/settings/projects': typeof ChatSettingsProjectsRoute
   '/_chat/settings/providers': typeof ChatSettingsProvidersRoute
   '/_chat/settings/scheduled-tasks': typeof ChatSettingsScheduledTasksRoute
@@ -467,12 +612,22 @@ export interface FileRouteTypes {
     | '/pair'
     | '/welcome'
     | '/wrapped'
+    | '/board'
     | '/issues'
+    | '/jobs'
+    | '/lead'
+    | '/learning'
+    | '/meetings'
+    | '/memory'
+    | '/messages'
     | '/new'
     | '/pull-requests'
+    | '/schedules'
     | '/settings'
+    | '/settled'
     | '/usage'
     | '/workflows'
+    | '/workspaces'
     | '/projects/$projectKey'
     | '/$environmentId/$threadId'
     | '/draft/$draftId'
@@ -488,11 +643,17 @@ export interface FileRouteTypes {
     | '/settings/diagnostics'
     | '/settings/diffs'
     | '/settings/general'
+    | '/settings/google'
     | '/settings/integrations'
     | '/settings/keybindings'
     | '/settings/labs'
+    | '/settings/lead'
+    | '/settings/learning'
     | '/settings/maintenance'
+    | '/settings/messages'
+    | '/settings/notifications'
     | '/settings/open-source-licenses'
+    | '/settings/profile'
     | '/settings/projects'
     | '/settings/providers'
     | '/settings/scheduled-tasks'
@@ -515,12 +676,22 @@ export interface FileRouteTypes {
     | '/pair'
     | '/welcome'
     | '/wrapped'
+    | '/board'
     | '/issues'
+    | '/jobs'
+    | '/lead'
+    | '/learning'
+    | '/meetings'
+    | '/memory'
+    | '/messages'
     | '/new'
     | '/pull-requests'
+    | '/schedules'
     | '/settings'
+    | '/settled'
     | '/usage'
     | '/workflows'
+    | '/workspaces'
     | '/projects/$projectKey'
     | '/'
     | '/$environmentId/$threadId'
@@ -537,11 +708,17 @@ export interface FileRouteTypes {
     | '/settings/diagnostics'
     | '/settings/diffs'
     | '/settings/general'
+    | '/settings/google'
     | '/settings/integrations'
     | '/settings/keybindings'
     | '/settings/labs'
+    | '/settings/lead'
+    | '/settings/learning'
     | '/settings/maintenance'
+    | '/settings/messages'
+    | '/settings/notifications'
     | '/settings/open-source-licenses'
+    | '/settings/profile'
     | '/settings/projects'
     | '/settings/providers'
     | '/settings/scheduled-tasks'
@@ -565,12 +742,22 @@ export interface FileRouteTypes {
     | '/pair'
     | '/welcome'
     | '/wrapped'
+    | '/_chat/board'
     | '/_chat/issues'
+    | '/_chat/jobs'
+    | '/_chat/lead'
+    | '/_chat/learning'
+    | '/_chat/meetings'
+    | '/_chat/memory'
+    | '/_chat/messages'
     | '/_chat/new'
     | '/_chat/pull-requests'
+    | '/_chat/schedules'
     | '/_chat/settings'
+    | '/_chat/settled'
     | '/_chat/usage'
     | '/_chat/workflows'
+    | '/_chat/workspaces'
     | '/projects/$projectKey'
     | '/_chat/'
     | '/_chat/$environmentId/$threadId'
@@ -587,11 +774,17 @@ export interface FileRouteTypes {
     | '/_chat/settings/diagnostics'
     | '/_chat/settings/diffs'
     | '/_chat/settings/general'
+    | '/_chat/settings/google'
     | '/_chat/settings/integrations'
     | '/_chat/settings/keybindings'
     | '/_chat/settings/labs'
+    | '/_chat/settings/lead'
+    | '/_chat/settings/learning'
     | '/_chat/settings/maintenance'
+    | '/_chat/settings/messages'
+    | '/_chat/settings/notifications'
     | '/_chat/settings/open-source-licenses'
+    | '/_chat/settings/profile'
     | '/_chat/settings/projects'
     | '/_chat/settings/providers'
     | '/_chat/settings/scheduled-tasks'
@@ -692,6 +885,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectKeyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_chat/workspaces': {
+      id: '/_chat/workspaces'
+      path: '/workspaces'
+      fullPath: '/workspaces'
+      preLoaderRoute: typeof ChatWorkspacesRouteImport
+      parentRoute: typeof ChatRoute
+    }
     '/_chat/workflows': {
       id: '/_chat/workflows'
       path: '/workflows'
@@ -706,11 +906,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatUsageRouteImport
       parentRoute: typeof ChatRoute
     }
+    '/_chat/settled': {
+      id: '/_chat/settled'
+      path: '/settled'
+      fullPath: '/settled'
+      preLoaderRoute: typeof ChatSettledRouteImport
+      parentRoute: typeof ChatRoute
+    }
     '/_chat/settings': {
       id: '/_chat/settings'
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof ChatSettingsRouteImport
+      parentRoute: typeof ChatRoute
+    }
+    '/_chat/schedules': {
+      id: '/_chat/schedules'
+      path: '/schedules'
+      fullPath: '/schedules'
+      preLoaderRoute: typeof ChatSchedulesRouteImport
       parentRoute: typeof ChatRoute
     }
     '/_chat/pull-requests': {
@@ -727,11 +941,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatNewRouteImport
       parentRoute: typeof ChatRoute
     }
+    '/_chat/messages': {
+      id: '/_chat/messages'
+      path: '/messages'
+      fullPath: '/messages'
+      preLoaderRoute: typeof ChatMessagesRouteImport
+      parentRoute: typeof ChatRoute
+    }
+    '/_chat/memory': {
+      id: '/_chat/memory'
+      path: '/memory'
+      fullPath: '/memory'
+      preLoaderRoute: typeof ChatMemoryRouteImport
+      parentRoute: typeof ChatRoute
+    }
+    '/_chat/meetings': {
+      id: '/_chat/meetings'
+      path: '/meetings'
+      fullPath: '/meetings'
+      preLoaderRoute: typeof ChatMeetingsRouteImport
+      parentRoute: typeof ChatRoute
+    }
+    '/_chat/learning': {
+      id: '/_chat/learning'
+      path: '/learning'
+      fullPath: '/learning'
+      preLoaderRoute: typeof ChatLearningRouteImport
+      parentRoute: typeof ChatRoute
+    }
+    '/_chat/lead': {
+      id: '/_chat/lead'
+      path: '/lead'
+      fullPath: '/lead'
+      preLoaderRoute: typeof ChatLeadRouteImport
+      parentRoute: typeof ChatRoute
+    }
+    '/_chat/jobs': {
+      id: '/_chat/jobs'
+      path: '/jobs'
+      fullPath: '/jobs'
+      preLoaderRoute: typeof ChatJobsRouteImport
+      parentRoute: typeof ChatRoute
+    }
     '/_chat/issues': {
       id: '/_chat/issues'
       path: '/issues'
       fullPath: '/issues'
       preLoaderRoute: typeof ChatIssuesRouteImport
+      parentRoute: typeof ChatRoute
+    }
+    '/_chat/board': {
+      id: '/_chat/board'
+      path: '/board'
+      fullPath: '/board'
+      preLoaderRoute: typeof ChatBoardRouteImport
       parentRoute: typeof ChatRoute
     }
     '/threads/$environmentId/$threadId': {
@@ -818,6 +1081,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatSettingsProjectsRouteImport
       parentRoute: typeof ChatSettingsRoute
     }
+    '/_chat/settings/profile': {
+      id: '/_chat/settings/profile'
+      path: '/profile'
+      fullPath: '/settings/profile'
+      preLoaderRoute: typeof ChatSettingsProfileRouteImport
+      parentRoute: typeof ChatSettingsRoute
+    }
     '/_chat/settings/open-source-licenses': {
       id: '/_chat/settings/open-source-licenses'
       path: '/open-source-licenses'
@@ -825,11 +1095,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatSettingsOpenSourceLicensesRouteImport
       parentRoute: typeof ChatSettingsRoute
     }
+    '/_chat/settings/notifications': {
+      id: '/_chat/settings/notifications'
+      path: '/notifications'
+      fullPath: '/settings/notifications'
+      preLoaderRoute: typeof ChatSettingsNotificationsRouteImport
+      parentRoute: typeof ChatSettingsRoute
+    }
+    '/_chat/settings/messages': {
+      id: '/_chat/settings/messages'
+      path: '/messages'
+      fullPath: '/settings/messages'
+      preLoaderRoute: typeof ChatSettingsMessagesRouteImport
+      parentRoute: typeof ChatSettingsRoute
+    }
     '/_chat/settings/maintenance': {
       id: '/_chat/settings/maintenance'
       path: '/maintenance'
       fullPath: '/settings/maintenance'
       preLoaderRoute: typeof ChatSettingsMaintenanceRouteImport
+      parentRoute: typeof ChatSettingsRoute
+    }
+    '/_chat/settings/learning': {
+      id: '/_chat/settings/learning'
+      path: '/learning'
+      fullPath: '/settings/learning'
+      preLoaderRoute: typeof ChatSettingsLearningRouteImport
+      parentRoute: typeof ChatSettingsRoute
+    }
+    '/_chat/settings/lead': {
+      id: '/_chat/settings/lead'
+      path: '/lead'
+      fullPath: '/settings/lead'
+      preLoaderRoute: typeof ChatSettingsLeadRouteImport
       parentRoute: typeof ChatSettingsRoute
     }
     '/_chat/settings/labs': {
@@ -851,6 +1149,13 @@ declare module '@tanstack/react-router' {
       path: '/integrations'
       fullPath: '/settings/integrations'
       preLoaderRoute: typeof ChatSettingsIntegrationsRouteImport
+      parentRoute: typeof ChatSettingsRoute
+    }
+    '/_chat/settings/google': {
+      id: '/_chat/settings/google'
+      path: '/google'
+      fullPath: '/settings/google'
+      preLoaderRoute: typeof ChatSettingsGoogleRouteImport
       parentRoute: typeof ChatSettingsRoute
     }
     '/_chat/settings/general': {
@@ -974,11 +1279,17 @@ interface ChatSettingsRouteChildren {
   ChatSettingsDiagnosticsRoute: typeof ChatSettingsDiagnosticsRoute
   ChatSettingsDiffsRoute: typeof ChatSettingsDiffsRoute
   ChatSettingsGeneralRoute: typeof ChatSettingsGeneralRoute
+  ChatSettingsGoogleRoute: typeof ChatSettingsGoogleRoute
   ChatSettingsIntegrationsRoute: typeof ChatSettingsIntegrationsRoute
   ChatSettingsKeybindingsRoute: typeof ChatSettingsKeybindingsRoute
   ChatSettingsLabsRoute: typeof ChatSettingsLabsRoute
+  ChatSettingsLeadRoute: typeof ChatSettingsLeadRoute
+  ChatSettingsLearningRoute: typeof ChatSettingsLearningRoute
   ChatSettingsMaintenanceRoute: typeof ChatSettingsMaintenanceRoute
+  ChatSettingsMessagesRoute: typeof ChatSettingsMessagesRoute
+  ChatSettingsNotificationsRoute: typeof ChatSettingsNotificationsRoute
   ChatSettingsOpenSourceLicensesRoute: typeof ChatSettingsOpenSourceLicensesRoute
+  ChatSettingsProfileRoute: typeof ChatSettingsProfileRoute
   ChatSettingsProjectsRoute: typeof ChatSettingsProjectsRoute
   ChatSettingsProvidersRoute: typeof ChatSettingsProvidersRoute
   ChatSettingsScheduledTasksRoute: typeof ChatSettingsScheduledTasksRoute
@@ -1005,11 +1316,17 @@ const ChatSettingsRouteChildren: ChatSettingsRouteChildren = {
   ChatSettingsDiagnosticsRoute: ChatSettingsDiagnosticsRoute,
   ChatSettingsDiffsRoute: ChatSettingsDiffsRoute,
   ChatSettingsGeneralRoute: ChatSettingsGeneralRoute,
+  ChatSettingsGoogleRoute: ChatSettingsGoogleRoute,
   ChatSettingsIntegrationsRoute: ChatSettingsIntegrationsRoute,
   ChatSettingsKeybindingsRoute: ChatSettingsKeybindingsRoute,
   ChatSettingsLabsRoute: ChatSettingsLabsRoute,
+  ChatSettingsLeadRoute: ChatSettingsLeadRoute,
+  ChatSettingsLearningRoute: ChatSettingsLearningRoute,
   ChatSettingsMaintenanceRoute: ChatSettingsMaintenanceRoute,
+  ChatSettingsMessagesRoute: ChatSettingsMessagesRoute,
+  ChatSettingsNotificationsRoute: ChatSettingsNotificationsRoute,
   ChatSettingsOpenSourceLicensesRoute: ChatSettingsOpenSourceLicensesRoute,
+  ChatSettingsProfileRoute: ChatSettingsProfileRoute,
   ChatSettingsProjectsRoute: ChatSettingsProjectsRoute,
   ChatSettingsProvidersRoute: ChatSettingsProvidersRoute,
   ChatSettingsScheduledTasksRoute: ChatSettingsScheduledTasksRoute,
@@ -1028,12 +1345,22 @@ const ChatSettingsRouteWithChildren = ChatSettingsRoute._addFileChildren(
 )
 
 interface ChatRouteChildren {
+  ChatBoardRoute: typeof ChatBoardRoute
   ChatIssuesRoute: typeof ChatIssuesRoute
+  ChatJobsRoute: typeof ChatJobsRoute
+  ChatLeadRoute: typeof ChatLeadRoute
+  ChatLearningRoute: typeof ChatLearningRoute
+  ChatMeetingsRoute: typeof ChatMeetingsRoute
+  ChatMemoryRoute: typeof ChatMemoryRoute
+  ChatMessagesRoute: typeof ChatMessagesRoute
   ChatNewRoute: typeof ChatNewRoute
   ChatPullRequestsRoute: typeof ChatPullRequestsRoute
+  ChatSchedulesRoute: typeof ChatSchedulesRoute
   ChatSettingsRoute: typeof ChatSettingsRouteWithChildren
+  ChatSettledRoute: typeof ChatSettledRoute
   ChatUsageRoute: typeof ChatUsageRoute
   ChatWorkflowsRoute: typeof ChatWorkflowsRoute
+  ChatWorkspacesRoute: typeof ChatWorkspacesRoute
   ChatIndexRoute: typeof ChatIndexRoute
   ChatEnvironmentIdThreadIdRoute: typeof ChatEnvironmentIdThreadIdRoute
   ChatDraftDraftIdRoute: typeof ChatDraftDraftIdRoute
@@ -1041,12 +1368,22 @@ interface ChatRouteChildren {
 }
 
 const ChatRouteChildren: ChatRouteChildren = {
+  ChatBoardRoute: ChatBoardRoute,
   ChatIssuesRoute: ChatIssuesRoute,
+  ChatJobsRoute: ChatJobsRoute,
+  ChatLeadRoute: ChatLeadRoute,
+  ChatLearningRoute: ChatLearningRoute,
+  ChatMeetingsRoute: ChatMeetingsRoute,
+  ChatMemoryRoute: ChatMemoryRoute,
+  ChatMessagesRoute: ChatMessagesRoute,
   ChatNewRoute: ChatNewRoute,
   ChatPullRequestsRoute: ChatPullRequestsRoute,
+  ChatSchedulesRoute: ChatSchedulesRoute,
   ChatSettingsRoute: ChatSettingsRouteWithChildren,
+  ChatSettledRoute: ChatSettledRoute,
   ChatUsageRoute: ChatUsageRoute,
   ChatWorkflowsRoute: ChatWorkflowsRoute,
+  ChatWorkspacesRoute: ChatWorkspacesRoute,
   ChatIndexRoute: ChatIndexRoute,
   ChatEnvironmentIdThreadIdRoute: ChatEnvironmentIdThreadIdRoute,
   ChatDraftDraftIdRoute: ChatDraftDraftIdRoute,

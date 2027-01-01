@@ -32,6 +32,11 @@ import type { StackNavigationProp } from "nitro-ui-navigation";
 import { Text, TextInput, View } from "nitro-ui-renderer";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
+import {
+  TIME_LIMIT_LABELS,
+  TIME_LIMIT_SETTINGS,
+  type TimeLimitSettingKey,
+} from "@t3tools/client-runtime/time-limits";
 import type { ServerSettingsPage, SettingsRoutes } from "../../routes.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import {
@@ -664,6 +669,29 @@ export function ServerSettingsScreen() {
     );
   };
 
+  const timeLimit = (key: TimeLimitSettingKey) => {
+    const { title, description, options } = TIME_LIMIT_SETTINGS[key];
+    const current = uniform(key);
+    const mixed = !pending && current === null;
+    return (
+      <GroupedSection
+        key={key}
+        title={mixed ? `${m(title)} · ${m(msg("Mixed"))}` : m(title)}
+        {...footerOf(managed(key) ?? m(description))}
+      >
+        {options.map((option) => (
+          <ChoiceRow
+            key={option}
+            title={m(TIME_LIMIT_LABELS[option])}
+            selected={current === option}
+            disabled={disabledFor(key)}
+            onPress={() => write({ [key]: option })}
+          />
+        ))}
+      </GroupedSection>
+    );
+  };
+
   const firstTarget = selectedTargets[0] ?? null;
   const afterDays = autoSettleRef?.settings.sidebarAutoSettleAfterDays ?? null;
 
@@ -739,6 +767,7 @@ export function ServerSettingsScreen() {
                 m(msg("Allow agents to use the in-app preview browser.")),
               )}
             </GroupedSection>
+            {projectSelected ? null : timeLimit("agentBrowserTabIdleTimeout")}
             {!projectSelected && autoSettleRef !== null ? (
               <GroupedSection title={m(msg("Usage limits"))}>
                 {toggle(
@@ -823,6 +852,13 @@ export function ServerSettingsScreen() {
                 </View>
               </GroupedSection>
             ) : null}
+            {projectSelected ? null : (
+              <>
+                {timeLimit("agentIdleTimeout")}
+                {timeLimit("stuckRetryTimeout")}
+                {timeLimit("secretRequestTimeout")}
+              </>
+            )}
           </>
         ) : null}
 
@@ -1065,7 +1101,7 @@ const AGENT_FEEDBACK_CHOICES: ReadonlyArray<{
   {
     mode: "auto",
     title: msg("Automatic"),
-    description: msg("Agents also report Talos problems they hit on their own."),
+    description: msg("Agents also report Eir problems they hit on their own."),
   },
 ];
 

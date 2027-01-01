@@ -26,7 +26,7 @@ const WEB_TOOLS = new Set(["web_fetch", "web_search"]);
 const HIDDEN_TOOLS = new Set(["ask_user", "exit_plan_mode", "report_intent", "task_complete"]);
 const PLAN_FILE = /[\\/]session-state[\\/][^\\/]+[\\/]plan\.md$/u;
 
-const isShellTool = (toolName: string) => SHELL_TOOLS.has(toolName);
+export const isShellTool = (toolName: string) => SHELL_TOOLS.has(toolName);
 
 const record = (value: unknown): Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
@@ -41,7 +41,7 @@ const isTodoQuery = (start: ToolStart) =>
   start.toolName === "sql" && /\btodo(?:s|_deps)\b/iu.test(String(record(start.arguments).query));
 
 /** Drops the shell bookkeeping Copilot appends for the model. */
-const withoutShellMarkers = (output: string) =>
+export const withoutShellMarkers = (output: string) =>
   output.replace(
     /\n?<(?:shellId: \S+ completed with exit code -?\d+|command (?:with|started) [^>]*)>\s*$/u,
     "",

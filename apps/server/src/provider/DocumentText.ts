@@ -12,9 +12,10 @@ import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
 import * as HostProcess from "@t3tools/shared/HostProcess";
-import { extractedTextPath, hasVersionedText } from "../attachmentPaths.ts";
+import { extractedTextPath, hasOfficeText, hasVersionedText } from "../attachmentPaths.ts";
 import { attachmentFileExtension, resolveAttachmentPath } from "../attachmentStore.ts";
 import * as ServerConfig from "../config.ts";
+import * as Markitdown from "../tokenSaving/Markitdown.ts";
 
 class DocumentTextError extends Schema.TaggedError<DocumentTextError>()("DocumentTextError", {
   operation: Schema.Literal("extract"),
@@ -81,6 +82,7 @@ const make = Effect.gen(function* () {
   const clock = yield* Clock.Clock;
   // A very large Word file can take 800 MiB while it is parsed, so only two run at once.
   const lock = yield* Semaphore.make(2);
+  const markitdown = Option.getOrUndefined(yield* Effect.serviceOption(Markitdown.Markitdown));
   const failed = new Map<string, number>();
   // A cancelled extraction can still be publishing while its retry runs in the other slot.
   let attempt = 0;
@@ -95,7 +97,8 @@ const make = Effect.gen(function* () {
     if ((failed.get(path) ?? 0) > clock.currentTimeMillisUnsafe()) return;
     const info = yield* fs.stat(path);
     if (Number(info.size) > 16 * 1024 * 1024) return;
-    const content = yield* Effect.tryPromise({
+    const convert = markitdown?.convert(path) ?? Effect.undefined;
+    const officeText = Effect.tryPromise({
       try: (signal) =>
         new Promise<string>((resolve, reject) => {
           NodeChildProcess.execFile(
@@ -129,6 +132,19 @@ const make = Effect.gen(function* () {
         return Effect.logWarning("Document text extraction failed.", { extension });
       }),
     );
+    // The built-in reader keeps comments, footnotes and notes, which markitdown drops.
+    const content = hasOfficeText(`.${extension}`)
+      ? yield* officeText.pipe(
+          Effect.catch((error) =>
+            Effect.filterOrFail(
+              convert,
+              (text) => text !== undefined,
+              () => error,
+            ),
+          ),
+        )
+      : yield* convert;
+    if (content === undefined) return;
     const pending = `${sidecar}.${attempt++}.part`;
     yield* fs
       .writeFileString(pending, content)

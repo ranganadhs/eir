@@ -324,7 +324,7 @@ export function timelineEntryIsPersistentResourceCard(entry: TimelineEntry): boo
   );
 }
 
-function projectedItemCreatedAt(row: OrchestrationV2ProjectedTurnItem): string {
+export function projectedItemCreatedAt(row: OrchestrationV2ProjectedTurnItem): string {
   return DateTime.formatIso(row.item.startedAt ?? row.item.updatedAt);
 }
 
@@ -613,6 +613,8 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
       foldedAnswerRunIdByMessageId.get(item.messageId) === item.runId
     )
       continue;
+    // What Eir tells the Chief to wake it is not part of the conversation.
+    if (item.type === "user_message" && item.messageId.startsWith("lead-wake:")) continue;
     const createdAt = projectedItemCreatedAt(row);
     const attempt = resolveAttempt(item);
     const attemptMetadata = attempt === undefined ? {} : { attempt };

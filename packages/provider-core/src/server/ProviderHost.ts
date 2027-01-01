@@ -54,6 +54,13 @@ export class ProviderHost extends Context.Service<
      * T3CODE_THREAD_ID show under its thread. Call the returned function when it stops.
      */
     readonly trackAgent?: () => () => void;
+    /** What an agent should read instead of a long tool output; null to give it the output itself. */
+    readonly shortenToolOutput?: (input: {
+      readonly threadId: string;
+      readonly source: string;
+      readonly text: string;
+      readonly command?: string | undefined;
+    }) => Effect.Effect<string | null>;
     readonly credentials: (
       namespace: string,
       bindingId: string,

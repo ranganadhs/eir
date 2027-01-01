@@ -121,7 +121,94 @@ export interface TranscriptionPostProcessingResult {
   transcription: string;
 }
 
+export interface LearningGenerationInput {
+  cwd: string;
+  prompt: string;
+  modelSelection: ModelSelection;
+}
+
+export interface LearningGenerationResult {
+  readonly proposals: ReadonlyArray<{
+    readonly kind: string;
+    readonly title: string;
+    readonly body: string;
+    readonly reason: string;
+    readonly quotes: ReadonlyArray<string>;
+    readonly project: string;
+    readonly contradicts: string;
+  }>;
+}
+
+export interface MailTriageGenerationInput {
+  cwd: string;
+  prompt: string;
+  modelSelection: ModelSelection;
+}
+
+/** Empty strings mean there is nothing to say. */
+export interface MailTriageGenerationResult {
+  readonly bucket: "reply" | "read" | "nothing";
+  readonly line: string;
+  readonly summary: string;
+  readonly facts: ReadonlyArray<{ readonly label: string; readonly value: string }>;
+  readonly task: string;
+  readonly taskWhy: string;
+  readonly remindOn: string;
+  readonly reply: string;
+  /** The person must do or decide something, or the model cannot tell. */
+  readonly wake: boolean;
+}
+
+export interface MeetingAdviceGenerationInput {
+  cwd: string;
+  prompt: string;
+  modelSelection: ModelSelection;
+}
+
+/** Ids are the ones the prompt listed, unchecked: a model may answer with others. */
+export interface MeetingAdviceGenerationResult {
+  readonly isMeeting: boolean;
+  readonly startedAt: string;
+  readonly summary: string;
+  readonly decisions: ReadonlyArray<string>;
+  readonly notes: ReadonlyArray<{
+    readonly title: string;
+    readonly summary: string;
+    readonly points: ReadonlyArray<string>;
+    readonly saidAt: string;
+  }>;
+  readonly tasks: ReadonlyArray<{
+    readonly mine: boolean;
+    readonly owner: string;
+    readonly title: string;
+    readonly what: string;
+    readonly why: string;
+    readonly askedBy: string;
+    readonly quote: string;
+    readonly due: string;
+    readonly projectId: string;
+    readonly unclear: ReadonlyArray<string>;
+    readonly advice: string;
+    readonly relatedIds: ReadonlyArray<string>;
+    readonly topic: string;
+    readonly saidAt: string;
+    readonly development: boolean;
+    readonly destination: string;
+  }>;
+}
+
 export interface ProviderTextGeneration {
+  /** Reads what a meeting said and proposes tasks. The words are untrusted, so it has no tools. */
+  readonly generateLearning: (
+    input: LearningGenerationInput,
+  ) => Effect.Effect<LearningGenerationResult, TextGenerationError>;
+  readonly generateMailTriage: (
+    input: MailTriageGenerationInput,
+  ) => Effect.Effect<MailTriageGenerationResult, TextGenerationError>;
+  readonly generateMeetingAdvice: (
+    input: MeetingAdviceGenerationInput,
+  ) => Effect.Effect<MeetingAdviceGenerationResult, TextGenerationError>;
+
   readonly generateTranscriptionPostProcessing: (
     input: TranscriptionPostProcessingInput,
   ) => Effect.Effect<TranscriptionPostProcessingResult, TextGenerationError>;

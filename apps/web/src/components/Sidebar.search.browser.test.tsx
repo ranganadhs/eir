@@ -5,6 +5,7 @@ import { cdp, page, userEvent } from "vite-plus/test/browser";
 import "~/index.css";
 
 import * as primaryAuth from "~/environments/primary/auth";
+import { useThreadListSlotStore } from "~/components/shell/ThreadListSlot";
 import { useSearchQueryHistoryStore } from "~/searchQueryHistoryStore";
 import {
   ENVIRONMENT_ID,
@@ -30,6 +31,19 @@ const first = threadWithHistory("search-first", 1);
 const second = threadWithHistory("search-second", 1);
 const storageKey = "t3code:thread-search-history:v1";
 
+// The list shows where a page gives it a slot; this one stays up while the route changes.
+function showThreadList() {
+  const slot = document.createElement("div");
+  slot.style.cssText = "position:fixed;inset:0 auto 0 0;width:256px;display:flex;z-index:40";
+  slot.className = "bg-sidebar";
+  document.body.append(slot);
+  useThreadListSlotStore.setState({ slot });
+  return () => {
+    useThreadListSlotStore.setState({ slot: null });
+    slot.remove();
+  };
+}
+
 // Mounts the whole app on the second thread with `history` as the saved recent searches.
 // Each test mounts its own app: one long flow overran the per-test timeout on slow CI runners.
 async function openSearchApp(history: ReadonlyArray<string> = []) {
@@ -44,6 +58,7 @@ async function openSearchApp(history: ReadonlyArray<string> = []) {
       .mockResolvedValue({ status: "authenticated" }),
   );
   await page.viewport(1400, 900);
+  stack.defer(showThreadList());
   const screen = stack.use(await openApp(`/${ENVIRONMENT_ID}/${second.id}`));
   await vi.waitFor(() => {
     expect(screen.router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${second.id}`);

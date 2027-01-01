@@ -4,6 +4,10 @@
 import { graphemePrefix } from "@t3tools/shared/graphemes";
 import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
+  type ServerSettings as ServerSettingsValue,
+  timeLimitMs,
+} from "@t3tools/contracts/settings";
+import {
   BrowserProfile,
   BrowserProfileId,
   BUILT_IN_BROWSER_PROFILES,
@@ -84,6 +88,7 @@ import type { CDPSession, Download, FileChooser, Frame, Page } from "playwright-
 
 import { PENDING_ATTACHMENT_THREAD_SEGMENT } from "../attachmentStore.ts";
 import * as ServerConfig from "../config.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import { resolveRootCliCommand } from "../cli/invocation.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as PreviewAutomationBroker from "../mcp/PreviewAutomationBroker.ts";
@@ -177,7 +182,7 @@ const NOT_VISIBLE_REASON =
   "No client has this tab on screen: the user is not looking at this thread, or its browser panel shows something else. The tab stays in this thread's browser panel. If the user should see it, tell them to open it there; opening it again will not show it.";
 
 const DESKTOP_MISSED_WARNING =
-  "The desktop app did not take this tab, usually because no Talos window is open. It runs in T3's separate headless browser, which does not share the desktop app's sign-ins or cookies, and some sites refuse to sign in there. If the page needs the user's accounts, ask them to open the Talos window, then open the page again in a new tab (reuseExistingTab false).";
+  "The desktop app did not take this tab, usually because no Eir window is open. It runs in T3's separate headless browser, which does not share the desktop app's sign-ins or cookies, and some sites refuse to sign in there. If the page needs the user's accounts, ask them to open the Eir window, then open the page again in a new tab (reuseExistingTab false).";
 
 const sleepUntil = (deadline: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, deadline - Date.now())));
@@ -549,7 +554,6 @@ const READ_OPERATIONS: ReadonlySet<PreviewAutomationRequest["operation"]> = new 
 
 const AGENT_TAB_LIMIT = 8;
 const SERVER_TAB_LIMIT = 32;
-const AGENT_TAB_IDLE_MS = 30 * 60 * 1000;
 const IDLE_SWEEP_INTERVAL = "1 minute";
 /** Longer than almost every pause between two steps of an agent. */
 const UNWATCHED_PAINT_MS = 2 * 60 * 1000;
@@ -2048,8 +2052,11 @@ const make = Effect.gen(function* () {
     hasActiveViewer(tab) || (tab.desktop !== null && desktopChannel.isShown(tab, !explicitReveal));
 
   const reclaimingTabs = new Set<ServerTab>();
+  // Null keeps agent tabs until their thread or agent closes them.
+  let agentTabIdleMs: number | null = null;
   const idleAgentTabs = () => {
-    const cutoff = Date.now() - AGENT_TAB_IDLE_MS;
+    if (agentTabIdleMs === null) return [];
+    const cutoff = Date.now() - agentTabIdleMs;
     return [...tabs.values()].filter(
       (tab) =>
         tab.control.agentId !== null &&
@@ -3347,7 +3354,7 @@ const make = Effect.gen(function* () {
           throw new ServerBrowserPage.ServerBrowserOperationError({
             tag: "PreviewAutomationExecutionError",
             message:
-              "The desktop did not draw the page at the new size. Show or restore the Talos window and try again.",
+              "The desktop did not draw the page at the new size. Show or restore the Eir window and try again.",
           });
         }
         // Only a read after the draw, with no page resize or load during it, measures this resize.
@@ -4296,7 +4303,7 @@ const make = Effect.gen(function* () {
     (yield* PreviewBrowserHost.sandboxBlocked)
   ) {
     yield* Effect.logWarning(
-      `This host blocks the sandbox T3's browser runs in, so browser tabs and HTML previews will not start. Run \`${setupCommand}\` once to allow it.`,
+      `This host blocks the sandbox Eir's browser runs in, so browser tabs and HTML previews will not start. Run \`${setupCommand}\` once to allow it.`,
     );
   }
 
@@ -4328,6 +4335,16 @@ const make = Effect.gen(function* () {
     ),
     Effect.forkScoped,
   );
+  const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
+  if (Option.isSome(serverSettings)) {
+    const apply = (settings: ServerSettingsValue) =>
+      Effect.sync(() => {
+        agentTabIdleMs = timeLimitMs(settings.agentBrowserTabIdleTimeout);
+      });
+    const changes = yield* serverSettings.value.subscribeChanges;
+    yield* serverSettings.value.getSettings.pipe(Effect.flatMap(apply), Effect.ignore);
+    yield* changes.pipe(Stream.runForEach(apply), Effect.forkScoped);
+  }
   yield* Effect.sync(() => {
     closeIdleAgentTabs();
     stopUnwatchedTabs();

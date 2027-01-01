@@ -89,10 +89,6 @@ vi.mock("../commandPaletteBus", () => ({
   openCommandPalette: vi.fn(),
   isCommandPaletteOpen: () => false,
 }));
-vi.mock("./sidebar/SidebarChrome", () => ({
-  SidebarChromeHeader: () => null,
-  SidebarChromeFooter: () => null,
-}));
 
 function project(id: string): Project {
   return {
@@ -1388,9 +1384,9 @@ describe("sidebar thread card layout", () => {
           pullRequests: [
             {
               host: "github.com",
-              repository: "ranganadhs/talos",
+              repository: "ranganadhs/eir",
               number: 4242,
-              url: "https://github.com/ranganadhs/talos/pull/4242",
+              url: "https://github.com/ranganadhs/eir/pull/4242",
               source: "manual" as const,
               linkedAt: "2026-01-01T00:00:00.000Z",
               snapshot: null,

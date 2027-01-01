@@ -4,7 +4,9 @@ import {
 } from "@t3tools/client-runtime/composer-shortcut-context";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { msg, useGT, useMessages, plural, part as gtPart } from "gt-react";
+import { msg, T, useGT, useMessages, plural, part as gtPart } from "gt-react";
+import { isLeadThreadId } from "@t3tools/contracts/lead";
+import { Button } from "./ui/button";
 import { resolveThreadOrigin } from "@t3tools/client-runtime/thread-origin";
 import { useThreadTitle } from "../state/threadTitles";
 import { ChildThreadApprovals } from "./chat/ChildThreadApprovals";
@@ -44,7 +46,7 @@ import { useTimelineRewind } from "./chat/useTimelineRewind";
 import { useThreadLifecycle } from "./chat/useThreadLifecycle";
 import { useRightPanelActions } from "./chat/useRightPanelActions";
 import { type TerminalLaunchContext, useChatTerminalActions } from "./chat/useChatTerminalActions";
-import { useComposerSend } from "./chat/useComposerSend";
+import { draftHasNonPromptContent, useComposerSend } from "./chat/useComposerSend";
 import { useComposerResume } from "./chat/useComposerResume";
 import { ThreadFind, ThreadFindCanvas } from "./chat/ThreadFindProvider";
 import { closeThreadFindIn, openThreadFind, useThreadFindOpen } from "./chat/threadFindStore";
@@ -223,6 +225,7 @@ import {
   findLatestTaskList,
   isLatestRunSettled,
   type TimelineEntry,
+  projectedItemCreatedAt,
 } from "../session-logic";
 import { type LegendListRef } from "@legendapp/list/react";
 import { useThreadChatGitStatus, useWorkspaceVisit } from "../hooks/useWorkspaceRevision";
@@ -396,6 +399,11 @@ import type {
 import { ThreadTimeline } from "./chat/ThreadTimeline";
 import { NativeChildWorkDialog } from "./chat/NativeChildWorkDialog";
 import { ProviderSubagentBar } from "./chat/ProviderSubagentBar";
+import { useWatchingSubAgent, WatchingBar } from "./jobs/subAgentWatch";
+import { TaskBar } from "./jobs/TaskBar";
+import { ChiefCards } from "./jobs/ChiefCards";
+import { useIsChiefThread } from "./jobs/useTaskThread";
+import { type ChiefHandle, ChiefSwitch } from "./jobs/ChiefSwitch";
 import { getTriggerDisplayModelName } from "./chat/providerIconUtils";
 import { resolveScrollToEndClearance } from "./composerFooterLayout";
 import { ChatHeader } from "./chat/ChatHeader";
@@ -1974,6 +1982,16 @@ export default function ChatView(props: ChatViewProps) {
         message,
       }) as const,
   );
+  // The Chief shows only what came after its last fresh start; earlier messages are kept.
+  const [showEarlier, setShowEarlier] = useState(false);
+  // Read from the rows: the message that wakes the Chief for a new day is not itself shown.
+  const freshMarker =
+    activeThreadId !== null && isLeadThreadId(activeThreadId)
+      ? serverTimelineRows.findLast(
+          (row) => row.item.type === "user_message" && row.item.freshContext === true,
+        )
+      : undefined;
+  const freshAt = freshMarker === undefined ? null : projectedItemCreatedAt(freshMarker);
   const timelineEntries = isServerThread ? serverTimelineEntries : draftTimelineEntries;
   const readPromptHistory = createPromptHistoryReader({
     threadRef: isServerThread ? routeThreadDetailRef : null,
@@ -2161,7 +2179,13 @@ export default function ChatView(props: ChatViewProps) {
     turnDiffSummaries.some((summary) => summary.repositories !== undefined);
   // Provider-native subagents cannot take messages; approvals and questions go to the top-level parent.
   const showProviderSubagentBar = isProviderSubagent;
-  const composerMounted = !showProviderSubagentBar;
+  const isChiefThread = useIsChiefThread(activeThreadRef);
+  const watchingSubAgent =
+    useWatchingSubAgent(activeThreadRef, activeThread?.lineage) && !showProviderSubagentBar;
+  // A question or approval of the sub agent can still be answered while watching.
+  const composerMounted =
+    !showProviderSubagentBar &&
+    (!watchingSubAgent || activePendingApproval !== null || pendingUserInputs.length > 0);
   const providerSubagentModels = selectedProviderEntry?.models ?? EMPTY_PROVIDER_MODELS;
   // Providers can report dated model ids or aliases.
   const providerSubagentModelSlug = selectedProviderEntry
@@ -3544,7 +3568,7 @@ export default function ChatView(props: ChatViewProps) {
         : serverConfig === null
           ? gt`Side chats are not ready yet. Try again in a moment.`
           : serverConfig.environment.capabilities.sideChats !== true
-            ? gt`Update this environment's Talos server to use side chats.`
+            ? gt`Update this environment's Eir server to use side chats.`
             : poppedOut
               ? gt`Return to the main window to start a side chat.`
               : sideChatsOffered && !isServerThread
@@ -3752,7 +3776,27 @@ export default function ChatView(props: ChatViewProps) {
     });
   };
   const onWorktreeSetupWorkLocallyStable = useStableCallback(onWorktreeSetupWorkLocally);
-  const onComposerSendStable = useStableCallback(onSend);
+  const chiefRef = useRef<ChiefHandle | null>(null);
+  const onComposerSendStable = useStableCallback(async (...args: Parameters<typeof onSend>) => {
+    const chief = chiefRef.current;
+    const text = promptRef.current.trim();
+    // Commands such as /side belong to the chat itself.
+    if (chief === null || text.startsWith("/")) return onSend(...args);
+    args[0]?.preventDefault();
+    if (draftHasNonPromptContent(composerDraftTarget)) {
+      toastManager.add({
+        type: "warning",
+        title: gt`The Chief takes text only`,
+        description: gt`Choose Talk directly to send attachments.`,
+      });
+      return;
+    }
+    if (text === "" || !(await chief.send(text))) return;
+    setComposerDraftPrompt(composerDraftTarget, "");
+    promptRef.current = "";
+    composerRef.current?.resetCursorState();
+    await navigate({ to: "/lead" });
+  });
   const sendPreviewAnnotation = (
     annotation: PreviewAnnotationPayload,
     image: ComposerImageAttachment | null,
@@ -4262,6 +4306,7 @@ export default function ChatView(props: ChatViewProps) {
             />
           </header>
         )}
+        {embedded ? null : <TaskBar threadRef={isServerThread ? activeThreadRef : null} />}
 
         <div className="relative flex min-h-0 min-w-0 flex-1">
           <ThreadFindCanvas
@@ -4328,6 +4373,7 @@ export default function ChatView(props: ChatViewProps) {
                   activeThreadKey={activeThreadKey}
                   syncing={threadSyncPhase !== null}
                   detailLoading={threadDetailLoading}
+                  since={showEarlier ? null : freshAt}
                   citationRequest={citationRequest}
                   citationHistory={citationHistory}
                   onCiteAssistantText={citeAssistantTextStable}
@@ -4495,6 +4541,13 @@ export default function ChatView(props: ChatViewProps) {
                         : undefined
                     }
                   >
+                    {isDraftHeroState && isLocalDraftThread && !embedded ? (
+                      <ChiefSwitch
+                        ref={chiefRef}
+                        environmentId={environmentId}
+                        projectName={activeProject?.title}
+                      />
+                    ) : null}
                     <ChildThreadApprovals
                       threadRef={activeThreadRef}
                       onOpenThread={onOpenRelatedThreadStable}
@@ -4531,6 +4584,27 @@ export default function ChatView(props: ChatViewProps) {
                                   ) : null
                                 }
                               />
+                            ) : null}
+                            {isChiefThread && !embedded ? (
+                              <>
+                                <ChiefCards onChange={() => composerRef.current?.focusAtEnd()} />
+                                {freshAt !== null ? (
+                                  <Button
+                                    size="xs"
+                                    variant="ghost-muted"
+                                    onClick={() => setShowEarlier(!showEarlier)}
+                                  >
+                                    {showEarlier ? (
+                                      <T>Hide earlier conversation</T>
+                                    ) : (
+                                      <T>Show earlier conversation</T>
+                                    )}
+                                  </Button>
+                                ) : null}
+                              </>
+                            ) : null}
+                            {watchingSubAgent && !composerMounted && activeThreadRef ? (
+                              <WatchingBar threadRef={activeThreadRef} />
                             ) : null}
                             {!composerMounted ? null : (
                               <ChatComposer

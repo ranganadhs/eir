@@ -744,9 +744,9 @@ describe("CursorAdapter", () => {
         notices = harness.turnItems(turn).filter((item) => item.type === "system_notice").length;
         const sent = sentMessages.at(-1)!;
         return [
-          sent.includes("## Talos orchestration"),
-          sent.includes("## Talos devices"),
-          sent.includes("## Talos browser"),
+          sent.includes("## Eir orchestration"),
+          sent.includes("## Eir devices"),
+          sent.includes("## Eir browser"),
           sent.includes("<runtime_info>"),
         ] as const;
       });
@@ -853,7 +853,7 @@ describe("CursorAdapter", () => {
         told(true, true, true),
       );
 
-      // A team MCP policy blocks T3's server; an outage retry leaves the block to be found next turn.
+      // A team MCP policy blocks Eir's server; an outage retry leaves the block to be found next turn.
       teamBlocksT3 = true;
       outage = true;
       yield* Effect.flip(send(false, false));
@@ -2107,7 +2107,7 @@ describe("CursorAdapter", () => {
 
         const threadId = ThreadId.make("cursor-mcp-thread");
         const mcpSessions = yield* seedMcpSession(threadId, { browserToolsAvailable: false });
-        const t3Servers = cursorMcpServers(yield* mcpSessions.read(threadId));
+        const t3Servers = cursorMcpServers(yield* mcpSessions.read(threadId), true);
         let openedWith: CursorAgentSdk.CursorAgentSdkOpenInput["options"] | undefined;
         const sentWith: Array<Record<string, unknown> | undefined> = [];
         const withHomeEnv = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
@@ -2180,7 +2180,8 @@ describe("CursorAdapter", () => {
           yield* sendTurn(runtimeMode);
           assert.deepEqual(sentWith[3 + index], {
             repro: { command: "node", args: [`${home}/shadowed.mjs`], cwd: projectRoot },
-            ...t3Servers,
+            // Its tools come one by one where Cursor may review each call.
+            ...cursorMcpServers(yield* mcpSessions.read(threadId)),
           });
         }
 

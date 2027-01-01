@@ -52,15 +52,12 @@ function createAppRouter(initialPath: string) {
 }
 
 describe("useShownThreadRouteTarget", () => {
-  it("keeps the thread that opened Settings or Usage shown until the user leaves for another page", async () => {
+  it("keeps the thread that opened Usage shown until the user leaves for another page", async () => {
     const router = createAppRouter("/env-1/thread-a");
     await router.load();
     // The hook reads thread params and modal paths from real routes, which the default router lacks.
     await using screen = await render(<RouterProvider router={router} />, { router: false });
     const shown = screen.getByRole("status");
-    await expect.element(shown).toHaveTextContent("thread-a");
-
-    await act(() => router.navigate({ to: "/settings/general" }));
     await expect.element(shown).toHaveTextContent("thread-a");
 
     await act(() => router.navigate({ to: "/usage" }));
@@ -72,6 +69,11 @@ describe("useShownThreadRouteTarget", () => {
     await act(() => router.navigate({ to: "/new" }));
     await expect.element(shown).toHaveTextContent("none");
 
+    await act(() => router.navigate({ to: "/usage" }));
+    await expect.element(shown).toHaveTextContent("none");
+
+    // Settings is a page of its own, so it keeps no thread behind it.
+    await act(() => router.navigate({ href: "/env-1/thread-a" }));
     await act(() => router.navigate({ to: "/settings/general" }));
     await expect.element(shown).toHaveTextContent("none");
   });

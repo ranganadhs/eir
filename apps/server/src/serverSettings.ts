@@ -26,6 +26,8 @@ import {
   type ServerSettingsPatch,
 } from "@t3tools/contracts/settings";
 import { isSecretReference } from "@t3tools/contracts/settingsSecretValue";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import { collapseRepeatedHome } from "@t3tools/shared/path";
 import * as Cache from "effect/Cache";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
@@ -318,6 +320,7 @@ const NULLABLE_MODEL_SELECTION_KEYS = [
   "sourceControlWriterModelSelection",
   "reviewGuideModelSelection",
   "speechPostProcessingModelSelection",
+  "googleModelSelection",
 ] as const satisfies ReadonlyArray<keyof ServerSettings>;
 
 const PROJECT_MODEL_SELECTION_KEYS = [
@@ -1183,6 +1186,13 @@ const make = Effect.gen(function* () {
   const pathService = yield* Path.Path;
   const secretStore = yield* ServerSecretStore.ServerSecretStore;
   const sql = yield* SqlClient.SqlClient;
+  const home = yield* HostProcess.HomeDirectory;
+  const tidyFolders = (settings: ServerSettings): ServerSettings => {
+    const folder = collapseRepeatedHome(settings.addProjectBaseDirectory, home);
+    return folder === settings.addProjectBaseDirectory
+      ? settings
+      : { ...settings, addProjectBaseDirectory: folder };
+  };
   const {
     settings: managed,
     providers: managedProviders,
@@ -1303,7 +1313,7 @@ const make = Effect.gen(function* () {
           : mapSettingsSecrets(settings, (secret) =>
               moved.has(secret.secretName) ? { value: "", redacted: true } : secret,
             );
-      // MCP values written into the file stay as written: Talos never rewrites a value it was given.
+      // MCP values written into the file stay as written: Eir never rewrites a value it was given.
       // A redacted value with nothing stored (a server renamed by hand) shows as empty, so the
       // file stops claiming a secret the server can't send. A failed read counts as stored.
       const stored = new Set<string>();
@@ -1447,7 +1457,7 @@ const make = Effect.gen(function* () {
       ? migrateLegacySourceControlSettings(folded, legacySourceControl)
       : { settings: folded, secretMoves: [] };
     const migrated = settingsFileTrusted
-      ? yield* moveInlineSettingsSecrets(sourceControlMigration.settings)
+      ? tidyFolders(yield* moveInlineSettingsSecrets(sourceControlMigration.settings))
       : folded;
     if (
       migrated !== loaded ||
@@ -1792,7 +1802,11 @@ const make = Effect.gen(function* () {
           ),
         );
         // Vet before secrets: a variable the policy hides from clients is not one they removed.
-        const vetted = managed.vetWrite(current, yield* normalizeServerSettings(updated), patch);
+        const vetted = managed.vetWrite(
+          current,
+          tidyFolders(yield* normalizeServerSettings(updated)),
+          patch,
+        );
         if (vetted._tag === "Locked") {
           return yield* new ServerSettingsError({
             settingsPath,
