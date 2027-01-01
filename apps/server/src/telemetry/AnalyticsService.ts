@@ -399,7 +399,7 @@ export const make = Effect.gen(function* () {
   const flush: AnalyticsService["Service"]["flush"] = Effect.gen(function* () {
     while (true) {
       if ((yield* sendingTier) === "off") return;
-      if (Option.isNone(telemetryConfig.ingestHost)) return yield* Ref.set(bufferRef, []);
+      if (Option.isNone(telemetryConfig.ingestHost)) return;
       const delivery = yield* Ref.get(deliveryRef);
       const batch = delivery.failedBatch.length > 0 ? delivery.failedBatch : yield* takeBatch;
       const first = batch[0];
@@ -465,7 +465,7 @@ export const make = Effect.gen(function* () {
   const record: AnalyticsService["Service"]["record"] = Effect.fn("AnalyticsService.record")(
     function* (event, properties) {
       const tier = yield* sendingTier;
-      if (tier === "off") return false;
+      if (tier === "off" || Option.isNone(telemetryConfig.ingestHost)) return false;
       const projected = projectEvent(tier, event, properties);
       if (projected === undefined) return false;
       const before = { ...revoked };
