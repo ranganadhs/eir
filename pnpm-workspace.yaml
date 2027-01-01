@@ -9,9 +9,7 @@ packages:
 # true = allowed to run build scripts; false mirrors the pnpm 10 behavior
 # where anything outside onlyBuiltDependencies was silently not built.
 allowBuilds:
-  browser-tabs-lock: false
   bufferutil: false
-  core-js: false
   # No install script since Electron 44; ensure:electron runs install.js.
   # Keep the key: pnpm fails installs that still record a removed `true`.
   electron: false
@@ -29,8 +27,6 @@ allowBuilds:
   utf-8-validate: false
 
 catalog:
-  "@clerk/clerk-js": 6.50.4
-  "@clerk/electron": 0.1.28
   "@clerk/react": 6.22.1
   "@clerk/shared": 4.53.3
   "@effect/atom-react": 4.2.0
@@ -137,11 +133,6 @@ overrides:
   "@microsoft/copilot-sdk>@microsoft/copilot-sdk-linuxmusl-x64": "-"
   "@microsoft/copilot-sdk>@microsoft/copilot-sdk-win32-arm64": "-"
   "@microsoft/copilot-sdk>@microsoft/copilot-sdk-win32-x64": "-"
-  "@clerk/clerk-js": "catalog:"
-  "@clerk/clerk-js>@base-org/account": "-"
-  "@clerk/clerk-js>@coinbase/wallet-sdk": "-"
-  "@clerk/clerk-js>@wallet-standard/core": "-"
-  "@clerk/electron": "catalog:"
   "@clerk/react": "catalog:"
   "@clerk/shared": "catalog:"
   "@effect/atom-react": "catalog:"
@@ -298,8 +289,6 @@ minimumReleaseAgeExclude:
   - "@voidzero-dev/vite-plus-win32-arm64-msvc@1.9.0"
   - "@voidzero-dev/vite-plus-win32-x64-msvc@1.9.0"
   - vite-plus@1.9.0
-  - "@clerk/clerk-js@6.50.4"
-  - "@clerk/electron@0.1.28"
   - "@clerk/react@6.22.1"
   - "@clerk/shared@4.53.3"
   - "@generaltranslation/api@12.0.0"
