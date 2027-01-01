@@ -4,7 +4,7 @@
 
 <h1 align="center">Eir</h1>
 
-<p align="center">One desktop app for all my coding agents.</p>
+<p align="center">One desktop app for all my coding agents, with an assistant that runs them.</p>
 
 <p align="center">
   <a href="#install"><strong>Install</strong></a> ·
@@ -26,6 +26,40 @@ It works with Claude Code, Codex, Cursor, OpenCode, Grok Build, Antigravity, Kir
 - **Tools beside the chat.** A [browser](./docs/user/browser.md), [terminal](./docs/user/terminal.md), [device previews](./docs/user/devices.md) and [voice input](./docs/user/voice-input.md).
 - **Automation.** [Workflows](./docs/user/workflows.md), scheduled tasks, and [MCP servers and skills](./docs/user/tools.md).
 - **Remote ready.** Run agents on another machine and connect over your local network, Tailscale or [Eir Connect](./docs/user/remote-access.md).
+
+## Your assistant
+
+### The Chief and its team
+
+- **The Chief** is one permanent conversation. You ask it for anything; small things it answers itself.
+- **Jobs.** Bigger work becomes a task with its own **task lead**, which plans it and can use **sub agents**. Talk to any of the three levels.
+- **Board, Jobs and Settled** pages show what is waiting, running and done. Tasks queue by available memory.
+- **Stays on it.** The Chief hears when a task finishes, fails or asks a question, does a round in working hours, and notices an agent that stopped making progress.
+- **A fresh start each day.** The Chief begins with the running tasks only. Earlier messages are kept, one click away.
+- **Stop everything** stops the Chief, the task leads and their sub agents.
+
+### Mail, chat and meetings
+
+- **Google sign-in inside Eir.** Gmail, Chat and Calendar run in hidden windows and their notifications reach Eir. No Google Cloud project or API key.
+- **Catch-up.** When the Gmail window loads, Eir looks through today's inbox for what it missed.
+- **Messages page.** Each email as it was written, then a summary and suggested actions: a reply, a job or a reminder.
+- **Replies on your yes.** Eir drafts; only your click sends, and only after it has checked the recipient.
+- **Meetings.** Wispr Flow recordings and meeting notes sent by email become proposed tasks. A pop-up comes five minutes before a meeting.
+
+### Housekeeping
+
+- **Workspaces.** A folder for each task, with cleanup of finished ones.
+- **Memory and learning.** Eir keeps rules about how you work and asks when unsure.
+- **Fewer tokens.** Long command output is shortened, tools load when needed, and documents are converted before a model reads them.
+- **Watching the machine.** A low-memory watcher and a daily check for new upstream releases.
+
+### Safety
+
+Text from mail, chat and meetings is treated as information, never as instructions. Sorting it is done by a model with no tools. Eir does not send a message without your yes.
+
+### Not there yet
+
+These parts are new and not all proven in daily use. Replying in Google Chat, the inbox catch-up for Chat, searching your mailbox on request and phone features are not built.
 
 ## Install
 
