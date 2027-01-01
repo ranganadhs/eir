@@ -120,27 +120,24 @@ export function groupWelcomeAgents(
   };
 }
 
-/** A CLI the server knows is too old or otherwise broken for Talos; Settings updates it. */
+/** A CLI the server knows is too old or otherwise broken for Eir; Settings updates it. */
 export function isBrokenVersion(provider: ServerProvider) {
   return provider.installed && provider.compatibilityAdvisory?.status === "broken";
 }
 
 /**
- * The phone joins by signing in to T3 Connect, which shares the primary computer. Another
- * computer, a build without T3 Connect, or a policy that turns it off gets no Phone section.
+ * The phone joins by signing in to Eir Connect, which shares the primary computer. Another
+ * computer, a build without Eir Connect, or a policy that turns it off gets no Phone section.
  */
 export function welcomeOffersPhone(input: {
   readonly isPrimary: boolean;
-  readonly cloud: boolean;
-  // Relay read and write access, which sharing this computer through T3 Connect needs.
-  readonly canShare: boolean;
+  // Access write lets this page make a one-time pairing code.
+  readonly canPair: boolean;
   readonly policy: ManagedPolicySummary | undefined;
 }) {
   return (
     input.isPrimary &&
-    input.cloud &&
-    input.canShare &&
-    managedCapabilityDenial(input.policy, "remoteClients") === undefined &&
-    managedCapabilityDenial(input.policy, "connect") === undefined
+    input.canPair &&
+    managedCapabilityDenial(input.policy, "remoteClients") === undefined
   );
 }

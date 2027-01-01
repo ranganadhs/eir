@@ -261,7 +261,7 @@ class HybridT3Clerk : HybridT3ClerkSpec() {
 }
 
 /**
- * Sign-in until a session exists, then the profile with a T3 Connect row. Signing out from the
+ * Sign-in until a session exists, then the profile with an Eir Connect row. Signing out from the
  * profile closes the sheet instead of flashing the sign-in form, like iOS's AccountSheet.
  */
 @Composable
@@ -286,7 +286,7 @@ private fun AccountSheet(
     UserProfileView(
       clerkTheme = theme,
       customRows = if (connectPage == null) emptyList() else listOf(
-        UserProfileCustomRow(routeKey = CONNECT_ROUTE, title = "T3 Connect", icon = UserProfileRowIcon.Resource(globe)),
+        UserProfileCustomRow(routeKey = CONNECT_ROUTE, title = "Eir Connect", icon = UserProfileRowIcon.Resource(globe)),
       ),
       customDestination = { routeKey -> if (routeKey == CONNECT_ROUTE) HostedPage(connectPage) },
       isDismissible = true,

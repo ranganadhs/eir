@@ -23,7 +23,7 @@ import {
   useManagedRelayHostRequests,
 } from "./managedRelayState";
 
-/** Machines asking to join this account through `t3 connect --for`. Hidden when there are none. */
+/** Machines asking to join this account through `eir connect --for`. Hidden when there are none. */
 export function HostRequestsSection() {
   const gt = useGT();
   const m = useMessages();
@@ -83,7 +83,7 @@ export function HostRequestsSection() {
               {hostName}
             </Text>
             <Text className="text-sm text-clerk-foreground-muted">
-              {gt`Reported: ${{ platform }} ${{ arch }}, ${{ product: "Talos" }} ${{ version }}`}
+              {gt`Reported: ${{ platform }} ${{ arch }}, ${{ product: "Eir" }} ${{ version }}`}
             </Text>
             {observed ? (
               <Text className="text-sm text-clerk-foreground-muted">

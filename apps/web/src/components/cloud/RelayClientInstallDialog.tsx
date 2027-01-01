@@ -73,8 +73,8 @@ export function RelayClientInstallDialog() {
           </DialogTitle>
           <DialogDescription>
             {isInstalling
-              ? gt`Talos is preparing this environment for secure access through T3 Connect.`
-              : gt`Talos needs the relay client to make this environment available through T3 Connect.`}
+              ? gt`Eir is preparing this environment for secure access through Eir Connect.`
+              : gt`Eir needs the relay client to make this environment available through Eir Connect.`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel scrollFade={false}>
@@ -95,7 +95,7 @@ export function RelayClientInstallDialog() {
                 value={activeStepIndex + 1}
               />
               <p className="text-xs leading-relaxed text-muted-foreground">
-                <T>Keep Talos open while the relay client is installed.</T>
+                <T>Keep Eir open while the relay client is installed.</T>
               </p>
             </div>
           ) : (
@@ -105,7 +105,7 @@ export function RelayClientInstallDialog() {
               </p>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                 <T>
-                  Talos will download and install version{" "}
+                  Eir will download and install version{" "}
                   <Var>{view.status === "confirming" ? view.version : ""}</Var> locally.
                 </T>
               </p>

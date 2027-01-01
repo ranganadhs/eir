@@ -8,6 +8,18 @@ afterEach(() => {
 });
 
 describe("hasCloudPublicConfig", () => {
+  beforeEach(() => {
+    vi.stubEnv("VITE_EIR_CONNECT", "1");
+  });
+
+  it("stays off unless the build turns Eir Connect on", () => {
+    vi.stubEnv("VITE_EIR_CONNECT", "");
+    vi.stubEnv("VITE_CLERK_PUBLISHABLE_KEY", "pk_test_self_hosted");
+    vi.stubEnv("VITE_CLERK_JWT_TEMPLATE", "template");
+    vi.stubEnv("VITE_T3CODE_RELAY_URL", "https://relay.example.com");
+    expect(hasCloudPublicConfig()).toBe(false);
+  });
+
   it("uses desktop defaults only when the frontend has no Connect deployment", () => {
     const connectConfig = {
       clerkPublishableKey: `pk_live_${btoa("clerk.example.com$")}`,
