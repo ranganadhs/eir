@@ -19,6 +19,7 @@ There are two ways to build one:
 - **Mock.** `template/story.html` is a hand-built HTML copy of the app (the 0.1.11 tunnels
   video). Use it only for what a staging can't produce, such as another app on the desktop or
   a desktop-only screen. It drifts as the app changes.
+
 ## Workflow (real app)
 
 1. **Learn the feature.** Read the PRs and the components it touches. Write down the one

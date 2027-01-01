@@ -50,7 +50,6 @@ T3CODE_HOST=127.0.0.1
 - **macOS**: Starts at login, stops at logout. Keep the Mac logged in and awake for unattended access. If agents can't read Desktop/Documents/Downloads, grant Full Disk Access to the `eir` path in `~/Library/LaunchAgents/com.t3tools.t3code.service.plist`. That path stays the same across updates, so the grant carries over; a service installed by an older version moves to it on its next update and needs the grant once more.
 - **Windows**: Runs windowless via Task Scheduler (`t3code-<domain>-<user>`) while signed in and auto-restarts on exit. Lock the screen instead of signing out for unattended access.
 
-
 ## Keep the server responsive under memory pressure (Linux)
 
 On Linux, agents run at lower priority than the server, but heavy memory use can still trigger the OOM killer. Run as your normal user:
@@ -91,7 +90,6 @@ Run `eir service status` on the host to see the log path and health checks:
 | `user-manager-unavailable`             | Run `systemctl --user status` in a login session to verify systemd user support.                                                            |
 | `service-disabled` / `service-stopped` | Check the log and `systemctl --user status t3code.service`, then run `eir service install`.                                                 |
 | `restart-pending`                      | Run `eir service restart` to switch to the newly installed version.                                                                         |
-
 
 ## Reclaim database space
 
