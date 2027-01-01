@@ -1,11 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
-import { PhonePairingSection } from "./PhonePairingSection";
 import {
   type AgentSessionProjectCandidate,
   AgentSessionSource,
 } from "@t3tools/contracts/agentSessions";
 import {
-  AuthAccessWriteScope,
   AuthProvidersManageScope,
   AuthSettingsWriteScope,
   AuthTerminalOperateScope,
@@ -75,7 +73,6 @@ import {
   isFirstClassAgentDriver,
   welcomeGuidesSignIn,
   welcomeAgentState,
-  welcomeOffersPhone,
 } from "../../onboarding/welcomePage.logic";
 import {
   openSetupAgent,
@@ -164,16 +161,10 @@ export function WelcomePage({
     gt`this computer`;
   const { readyCount } = useWelcomeAgents(environmentId);
   const agentReady = readyCount > 0;
-  // Projects and the phone wait for an agent, unless Settings opened the page to import projects.
+  // Projects wait for an agent, unless Settings opened the page to import projects.
   const projectsOpen = agentReady || reviewProjects;
-  // The phone and `eir` on PATH belong to the primary computer, so only it offers them.
+  // `eir` on PATH belongs to the primary computer, so only it offers it.
   const isPrimary = usePrimaryEnvironmentId() === environmentId;
-  const canPair = useEnvironmentScope(environmentId, AuthAccessWriteScope);
-  const showPhone = welcomeOffersPhone({
-    isPrimary,
-    canPair,
-    policy: useManagedPolicy(environmentId),
-  });
   const [storedSelection, storeSelection] = useLocalStorage(
     welcomeImportSelectionKey(environmentId),
     null,
@@ -345,7 +336,6 @@ export function WelcomePage({
             )}
           </div>
         ) : null}
-        {projectsOpen && showPhone ? <PhonePairingSection environmentId={environmentId} /> : null}
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           {projectsOpen ? (
             <span />

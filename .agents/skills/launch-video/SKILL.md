@@ -1,6 +1,6 @@
 ---
 name: launch-video
-description: Make a short launch video (1920x1080 MP4 plus an outro PNG) that demos an Eir feature, built from the real app with added motion, for an X/Twitter announcement or release thread. Use when asked for a launch video, demo video, feature teaser or announcement clip, a mobile app release video (iOS/Android), or to add a video to a release tweet.
+description: Make a short launch video (1920x1080 MP4 plus an outro PNG) that demos an Eir feature, built from the real app with added motion, for an X/Twitter announcement or release thread. Use when asked for a launch video, demo video, feature teaser or announcement clip, or to add a video to a release tweet.
 ---
 
 # Launch videos
@@ -9,7 +9,7 @@ A launch video is 20–30 seconds: the app goes through one story in two or thre
 the camera punches in on each, a caption names it, and an outro card closes. Frames are
 rendered one by one in headless Chromium, so the result is deterministic.
 
-There are three ways to build one:
+There are two ways to build one:
 
 - **Real app (default).** A staging script runs the real server and web client with fictional
   data and the free replay agent, drives the flow in a browser, and freezes the page at each
@@ -19,11 +19,6 @@ There are three ways to build one:
 - **Mock.** `template/story.html` is a hand-built HTML copy of the app (the 0.1.11 tunnels
   video). Use it only for what a staging can't produce, such as another app on the desktop or
   a desktop-only screen. It drifts as the app changes.
-- **Mobile release.** Screen recordings of the real mobile app on a simulator and an
-  emulator, played on a rendered 3D iPhone and inside a tablet frame, next to numbered copy.
-  A mobile release usually ships several features, so it runs 40–45 s. See
-  [Mobile releases](#mobile-releases); `stagings/mobile-2.4/` is the finished 2.4 video.
-
 ## Workflow (real app)
 
 1. **Learn the feature.** Read the PRs and the components it touches. Write down the one

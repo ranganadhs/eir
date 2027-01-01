@@ -112,55 +112,6 @@ export function connectableWrappedEnvironments(
   return connectable.sort(byShortLabel);
 }
 
-/** Model names come from other machines, so no JSON may close its script or open another. */
-const inlineJson = (json: string) => json.replaceAll("<", "\\u003c");
-
-const inlineScript = (js: string) => js.replace(/<(\/script|!--)/gi, "<\\$1");
-
-/** The generated Wrapped page as one HTML document, for a mobile app's web view. */
-export function wrappedWebDocument(input: {
-  readonly bundle: {
-    readonly js: string;
-    readonly css: string;
-    readonly translations: Readonly<Record<string, string>>;
-  };
-  readonly report: WrappedReport;
-  readonly appearance: "light" | "dark";
-  readonly locale: string;
-  readonly background: string;
-  readonly insets?: { readonly top: number; readonly bottom: number };
-  /** The app can put the card in the photo library, where its web view cannot copy an image. */
-  readonly savesImages?: boolean;
-}): string {
-  const globals = {
-    __WRAPPED_REPORT__: input.report,
-    __WRAPPED_INSETS__: input.insets ?? { top: 0, bottom: 0 },
-    __WRAPPED_APPEARANCE__: input.appearance,
-    __WRAPPED_LOCALE__: input.locale,
-    __WRAPPED_SAVES__: input.savesImages === true,
-  };
-  const translations = input.bundle.translations[input.locale] ?? "{}";
-  // oxlint-disable-next-line t3code/no-untranslated-copy -- page markup, not copy
-  return `<!doctype html>
-<html>
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-  <style>
-    html,body,#root{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:${input.background};-webkit-user-select:none;user-select:none}
-  </style>
-  <style>${input.bundle.css}</style>
-</head>
-<body>
-  <div id="root"></div>
-  <script>
-    Object.assign(window,${inlineJson(JSON.stringify(globals))},{__WRAPPED_TRANSLATIONS__:${inlineJson(translations)}});
-  </script>
-  <script>${inlineScript(input.bundle.js)}</script>
-</body>
-</html>`;
-}
-
 export interface WrappedView {
   readonly environments: readonly EnvironmentWrappedStatus[];
   readonly isPending: boolean;

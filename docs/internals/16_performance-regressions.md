@@ -174,22 +174,6 @@ thread's rows, composer keys, and JS and UI frames.
 - `settled` is the last commit before a second of quiet. Any streaming thread keeps Home
   committing, so only `switch-working` streams, and it stops its thread when done.
 
-## Nitro launch
-
-`apps/mobile-nitro` runs JavaScript on the main thread, and React's scheduler there is a native
-timer. During a cold start UIKit is using that thread, so each scheduler turn (a passive effect
-after the first commit, a `setState` from a promise) waits 40 to 75 ms before it runs.
-
-- Anything the first screen shows goes into the first commit: read it with
-  `useSyncExternalStore` or an atom and hand it to native in a layout effect. The list applies a
-  snapshot in a microtask, so rows submitted in a layout effect draw in the frame that mounts it.
-- Mount the atoms that screen reads from [`index.tsx`](../../apps/mobile-nitro/src/index.tsx)
-  before the app module loads. An atom first mounted by the render starts loading then, and the
-  screen is built twice.
-- Rows are on screen at the first `com.apple.coreanimation` `Commit` signpost after UIKit's first
-  `CollectionView` `CellForItem` signpost. The app's `home-rows-loaded` mark is the next animation
-  frame, which a stalled commit after that one delays by 200 ms or more.
-
 ## Persistence and background work invariants
 
 - Event-store sequence cursors and startup recovery candidate selection must seek indexes rather
@@ -198,12 +182,3 @@ after the first commit, a `setState` from a promise) waits 40 to 75 ms before it
   stall the server event loop on slow disks (especially Windows).
 - Background awareness and settlement work must coalesce per thread and ignore high-frequency
   transcript/tool-output deltas.
-
-## Mobile looping animations
-
-`apps/mobile/package.json` enables Reanimated's `DISABLE_COMMIT_PAUSING_MECHANISM` for iOS keyboard
-avoidance without React Native's `preventShadowTreeCommitExhaustion`. Continuous Reanimated frames
-(`withRepeat`) commit to the shadow tree every frame and can starve React's JS commits, freezing the
-screen (or aborting in dev with `ShadowTree.cpp: assertion failed`). Use React Native's `Animated`
-with `useNativeDriver: true` for looping animations that run beside heavy content (see
-[`thread-work-log.tsx`](../../apps/mobile/src/features/threads/thread-work-log.tsx)).
