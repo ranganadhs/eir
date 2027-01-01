@@ -47,6 +47,7 @@ function layerElectronApp(
     relaunch,
     setPath: () => Effect.void,
     setName: () => Effect.void,
+    setAsDefaultProtocolClient: () => Effect.void,
     setAboutPanelOptions: () => Effect.void,
     setAppUserModelId: () => Effect.void,
     getAppMetrics: Effect.succeed([]),

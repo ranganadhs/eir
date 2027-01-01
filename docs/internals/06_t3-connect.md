@@ -11,7 +11,7 @@ traces. Opt-in offline holding stores raw webhook requests in a per-link Durable
 ([`HookInboxObject.ts`](../../infra/relay/src/hooks/HookInboxObject.ts)) rather than Queues or
 Postgres because held requests need per-link ordering, retry timing, and larger payload limits.
 
-Deployment and Clerk configuration live in the [Connect setup runbook](../operations/02_connect-setup.md).
+Eir ships with Connect off: nothing configures a relay, and startup restores no link.
 
 ## The relay is a trusted broker
 

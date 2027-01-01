@@ -41,8 +41,7 @@ export function WelcomeShell({
             </p>
             <p className="mt-6 text-base leading-relaxed text-sidebar-muted-foreground">
               <T>
-                Hand your coding agents a job, follow it from your machine or your phone, and
-                approve what matters.
+                Hand your coding agents a job, follow it from any browser, and approve what matters.
               </T>
             </p>
           </div>

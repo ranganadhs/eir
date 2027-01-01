@@ -1,11 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
-import { PhonePairingSection } from "./PhonePairingSection";
 import {
   type AgentSessionProjectCandidate,
   AgentSessionSource,
 } from "@t3tools/contracts/agentSessions";
 import {
-  AuthAccessWriteScope,
   AuthProvidersManageScope,
   AuthSettingsWriteScope,
   AuthTerminalOperateScope,
@@ -56,7 +54,6 @@ import {
   usePersistEnvironmentProviderInstanceMutation,
   useUpdateEnvironmentSettings,
 } from "../../hooks/useSettings";
-import { PRIVACY_POLICY_URL } from "../../legalLinks";
 import { completeOnboarding } from "../../onboarding/firstRun";
 import {
   groupOnboardingProjects,
@@ -75,7 +72,6 @@ import {
   isFirstClassAgentDriver,
   welcomeGuidesSignIn,
   welcomeAgentState,
-  welcomeOffersPhone,
 } from "../../onboarding/welcomePage.logic";
 import {
   openSetupAgent,
@@ -91,7 +87,7 @@ import { newProjectId, randomUUID } from "../../lib/utils";
 import { agentSessionImport } from "../../state/agentSessions";
 import { readProjects, useProjects, waitForProject } from "../../state/entities";
 import { useEnvironmentIdentities, usePrimaryEnvironmentId } from "../../state/environments";
-import { managedTelemetryOffMessage, useManagedPolicy } from "../../state/managedPolicy";
+import { useManagedPolicy } from "../../state/managedPolicy";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { useProjectScans } from "../../onboarding/useProjectScans";
 import { projectEnvironment } from "../../state/projects";
@@ -111,7 +107,6 @@ import {
 import { getProviderSummary } from "@t3tools/client-runtime/provider-status";
 import { AddProviderInstanceDialog } from "../settings/AddProviderInstanceDialog";
 import { useDesktopCliCommand } from "../settings/CliCommandSettingsRow";
-import { useTelemetryLockedOffMessage } from "../settings/TelemetrySettings";
 import { TerminalViewport } from "../ThreadTerminalDrawer";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import {
@@ -164,16 +159,10 @@ export function WelcomePage({
     gt`this computer`;
   const { readyCount } = useWelcomeAgents(environmentId);
   const agentReady = readyCount > 0;
-  // Projects and the phone wait for an agent, unless Settings opened the page to import projects.
+  // Projects wait for an agent, unless Settings opened the page to import projects.
   const projectsOpen = agentReady || reviewProjects;
-  // The phone and `eir` on PATH belong to the primary computer, so only it offers them.
+  // `eir` on PATH belongs to the primary computer, so only it offers it.
   const isPrimary = usePrimaryEnvironmentId() === environmentId;
-  const canPair = useEnvironmentScope(environmentId, AuthAccessWriteScope);
-  const showPhone = welcomeOffersPhone({
-    isPrimary,
-    canPair,
-    policy: useManagedPolicy(environmentId),
-  });
   const [storedSelection, storeSelection] = useLocalStorage(
     welcomeImportSelectionKey(environmentId),
     null,
@@ -345,7 +334,6 @@ export function WelcomePage({
             )}
           </div>
         ) : null}
-        {projectsOpen && showPhone ? <PhonePairingSection environmentId={environmentId} /> : null}
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           {projectsOpen ? (
             <span />
@@ -384,7 +372,6 @@ export function WelcomePage({
             </Button>
           </div>
         </div>
-        <TelemetryNotice environmentId={environmentId} />
       </div>
     </WelcomeShell>
   );
@@ -433,50 +420,6 @@ function WelcomeHeadline({
         </p>
       ) : null}
     </div>
-  );
-}
-
-function TelemetryNotice({ environmentId }: { readonly environmentId: EnvironmentId }) {
-  const messages = useMessages();
-  const lockedOff = useTelemetryLockedOffMessage();
-  const telemetryOff =
-    managedTelemetryOffMessage(useManagedPolicy(environmentId), messages) ?? lockedOff;
-  const tier = useEnvironmentSettings(environmentId, (settings) => settings.telemetryTier);
-  if (tier === "off") return null;
-  return (
-    <p className="mt-8 text-2xs leading-relaxed text-muted-foreground/70">
-      {telemetryOff === undefined ? (
-        <T>
-          Eir collects pseudonymous product usage data to improve the app. To change the level or
-          turn it off, open Settings. For details, see the{" "}
-          <a
-            className="underline decoration-current/40 underline-offset-2 hover:text-muted-foreground"
-            href={PRIVACY_POLICY_URL}
-            target="_blank"
-            rel="noreferrer noopener"
-          >
-            privacy policy
-          </a>
-          .
-        </T>
-      ) : (
-        <>
-          {telemetryOff}{" "}
-          <T>
-            See the{" "}
-            <a
-              className="underline decoration-current/40 underline-offset-2 hover:text-muted-foreground"
-              href={PRIVACY_POLICY_URL}
-              target="_blank"
-              rel="noreferrer noopener"
-            >
-              privacy policy
-            </a>
-            .
-          </T>
-        </>
-      )}
-    </p>
   );
 }
 

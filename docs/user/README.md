@@ -1,5 +1,5 @@
 ---
-# Publishes this page at t3.codes/docs.
+# Publishes this page as the docs home.
 slug: index
 ---
 
@@ -9,7 +9,7 @@ Welcome to Eir. This guide explains how Eir works, what you need before starting
 
 ## How Eir works
 
-Eir is an open-source control plane for coding agents. It gives the coding agents already installed on your computer (or server) one fast, unified interface across **desktop**, **web** (`app.t3.codes` or local), and **mobile** (iOS and Android).
+Eir is an open-source control plane for coding agents. It gives the coding agents already installed on your computer (or server) one fast, unified interface across **desktop** and **web**.
 
 ![Desktop, web, and phone clients connect to the Eir server on your host, which drives the coding agents installed there; agents talk directly to your provider](./images/how-it-works.svg)
 
@@ -25,7 +25,7 @@ Eir is an open-source control plane for coding agents. It gives the coding agent
 
 - **Bring your own subscription or API keys**: Eir does not resell tokens. You need at least **one installed, authenticated provider** on the host machine before starting a thread (Codex via ChatGPT and Google Antigravity can install and sign in directly from Eir).
 - **Code stays on your machine**: Your code and prompts go directly from your host machine to your chosen provider—never through Eir servers.
-- **Your host must stay awake**: Your phone and `app.t3.codes` are remote controls. If the host machine sleeps or shuts down, agents pause until it wakes. Use the [background service](./background-service.md) for always-on hosts.
+- **Your host must stay awake**: Other devices are remote controls. If the host machine sleeps or shuts down, agents pause until it wakes. Use the [background service](./background-service.md) for always-on hosts.
 - **Git is optional but unlocks the best features**: Branching, isolated worktrees, turn diffs, and one-click PRs require a Git repository (and a signed-in host CLI or token for PRs/issues).
 - **No local-model focus**: Eir is designed for frontier coding agents (though OpenAI-compatible local endpoints like Ollama can be used for lightweight [text generation](./text-generation.md) like thread titles).
 - **Device vs. server settings**: Appearance, keybinding preferences, and saved PR views live per device; provider configs, thread rules, worktree cleanup, and scheduled tasks live on each server environment (with per-project overrides).
@@ -35,7 +35,7 @@ Eir is an open-source control plane for coding agents. It gives the coding agent
 1. **Install Eir** on the machine where your agents will run ([Install Eir](./install.md)).
 2. **Set up at least one agent** via the [Welcome page](./welcome-page.md) or **Settings → Providers** (for example, `claude auth login` or `codex login`).
 3. **Open or clone a project** and start a thread ([Working with threads](./thread-sidebar.md)).
-4. **Optional — connect your phone or another computer**: Run `eir up` on the host or enable **Eir Connect** in **Settings → Sharing & access** ([Remote access](./remote-access.md)).
+4. **Optional — connect another computer**: Run `eir up` on the host or turn on network access in **Settings → Sharing & access** ([Remote access](./remote-access.md)).
 
 ---
 
@@ -101,10 +101,7 @@ Eir is an open-source control plane for coding agents. It gives the coding agent
 
 ### Remote, mobile & integrations
 
-- [Remote access](./remote-access.md) — Eir Connect, LAN/Tailscale pairing, desktop SSH, multi-route failover, load balancing, and linked environments.
-- [Eir Connect troubleshooting](./eir-connect-troubleshooting.md) — Diagnosing tunnel, port 7844, DNS, clock, and account errors.
-- [Mobile notifications](./mobile-notifications.md) — Push alerts, iOS Live Activities/widgets, and Android Live Updates.
-- [Home Screen widgets](./home-screen-widgets.md) — Phone widgets that agents build from your data, refreshed by scheduled tasks.
+- [Remote access](./remote-access.md) — LAN/Tailscale pairing, desktop SSH, multi-route failover, load balancing, and linked environments.
 - [Guest links](./guest-links.md) — Sharing a live thread with a teammate in their browser (no account needed).
 - [Outside agents](./outside-agents.md) — Connecting Claude Code, Codex, ChatGPT, or bots to Eir over MCP, plus `eir thread` host scripting.
 - [Secrets](./secrets.md) — 1Password CLI references and private in-thread agent secret cards.

@@ -70,7 +70,7 @@ it.effect("asks once a day, also after a long sleep, and announces only a newer 
     assert.strictEqual(state.asked.length, 2);
     const { release } = yield* releases.get;
     assert.strictEqual(release?.tag, "v1.1.0");
-    assert.strictEqual(release?.url, "https://github.com/pingdotgg/t3code/releases/tag/v1.1.0");
+    assert.strictEqual(release?.url, "https://github.com/ranganadhs/eir/releases/tag/v1.1.0");
 
     yield* releases.dismiss("v1.1.0");
     assert.isNull((yield* releases.get).release);

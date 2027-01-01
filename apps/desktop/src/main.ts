@@ -40,7 +40,7 @@ import * as DesktopWebLinks from "./app/DesktopWebLinks.ts";
 import * as DesktopAppIdentity from "./app/DesktopAppIdentity.ts";
 import * as DesktopConnectionCatalogStore from "./app/DesktopConnectionCatalogStore.ts";
 import * as DesktopGoogle from "./google/DesktopGoogle.ts";
-import * as DesktopClerk from "./app/DesktopClerk.ts";
+import * as DesktopLaunch from "./app/DesktopLaunch.ts";
 import * as DesktopCustomFrontend from "./app/DesktopCustomFrontend.ts";
 import * as DesktopCliCommand from "./app/DesktopCliCommand.ts";
 import * as DesktopApplicationMenu from "./window/DesktopApplicationMenu.ts";
@@ -290,8 +290,8 @@ const layerDesktopApplication = Layer.mergeAll(
   Layer.provideMerge(layerDesktopLocalEnvironmentAuth),
 );
 
-// Clerk resolves userData before Electron is ready, so it gets the synchronous FileSystem.
-const layerDesktopClerk = DesktopClerk.layer.pipe(
+// Launch setup resolves userData before Electron is ready, so it gets the synchronous FileSystem.
+const layerDesktopLaunch = DesktopLaunch.layer.pipe(
   Layer.provide(DesktopPreReadyFileSystem.layer),
   Layer.provideMerge(ElectronShell.layer),
   Layer.provideMerge(layerDesktopEnvironment),
@@ -306,11 +306,11 @@ const layerDesktopApplicationRuntime = layerDesktopApplication.pipe(
   Layer.provideMerge(layerElectron),
 );
 
-// Pre-ready setup and Clerk must not yield before Clerk registers its scheme.
-const layerDesktopRuntime = layerDesktopClerk.pipe(
-  Layer.flatMap((clerkContext) =>
+// Pre-ready setup and launch setup must not yield before Electron is ready.
+const layerDesktopRuntime = layerDesktopLaunch.pipe(
+  Layer.flatMap((launchContext) =>
     layerDesktopApplicationRuntime.pipe(
-      Layer.provideMerge(Layer.succeedContext(clerkContext)),
+      Layer.provideMerge(Layer.succeedContext(launchContext)),
       Layer.provide(DesktopPreReadyPlatform.layerWaylandOutputWatch),
     ),
   ),

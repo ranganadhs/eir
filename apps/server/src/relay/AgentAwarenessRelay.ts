@@ -32,6 +32,7 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
+import * as Function from "effect/Function";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
@@ -1275,3 +1276,12 @@ export const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(AgentAwarenessRelay, make);
+
+/** Publishes nothing, so a relay link saved by an earlier install is never contacted. */
+export const layerDisabled = Layer.succeed(AgentAwarenessRelay, {
+  publishThread: Function.constant(Effect.void),
+  drain: Effect.void,
+  requestCatchUp: Function.constant(Effect.void),
+  forgetLink: Effect.void,
+  start: Function.constant(Effect.void),
+});

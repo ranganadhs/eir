@@ -1,7 +1,3 @@
-import {
-  managedCapabilityDenial,
-  type ManagedPolicySummary,
-} from "@t3tools/contracts/managedPolicy";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { isProviderAvailable, type ServerProvider } from "@t3tools/contracts/server";
 import {
@@ -123,21 +119,4 @@ export function groupWelcomeAgents(
 /** A CLI the server knows is too old or otherwise broken for Eir; Settings updates it. */
 export function isBrokenVersion(provider: ServerProvider) {
   return provider.installed && provider.compatibilityAdvisory?.status === "broken";
-}
-
-/**
- * The phone joins by signing in to Eir Connect, which shares the primary computer. Another
- * computer, a build without Eir Connect, or a policy that turns it off gets no Phone section.
- */
-export function welcomeOffersPhone(input: {
-  readonly isPrimary: boolean;
-  // Access write lets this page make a one-time pairing code.
-  readonly canPair: boolean;
-  readonly policy: ManagedPolicySummary | undefined;
-}) {
-  return (
-    input.isPrimary &&
-    input.canPair &&
-    managedCapabilityDenial(input.policy, "remoteClients") === undefined
-  );
 }

@@ -135,10 +135,10 @@ const voiceClip = (id: string, name: string, size: number, sha256: string, text:
     name,
     clip: {
       file: {
-        id: "pingdotgg/audio.cpp",
+        id: "ranganadhs/eir",
         revision: VOICE_CLIP_RELEASE,
         filename,
-        url: `https://github.com/pingdotgg/audio.cpp/releases/download/${VOICE_CLIP_RELEASE}/${filename}`,
+        url: `https://github.com/ranganadhs/eir/releases/download/voice-assets/${filename}`,
         size,
         sha256,
       },
@@ -375,7 +375,7 @@ const KOKORO_VOICES = [
 ];
 
 const ESPEAK_DATA = {
-  id: "pingdotgg/audio.cpp",
+  id: "ranganadhs/eir",
   revision: AUDIO_CPP_VERSION,
   ...AUDIO_CPP_ESPEAK_DATA,
 };
@@ -1404,7 +1404,7 @@ const make = Effect.gen(function* () {
     glibc: platform === "linux" ? yield* HostProcess.GlibcVersion : undefined,
   });
   const runtimeFile = runtime && {
-    id: "pingdotgg/audio.cpp",
+    id: "ranganadhs/eir",
     revision: AUDIO_CPP_VERSION,
     filename: runtime.filename,
     url: runtime.url,

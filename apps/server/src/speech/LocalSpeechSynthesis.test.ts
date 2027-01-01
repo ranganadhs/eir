@@ -74,7 +74,7 @@ it.effect(
       {
         isReady: (file) =>
           Effect.succeed(
-            file.id !== "pingdotgg/audio.cpp" &&
+            file.id !== "ranganadhs/eir" &&
               !file.filename.startsWith("Piper") &&
               !file.filename.endsWith("-alba.safetensors"),
           ),
@@ -264,7 +264,7 @@ it.effect("keeps eSpeak data and voice clips while another installed model reads
             !file.filename.startsWith("Piper") &&
               !file.filename.startsWith("Qwen3-TTS-12Hz-0.6B") &&
               (installed.some((name) => file.filename.toLowerCase().includes(name.toLowerCase())) ||
-                file.id === "pingdotgg/audio.cpp"),
+                file.id === "ranganadhs/eir"),
           ),
         remove: (file) => Effect.sync(() => void removed.push(file.filename)),
       },

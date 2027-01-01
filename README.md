@@ -118,9 +118,8 @@ pnpm run check:changed    # checks and tests for what you changed
 | `apps/desktop`            | Electron app                                  |
 | `apps/web`                | The interface, in React                       |
 | `apps/server`             | Local server that runs the agents             |
-| `apps/mobile`             | Phone app, in React Native                    |
 | `packages/contracts`      | Messages shared by the server and the clients |
-| `packages/client-runtime` | Client logic shared by web and mobile         |
+| `packages/client-runtime` | Client logic the web app uses                 |
 | `docs`                    | User guides, design notes and runbooks        |
 
 Read [AGENTS.md](./AGENTS.md) before changing code, whether you are a person or an agent. The [architecture overview](./docs/internals/01_architecture.md) explains how the parts fit together.
