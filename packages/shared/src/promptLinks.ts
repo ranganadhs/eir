@@ -1,4 +1,3 @@
-import { DEFAULT_HOSTED_APP_URL } from "./connectAuth.ts";
 import { trimMessageText } from "./model.ts";
 import { parseUrl } from "./url.ts";
 
@@ -217,9 +216,9 @@ export function buildNewThreadLink(input: {
   readonly repository?: PromptLinkRepository | null;
   readonly provider?: string | null;
   readonly model?: string | null;
-  readonly origin?: string;
+  readonly origin?: string | undefined;
 }): string {
-  const url = new URL("/new", input.origin ?? DEFAULT_HOSTED_APP_URL);
+  const url = new URL(input.origin === undefined ? "t3code://new" : "/new", input.origin);
   url.searchParams.set("prompt", input.prompt);
   if (input.repository) {
     const { host, path, url: repositoryUrl } = input.repository;
@@ -233,10 +232,7 @@ export function buildNewThreadLink(input: {
 const APP_SCHEME = /^t3code(?:-[a-z]+)?:$/;
 const THREAD_PATH = /^\/([^/]+)\/([^/]+)\/?$/;
 
-export function promptLinkAppPath(
-  value: string,
-  hostedAppUrl: string = DEFAULT_HOSTED_APP_URL,
-): string | null {
+export function promptLinkAppPath(value: string, hostedAppUrl?: string): string | null {
   const url = parseUrl(value);
   if (!url) return null;
   if (APP_SCHEME.test(url.protocol)) {
@@ -246,7 +242,7 @@ export function promptLinkAppPath(
     const thread = url.host === "threads" ? THREAD_PATH.exec(url.pathname) : null;
     return thread ? `/${thread[1]}/${thread[2]}${url.search}` : null;
   }
-  if (url.origin !== parseUrl(hostedAppUrl)?.origin) return null;
+  if (hostedAppUrl === undefined || url.origin !== parseUrl(hostedAppUrl)?.origin) return null;
   if (url.pathname === "/new" || url.pathname === "/new/") return `/new${url.search}`;
   // The web app's own thread route is a link only with a prompt, so reloading a tab never asks.
   const thread = url.pathname.startsWith("/threads/")
