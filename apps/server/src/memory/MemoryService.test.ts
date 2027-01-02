@@ -18,7 +18,7 @@ import { SystemProcesses } from "./SystemProcesses.ts";
 
 const GiB = 1024 ** 3;
 
-function fakeMachine() {
+function fakeMachine(settings: Parameters<typeof ServerSettings.layerTest>[0] = {}) {
   const state = {
     level: "normal" as MemoryLevel,
     freeBytes: 10 * GiB,
@@ -65,7 +65,9 @@ function fakeMachine() {
   return {
     state,
     add,
-    layer: MemoryService.layer.pipe(Layer.provide(Layer.merge(layer, ServerSettings.layerTest()))),
+    layer: MemoryService.layer.pipe(
+      Layer.provide(Layer.merge(layer, ServerSettings.layerTest(settings))),
+    ),
   };
 }
 
@@ -109,18 +111,35 @@ it.effect("closes only the exact listed process, and forces only after it was as
   }).pipe(Effect.provide(machine.layer));
 });
 
-it.effect("holds tasks back for pressure, promises and the memory kept for the user", () => {
+it.effect("starts a task whatever it is expected to take, unless the machine is out", () => {
   const machine = fakeMachine();
   return Effect.gen(function* () {
     const memory = yield* MemoryService.MemoryService;
-    // 10 GB free, 4 kept for the user by default.
-    assert.isTrue((yield* memory.canStart(6 * GiB)).ok);
-    yield* memory.reserve("a", 2 * GiB);
-    assert.isFalse((yield* memory.canStart(6 * GiB)).ok);
-    yield* memory.release("a");
-    assert.isTrue((yield* memory.canStart(6 * GiB)).ok);
+    assert.isTrue((yield* memory.canStart(64 * GiB, false)).ok);
     machine.state.level = "warning";
-    assert.isFalse((yield* memory.canStart(0)).ok);
+    assert.isFalse((yield* memory.canStart(0, false)).ok);
+    // With no task running there is nothing to wait for, so only critical holds it.
+    assert.isTrue((yield* memory.canStart(0, true)).ok);
+    machine.state.level = "critical";
+    assert.isFalse((yield* memory.canStart(0, true)).ok);
+  }).pipe(Effect.provide(machine.layer));
+});
+
+it.effect("holds tasks back for promises and kept memory when the check is on", () => {
+  const machine = fakeMachine({ memoryCheckBeforeTask: true });
+  return Effect.gen(function* () {
+    const memory = yield* MemoryService.MemoryService;
+    // 10 GB free, 4 kept for the user by default.
+    assert.isTrue((yield* memory.canStart(6 * GiB, false)).ok);
+    yield* memory.reserve("a", 2 * GiB);
+    assert.isFalse((yield* memory.canStart(6 * GiB, false)).ok);
+    yield* memory.release("a");
+    assert.isTrue((yield* memory.canStart(6 * GiB, false)).ok);
+    // A task on its own has nothing to wait for.
+    yield* memory.reserve("a", 2 * GiB);
+    assert.isTrue((yield* memory.canStart(64 * GiB, true)).ok);
+    machine.state.level = "warning";
+    assert.isFalse((yield* memory.canStart(0, false)).ok);
   }).pipe(Effect.provide(machine.layer));
 });
 

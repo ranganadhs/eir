@@ -79,6 +79,8 @@ import { taskPrompt } from "./taskPrompt.ts";
 const MEASURE_EVERY_MS = 15_000;
 const SAVE_PROGRESS_EVERY_MS = 60_000;
 const CRITICAL_FOR_MS = 30_000;
+/** A memory pause that has not ended its step by then is forced. */
+const PAUSE_STUCK_MS = 2 * 60_000;
 const ADVISOR_WAIT = "5 minutes";
 const SETTLED_PAGE = 50;
 /** How much of the stall time a command has to do nothing before it counts as hung. */
@@ -242,6 +244,7 @@ const make = Effect.gen(function* () {
   let awakeAt = yield* Clock.currentTimeMillis;
   let measuredAt = Number.NEGATIVE_INFINITY;
   let criticalSince: number | null = null;
+  const memoryPausedAt = new Map<JobTaskId, number>();
   // Most looks change nothing, and then nobody has to read the queue again.
   let dirty = false;
 
@@ -349,6 +352,7 @@ const make = Effect.gen(function* () {
     if (to !== "allocated") launching.delete(task.id);
     if (!holdsMemory(moved)) {
       live.delete(task.id);
+      memoryPausedAt.delete(task.id);
       yield* gate.release(task.id);
     }
     yield* Effect.annotateCurrentSpan({
@@ -737,8 +741,10 @@ const make = Effect.gen(function* () {
       const waitedBefore = [...memoryWaits].join();
       memoryWaits.clear();
       const fits = new Set<number>();
+      // A task that waits for the user frees nothing soon, so it is not waited for.
+      const alone = !open.some(({ state }) => state === "running" || state === "allocated");
       for (const weight of new Set(waiting.map(({ weightBytes }) => weightBytes))) {
-        const { ok, reason } = yield* gate.canStart(weight);
+        const { ok, reason } = yield* gate.canStart(weight, alone);
         if (ok) fits.add(weight);
         else {
           for (const task of waiting) {
@@ -1123,19 +1129,32 @@ const make = Effect.gen(function* () {
   });
 
   const easeMemory = Effect.fnUntraced(function* (now: number) {
-    if (live.size < 2 || !(yield* gate.critical)) {
+    if (!(yield* gate.critical)) {
       criticalSince = null;
       return;
     }
     criticalSince ??= now;
     if (now - criticalSince < CRITICAL_FOR_MS) return;
     criticalSince = null;
+    if ((yield* openTasks).length === 0) return;
+    yield* gate.closeLeftovers;
     yield* change(
       Effect.gen(function* () {
         const open = yield* openTasks;
-        if (open.some(({ pausing }) => pausing === "memory")) return;
-        const task = leastImportant(open.filter(({ pausing }) => pausing === null));
-        if (task !== null) yield* pauseAfterStep(task, "memory");
+        const pausing = open.find((task) => task.pausing === "memory");
+        if (pausing !== undefined) {
+          // After a restart the wait is counted from now.
+          const since = memoryPausedAt.get(pausing.id) ?? now;
+          memoryPausedAt.set(pausing.id, since);
+          if (now - since >= PAUSE_STUCK_MS) {
+            yield* stopAgent(pausing, false, "Memory ran out and its step did not end");
+          }
+          return;
+        }
+        const task = leastImportant(open.filter((candidate) => candidate.pausing === null));
+        if (task === null) return;
+        memoryPausedAt.set(task.id, now);
+        yield* pauseAfterStep(task, "memory");
       }),
     );
   });

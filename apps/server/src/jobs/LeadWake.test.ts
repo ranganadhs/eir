@@ -37,9 +37,36 @@ it("wakes the Chief once when a task asks", () => {
     stopped: new Set<never>(),
     asking: new Set<never>(),
     done: new Set<never>(),
+    lowMemory: new Set<never>(),
   };
   const { next, wakes } = leadWakes(before, snapshot);
   assert.include(wakes[0]?.text, "asks the user something");
+  assert.isEmpty(leadWakes(next, snapshot).wakes);
+});
+
+it("wakes the Chief when a task is paused for memory", () => {
+  const snapshot = {
+    jobs: [{ id: "job", title: "Export" }],
+    tasks: [
+      {
+        id: "task",
+        jobId: "job",
+        title: "Export",
+        state: "running",
+        pausing: "memory",
+        stateSince: "2026-03-01T00:00:00.000Z",
+      },
+    ],
+  } as unknown as JobsSnapshot;
+  const before = {
+    jobs: new Map(),
+    stopped: new Set<never>(),
+    asking: new Set<never>(),
+    done: new Set<never>(),
+    lowMemory: new Set<never>(),
+  };
+  const { next, wakes } = leadWakes(before, snapshot);
+  assert.include(wakes[0]?.text, "memory ran low");
   assert.isEmpty(leadWakes(next, snapshot).wakes);
 });
 

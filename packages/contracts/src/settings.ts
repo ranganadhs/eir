@@ -1613,7 +1613,7 @@ export const ServerSettings = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed(4)),
   ),
   /** Off, only low-memory pressure holds a task back, not its expected size. */
-  memoryCheckBeforeTask: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  memoryCheckBeforeTask: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   /** New email from the connected Gmail account is read and sorted for the Messages page. */
   messagesRead: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   messagesShowNewsletters: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),

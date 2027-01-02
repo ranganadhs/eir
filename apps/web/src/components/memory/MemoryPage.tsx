@@ -364,15 +364,15 @@ function MemoryLoaded({
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-sm font-semibold">
-              <T>Check memory before every new task</T>
+              <T>Hold tasks that may not fit</T>
             </p>
             <p className="text-xs text-muted-foreground">
-              <T>If there is not enough, the task waits in line.</T>
+              <T>Off: tasks start at once and wait only when the Mac is low on memory.</T>
             </p>
           </div>
           <Switch
             variant="success"
-            aria-label={gt`Check memory before every new task`}
+            aria-label={gt`Hold tasks that may not fit`}
             checked={settings.memoryCheckBeforeTask}
             disabled={!canSave}
             onCheckedChange={(checked) =>

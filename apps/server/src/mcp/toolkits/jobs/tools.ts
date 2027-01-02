@@ -58,7 +58,7 @@ const modelSelection = Schema.optionalKey(
 const JobAddTool = Tool.make("t3_job_add", {
   ...shared,
   description:
-    "Queue tasks for other agents. Each runs in its own thread once its dependencies are done and memory allows. Tasks from an email wait for the user's yes, so set `source` truthfully.",
+    "Queue tasks for other agents. Each runs in its own thread once its dependencies are done; no memory estimate is needed. Tasks from an email wait for the user's yes, so set `source` truthfully.",
   parameters: JobsAddInput.mapFields((fields) => ({
     ...fields,
     tasks: Schema.Array(JobTaskInput.mapFields((task) => ({ ...task, modelSelection }))).check(

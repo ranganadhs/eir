@@ -26,6 +26,7 @@ interface Watched {
   readonly stopped: ReadonlySet<JobTaskId>;
   readonly asking: ReadonlySet<JobTaskId>;
   readonly done: ReadonlySet<JobTaskId>;
+  readonly lowMemory: ReadonlySet<JobTaskId>;
 }
 
 interface Wake {
@@ -39,6 +40,7 @@ type Task = JobsSnapshot["tasks"][number];
 
 const isStopped = (task: Task) =>
   task.state === "failed" || (task.state === "waiting_for_user" && task.needs === "help");
+const isPausedForMemory = (task: Task) => task.pausing === "memory";
 const isAsking = (task: Task) => task.state === "waiting_for_user" && task.needs === "answer";
 
 /** Quoted and cut: words a stranger may have written. */
@@ -64,6 +66,12 @@ export function leadWakes(before: Watched, snapshot: JobsSnapshot) {
         text: `${about} asks the user something in thread ${task.threadId}.`,
       });
     }
+    if (isPausedForMemory(task) && !before.lowMemory.has(task.id)) {
+      wakes.push({
+        key: `memory:${key}`,
+        text: `${about} is being paused because memory ran low; Eir starts it again by itself. If old processes still hold memory, the user can close them on the Memory page.`,
+      });
+    }
     // The last task of a job is told as the job ending.
     if (task.state === "done" && !before.done.has(task.id) && open.has(task.jobId)) {
       if (before.jobs.has(task.jobId))
@@ -77,6 +85,7 @@ export function leadWakes(before: Watched, snapshot: JobsSnapshot) {
     stopped: ids(isStopped),
     asking: ids(isAsking),
     done: ids(({ state }) => state === "done"),
+    lowMemory: ids(isPausedForMemory),
   };
   return { next, wakes };
 }
@@ -231,6 +240,7 @@ export const layer = Layer.effectDiscard(
       stopped: new Set(),
       asking: new Set(),
       done: new Set(),
+      lowMemory: new Set(),
     };
     yield* watch(jobs.subscribe(), (before: Watched | null, snapshot) => {
       const { next, wakes } = leadWakes(before ?? none, snapshot);
