@@ -122,7 +122,7 @@ These are the newest parts and are not proven in long daily use.
 - **Access from anywhere.** There is no hosted relay. Use your own network or Tailscale.
 - **Adding a machine over SSH, and the terminal installer.** Releases hold only the Mac app, so there is nothing for them to download.
 - **Windows, Linux and Intel Mac downloads.**
-- **Replying in Google Chat, and searching your mailbox on request.**
+- **Sending Google Chat replies, and searching your mailbox on request.** Eir drafts a Chat reply; you paste it into Chat.
 
 Still stuck? [Open an issue](https://github.com/ranganadhs/eir/issues) with your Eir version and what you did. Leave out mail, code and tokens: issues are public.
 

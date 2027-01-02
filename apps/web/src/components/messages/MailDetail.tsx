@@ -1,13 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { MailMessage, Reminder } from "@t3tools/contracts/messages";
+import { isChatMessage, type MailMessage, type Reminder } from "@t3tools/contracts/messages";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { ArrowUpIcon, BellIcon, ReplyIcon, WrenchIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { cn } from "~/lib/utils";
+import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { useEnvironmentSettings } from "../../hooks/useSettings";
 import { ensureLocalApi } from "../../localApi";
 import { serverEnvironment } from "../../state/server";
@@ -61,9 +62,12 @@ export function MailDetail({
     environmentId,
     (settings) => settings.timestampFormat,
   );
-  const chat = mail.channel === "chat";
-  // A notification holds only a preview until its thread has been read.
-  const canWrite = mail.reply === "" && (mail.browser === undefined || mail.replyTo !== undefined);
+  const chat = isChatMessage(mail);
+  // Eir cannot send into the Chat window, so its reply is copied there. It also has no space name.
+  const byHand = mail.browser === "chat";
+  const about = byHand ? mail.line || mail.from : mail.subject || mail.from;
+  // A Gmail notification holds only a preview until its thread has been read.
+  const canWrite = mail.reply === "" && (mail.browser !== "gmail" || mail.replyTo !== undefined);
   const canSend = useEnvironmentSettings(environmentId, (settings) =>
     chat ? settings.messagesSendChat : settings.messagesSend,
   );
@@ -106,6 +110,17 @@ export function MailDetail({
     setBusy(null);
     if (result._tag === "Failure") showFailure(gt`Could not send the reply`, result);
   };
+  const { copyToClipboard } = useCopyToClipboard({
+    onCopy: () => {
+      if (mail.url !== null) void ensureLocalApi().shell.openExternal(mail.url);
+    },
+    onError: (error) =>
+      toastManager.add({
+        type: "error",
+        title: gt`Could not copy the reply`,
+        description: error.message,
+      }),
+  });
   const makeJob = async () => {
     setQueued(true);
     const result = await addJob({
@@ -161,10 +176,14 @@ export function MailDetail({
       <div className="grid grid-cols-1 gap-4 px-6.5 pt-6 pb-4">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <dl className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1">
-            <dt className="text-xs text-muted-foreground">
-              {chat ? <T>Space</T> : <T>Subject</T>}
-            </dt>
-            <dd className="text-lg font-semibold break-words">{mail.subject || mail.from}</dd>
+            {byHand ? null : (
+              <>
+                <dt className="text-xs text-muted-foreground">
+                  {chat ? <T>Space</T> : <T>Subject</T>}
+                </dt>
+                <dd className="text-lg font-semibold break-words">{mail.subject || mail.from}</dd>
+              </>
+            )}
             <dt className="text-xs text-muted-foreground">
               <T>From</T>
             </dt>
@@ -279,7 +298,7 @@ export function MailDetail({
                   <Offer
                     icon={<BellIcon />}
                     title={gt`Remind me on ${{ day }}`}
-                    description={mail.subject || mail.from}
+                    description={about}
                     action={
                       reminder === undefined ? (
                         <Button
@@ -290,7 +309,7 @@ export function MailDetail({
                               environmentId,
                               input: {
                                 target: { type: "mail", id },
-                                title: mail.subject || mail.from,
+                                title: about,
                                 at: new Date(`${mail.remindOn}T09:00`).toISOString(),
                               },
                             })
@@ -340,7 +359,7 @@ export function MailDetail({
           {mail.note === undefined || waitsToSend(mail) ? null : (
             <p role="alert" className="flex items-center gap-3 text-sm text-destructive-foreground">
               {mail.note}
-              {mail.browser !== undefined && mail.replyTo === undefined ? (
+              {mail.browser !== undefined && !byHand && mail.replyTo === undefined ? (
                 <Button
                   size="xs"
                   variant="secondary"
@@ -390,15 +409,37 @@ export function MailDetail({
                 />
               )}
               <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant="warning"
-                  disabled={!allowed || !canSend || busy !== null || reply.trim() === ""}
-                  onClick={() => void send()}
-                >
-                  {busy === "send" ? <Spinner /> : null}
-                  <T>Send reply</T>
-                </Button>
+                {byHand ? (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="warning"
+                      disabled={reply.trim() === ""}
+                      onClick={() => copyToClipboard(reply, undefined)}
+                    >
+                      <T>Copy and open Chat</T>
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() =>
+                        void setState({ environmentId, input: { id, state: "sent", reply } })
+                      }
+                    >
+                      <T>I replied</T>
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="warning"
+                    disabled={!allowed || !canSend || busy !== null || reply.trim() === ""}
+                    onClick={() => void send()}
+                  >
+                    {busy === "send" ? <Spinner /> : null}
+                    <T>Send reply</T>
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   variant="secondary"
@@ -423,7 +464,7 @@ export function MailDetail({
                   <T>Ignore</T>
                 </Button>
               </div>
-              {canSend ? null : (
+              {byHand || canSend ? null : (
                 <p className="text-xs text-muted-foreground">
                   <T>Sending is turned off in Settings, Google.</T>
                 </p>
@@ -448,7 +489,9 @@ export function MailDetail({
         </Button>
       </div>
 
-      {mail.reply === "" || mail.state !== "open" || mail.browser !== undefined ? null : (
+      {mail.reply === "" ||
+      mail.state !== "open" ||
+      (mail.browser !== undefined && !byHand) ? null : (
         <form
           className="sticky bottom-0 mt-auto flex gap-2 bg-card px-6.5 pt-2 pb-5"
           onSubmit={(event) => {
