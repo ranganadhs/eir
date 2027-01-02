@@ -46,8 +46,10 @@ export class MemoryService extends Context.Service<
     /** The level alone, which costs no process listing. */
     readonly subscribeStatus: () => Stream.Stream<MemoryStatus>;
     readonly close: (input: MemoryCloseInput) => Effect.Effect<MemoryCloseResult, MemoryError>;
+    /** `alone` when no other task runs: waiting would free nothing, so only critical holds it. */
     readonly canStart: (
       expectedBytes: number,
+      alone: boolean,
     ) => Effect.Effect<{ readonly ok: boolean; readonly reason: string | null }>;
     readonly reserve: (taskId: string, bytes: number) => Effect.Effect<void>;
     readonly release: (taskId: string) => Effect.Effect<void>;
@@ -206,13 +208,15 @@ export const make = Effect.gen(function* () {
   );
 
   const canStart: MemoryService["Service"]["canStart"] = Effect.fn("MemoryService.canStart")(
-    function* (expectedBytes) {
+    function* (expectedBytes, alone) {
       const current = yield* sampleLevel;
-      if (current.level !== "normal" || current.raw !== "normal") {
+      const short = (value: MemoryStatus["level"]) =>
+        alone ? value === "critical" : value !== "normal";
+      if (short(current.level) || short(current.raw)) {
         return { ok: false, reason: "This machine is low on memory." };
       }
       const config = yield* settings.getSettings.pipe(Effect.orElseSucceed(() => null));
-      if (config?.memoryCheckBeforeTask === false) return { ok: true, reason: null };
+      if (alone || config?.memoryCheckBeforeTask !== true) return { ok: true, reason: null };
       const keepFree = (config?.memoryKeepFreeGb ?? 4) * GiB;
       const { freeBytes } = yield* system.memory;
       const available = freeBytes - reservedBytes() - keepFree;

@@ -37,6 +37,8 @@ interface FakeThread {
 const world = Effect.gen(function* () {
   const state = {
     freeBytes: 100 * GiB,
+    critical: false,
+    leftoversClosed: 0,
     keys: new Set<string>(),
     threads: new Set<ThreadId>(),
     texts: [] as Array<string>,
@@ -153,7 +155,8 @@ const world = Effect.gen(function* () {
               }),
             reserve: (taskId, bytes) => Effect.sync(() => void reserved.set(taskId, bytes)),
             release: (taskId) => Effect.sync(() => void reserved.delete(taskId)),
-            critical: Effect.succeed(false),
+            critical: Effect.sync(() => state.critical),
+            closeLeftovers: Effect.sync(() => void (state.leftoversClosed += 1)),
           }),
         ),
         Layer.succeed(TaskWorkspaceService.TaskWorkspaceService, {
@@ -373,6 +376,30 @@ it.effect("stops everything after the current steps, and goes on in the same thr
     assert.strictEqual(again.threadId, threadId);
     assert.strictEqual(again.attempts, 1);
     assert.include(state.texts[1], "Go on with the task");
+  }).pipe(Effect.scoped, Effect.provide(layerTest)),
+);
+
+it.effect("forces a memory pause that hangs on its step, and starts the task again", () =>
+  Effect.gen(function* () {
+    const { state, followed, boot } = yield* world;
+    const { jobs, untilState, look } = yield* boot;
+    yield* jobs.add({ tasks: [task("first"), task("second", { priority: "low" })] }, "user");
+    yield* untilState("first", "running");
+    const { threadId } = yield* untilState("second", "running");
+    yield* Queue.take(followed);
+    const second = yield* Queue.take(followed);
+
+    state.critical = true;
+    yield* passing(look)(1);
+    assert.strictEqual(state.leftoversClosed, 1);
+    assert.deepStrictEqual(state.stopped, [`${threadId}:true`]);
+    // Its step never ends, so the pause can't take effect by itself.
+    yield* passing(look)(3);
+    assert.include(state.stopped, `${threadId}:false`);
+
+    state.critical = false;
+    yield* Deferred.succeed(second.outcome, { type: "stopped" });
+    yield* untilState("second", "running");
   }).pipe(Effect.scoped, Effect.provide(layerTest)),
 );
 

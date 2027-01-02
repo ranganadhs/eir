@@ -32,7 +32,7 @@ It works with Claude Code, Codex, Cursor, OpenCode, Grok Build, Antigravity, Kir
 
 - **The Chief** is one permanent conversation. You ask it for anything; small things it answers itself.
 - **Jobs.** Bigger work becomes a task with its own **task lead**, which plans it and can use **sub agents**. Talk to any of the three levels.
-- **Board, Jobs and Settled** pages show what is waiting, running and done. Tasks queue by available memory.
+- **Board, Jobs and Settled** pages show what is waiting, running and done. Tasks start at once; Eir holds or pauses them only when the Mac runs low on memory.
 - **Stays on it.** The Chief hears when a task finishes, fails or asks a question, does a round in working hours, and notices an agent that stopped making progress.
 - **A fresh start each day.** The Chief begins with the running tasks only. Earlier messages are kept, one click away.
 - **Stop everything** stops the Chief, the task leads and their sub agents.
@@ -97,7 +97,7 @@ Eir needs at least one agent that is installed and signed in. For example:
 | What you see                           | Why                                                                   | What to do                                             |
 | -------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------ |
 | A provider shows **Unavailable**       | The agent is not installed or signed in                               | Sign in from a terminal, then check it in **Settings** |
-| Tasks wait in the queue                | Eir starts them only when there is free memory                        | Let running tasks finish, or close other apps          |
+| Tasks wait in the queue                | A dependency, **Stop everything**, or the Mac is low on memory        | Let running tasks finish, or close other apps          |
 | An agent asks before running something | Its permission mode                                                   | Approve it, or change the mode for that thread         |
 | A task goes quiet                      | The agent or a command may be stuck                                   | Open the task and ask, or use **Stop everything**      |
 | Your usage limit drains faster         | Task leads, sub agents and mail reading all use your own subscription | Run fewer tasks at once, or disconnect Google          |
