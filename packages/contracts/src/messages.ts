@@ -76,6 +76,10 @@ export const MailMessage = Schema.Struct({
 });
 export type MailMessage = typeof MailMessage.Type;
 
+/** Chat read through `gws` carries `channel`; a Chat window's notification only `browser`. */
+export const isChatMessage = (mail: Pick<MailMessage, "channel" | "browser">) =>
+  mail.channel === "chat" || mail.browser === "chat";
+
 export const ReminderTarget = Schema.Union([
   Schema.Struct({ type: Schema.Literal("meeting-task"), id: TrimmedNonEmptyString }),
   Schema.Struct({ type: Schema.Literal("mail"), id: TrimmedNonEmptyString }),

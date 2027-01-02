@@ -1,4 +1,5 @@
 import {
+  isChatMessage,
   MailId,
   MailMessage,
   MessagesError,
@@ -97,6 +98,10 @@ const decodeReminders = Schema.decodeUnknownEffect(
 const encodeReminder = Schema.encodeEffect(Schema.fromJsonString(Reminder));
 const decodeThreads = Schema.decodeUnknownEffect(MailThreads);
 const decodeThread = Schema.decodeUnknownEffect(MailThread);
+
+/** A Gmail or Calendar notification is too short to reply from until its thread has been read. */
+const needsThread = (mail: MailMessage) =>
+  mail.browser !== undefined && mail.browser !== "chat" && mail.replyTo === undefined;
 
 const isMessagesError = Schema.is(MessagesError);
 const messageOf = (cause: unknown) =>
@@ -205,7 +210,7 @@ const make = Effect.gen(function* () {
       reminders: yield* allReminders,
       readToday: messages.filter(
         (mail) =>
-          mail.channel === undefined && mail.status === "read" && mail.receivedAt.startsWith(today),
+          !isChatMessage(mail) && mail.status === "read" && mail.receivedAt.startsWith(today),
       ).length,
     };
   }).pipe(
@@ -230,8 +235,9 @@ const make = Effect.gen(function* () {
           prompt: mailPrompt(mail, {
             today,
             // A notification's preview is too little to answer from; its whole thread is not.
+            // A Chat notification holds the message itself, so it is enough to draft from.
             writeReply:
-              mail.browser === undefined
+              mail.browser === undefined || mail.browser === "chat"
                 ? change !== undefined || settings.messagesWriteReplies
                 : mail.replyTo !== undefined,
             style: settings.messagesReplyStyle,
@@ -261,7 +267,7 @@ const make = Effect.gen(function* () {
         task: filled(result.task),
         taskWhy: filled(result.taskWhy),
         remindOn: /^\d{4}-\d{2}-\d{2}$/.test(result.remindOn) ? result.remindOn : "",
-        reply: mail.browser !== undefined && mail.replyTo === undefined ? "" : filled(result.reply),
+        reply: needsThread(mail) ? "" : filled(result.reply),
         state:
           mail.browser !== undefined && result.bucket === "nothing" && !result.wake
             ? "ignored"
@@ -313,6 +319,10 @@ const make = Effect.gen(function* () {
     const first = mail.replyTo === undefined ? yield* judge(mail) : mail;
     const settings = yield* settingsService.getSettings;
     const wantsReply = first.bucket === "reply" && settings.messagesWriteReplies;
+    if (mail.browser === "chat" && wantsReply && first.reply !== "") {
+      yield* save({ ...first, needsUser: first.state === "open" });
+      return yield* desktop.googleAlert("A reply waits for your yes", `To ${first.from}`);
+    }
     if (mail.browser !== "gmail" || (mail.replyTo === undefined && !wantsReply && !asked.length)) {
       return yield* save(first);
     }
@@ -606,7 +616,7 @@ const make = Effect.gen(function* () {
     draft: Effect.fn("MessageService.draft")(
       function* ({ id, instruction }) {
         const mail = yield* mailById(id);
-        if (mail.browser !== undefined && mail.replyTo === undefined) {
+        if (needsThread(mail)) {
           return yield* new MessagesError({ message: "Open it in Google to reply." });
         }
         const result = yield* ask(mail, { previous: mail.reply, instruction });

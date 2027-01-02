@@ -2,7 +2,7 @@ import { CommandId, MessageId } from "@t3tools/contracts/baseSchemas";
 import type { JobId, JobTaskId, JobsSnapshot } from "@t3tools/contracts/jobs";
 import { isLeadThreadId, isOutsideWake } from "@t3tools/contracts/lead";
 import type { MeetingsSnapshot } from "@t3tools/contracts/meetings";
-import type { MessagesSnapshot } from "@t3tools/contracts/messages";
+import { isChatMessage, type MessagesSnapshot } from "@t3tools/contracts/messages";
 import type { ServerSettings as Settings } from "@t3tools/contracts/settings";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -89,7 +89,7 @@ export function mailWake(seen: ReadonlySet<string>, snapshot: MessagesSnapshot):
   if (news.length === 0) return null;
   const lines = news.map(
     (mail) =>
-      `- ${mail.channel === "chat" ? "chat " : ""}from ${quoted(mail.from)}: ${quoted(mail.line || mail.subject)}${
+      `- ${isChatMessage(mail) ? "chat " : ""}from ${quoted(mail.from)}: ${quoted(mail.line || mail.subject)}${
         mail.browser !== undefined && mail.reply !== ""
           ? " (a drafted reply waits for the user's yes; you cannot send it)"
           : ""

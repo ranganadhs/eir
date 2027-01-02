@@ -1,6 +1,10 @@
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
-import type { MailMessage, MessagesSnapshot } from "@t3tools/contracts/messages";
+import {
+  isChatMessage,
+  type MailMessage,
+  type MessagesSnapshot,
+} from "@t3tools/contracts/messages";
 import type { Meeting, MeetingsSnapshot } from "@t3tools/contracts/meetings";
 import { developmentList } from "@t3tools/client-runtime/meetings";
 import { useLocation, useNavigate } from "@tanstack/react-router";
@@ -191,7 +195,7 @@ function Inbox({
   const mailRow = (item: MailMessage) => (
     <Row
       key={item.id}
-      icon={item.channel === "chat" ? <MessageSquareIcon /> : <MailIcon />}
+      icon={isChatMessage(item) ? <MessageSquareIcon /> : <MailIcon />}
       title={item.from}
       line={item.line || item.subject}
       when={shortWhen(item.receivedAt, format)}
