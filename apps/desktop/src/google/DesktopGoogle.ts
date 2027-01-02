@@ -166,7 +166,8 @@ export const make = Effect.gen(function* () {
   // The sites' own popups are swallowed, so Eir shows one for everything they report.
   const alertUser = (app: GoogleBrowserApp | null, title: string, body: string) => {
     if (!Electron.Notification.isSupported()) return;
-    const alert = new Electron.Notification({ title, body });
+    // Silent: a browser signed in to the same account already makes the sound.
+    const alert = new Electron.Notification({ title, body, silent: true });
     alerts.add(alert);
     alert.on("click", () => {
       alerts.delete(alert);
@@ -287,6 +288,7 @@ export const make = Effect.gen(function* () {
     windows.set(app, window);
     pages.set(app, "loading");
     const contents = window.webContents;
+    contents.setAudioMuted(true);
     // Closing only hides it: a closed site would stop notifying.
     window.on("close", (event) => {
       if (runSync(Ref.get(desktopState.quitting))) return;
@@ -472,6 +474,7 @@ export const make = Effect.gen(function* () {
     );
     composing.add(window);
     window.on("closed", () => composing.delete(window));
+    window.webContents.setAudioMuted(true);
     window.webContents.on("will-navigate", (event) => {
       if (!isGoogleUrl(event.url)) event.preventDefault();
     });
